@@ -11,6 +11,7 @@ import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   signOut,
   updateProfile,
   type User,
@@ -33,6 +34,14 @@ export async function signUp({ email, password, displayName }: SignUpInput): Pro
 export async function signIn({ email, password }: Credentials): Promise<AuthUser> {
   const credential = await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
   return toAuthUser(credential.user);
+}
+
+/**
+ * Firebase emails a reset link. It resolves even for unknown addresses
+ * (email-enumeration protection), so the UI must not promise the email exists.
+ */
+export async function sendPasswordReset(email: string): Promise<void> {
+  await sendPasswordResetEmail(getFirebaseAuth(), email.trim());
 }
 
 export async function signOutUser(): Promise<void> {

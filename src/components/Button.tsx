@@ -1,3 +1,5 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ComponentProps } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -11,6 +13,7 @@ import { colors, radius, spacing, typography } from '@/theme';
 import { PrimaryGradient } from './PrimaryGradient';
 
 type Variant = 'primary' | 'secondary' | 'danger';
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 interface ButtonProps {
   title: string;
@@ -18,6 +21,8 @@ interface ButtonProps {
   variant?: Variant;
   loading?: boolean;
   disabled?: boolean;
+  /** an icon after the label, e.g. "arrow-forward" on Sign in */
+  icon?: IoniconName;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -44,6 +49,7 @@ export function Button({
   variant = 'primary',
   loading = false,
   disabled = false,
+  icon,
   style,
 }: ButtonProps) {
   const isDisabled = disabled || loading;
@@ -52,7 +58,10 @@ export function Button({
   const content = loading ? (
     <ActivityIndicator color={labelColor} />
   ) : (
-    <Text style={[styles.label, { color: labelColor }]}>{title}</Text>
+    <View style={styles.row}>
+      <Text style={[styles.label, { color: labelColor }]}>{title}</Text>
+      {icon ? <Ionicons name={icon} size={20} color={labelColor} /> : null}
+    </View>
   );
 
   return (
@@ -81,6 +90,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   secondary: { backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primary },
   danger: { backgroundColor: colors.dangerSoft, borderWidth: 1, borderColor: colors.danger },
   pressed: { opacity: 0.85 },

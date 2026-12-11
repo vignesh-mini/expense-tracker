@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useAppDispatch } from '@/app/hooks';
-import { subscribeToAuthChanges } from './authService';
+import { signOutUser, subscribeToAuthChanges } from './authService';
 import { userChanged } from './authSlice';
+import { loadRememberMe } from './rememberMe';
 
 /**
  * Bridges Firebase's push-style auth events into Redux.
@@ -9,16 +10,32 @@ import { userChanged } from './authSlice';
  * Mount it ONCE near the top of the tree (RootNavigator). On launch, Firebase
  * restores the persisted session from AsyncStorage and calls our listener,
  * which moves status from 'checking' to 'signedIn' or 'signedOut'.
+ *
+ * "Remember me" (lesson 06): if the user left the box unticked, the restored
+ * session is signed out BEFORE we start listening. Order matters: subscribe
+ * first and the app would flash open, then slam shut.
  */
 export function useAuthListener(): void {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
-    const unsubscribe = subscribeToAuthChanges((user) => {
-      dispatch(userChanged(user));
-    });
+    let unsubscribe: (() => void) | undefined;
+    let cancelled = false;
+
+    (async () => {
+      const { remember } = await loadRememberMe();
+      if (!remember) await signOutUser().catch(() => undefined); // no session is fine
+      if (cancelled) return;
+      unsubscribe = subscribeToAuthChanges((user) => {
+        dispatch(userChanged(user));
+      });
+    })();
+
     // Cleanup runs on unmount: stop listening so we do not leak memory or
     // dispatch into a store the UI no longer cares about.
-    return unsubscribe;
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
   }, [dispatch]);
 }

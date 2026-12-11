@@ -92,3 +92,10 @@ Never rely on client validation alone; it is UX, not security.
 2. Why does `useAuthListener` return the unsubscribe function from `useEffect`?
 3. Trace what happens in both slices when a user signs out. Which files are involved?
 4. Where would you add "Forgot password"? (Hint: `sendPasswordResetEmail` in the service, a thunk in the slice, a link in the screen.)
+
+## Added later: a richer login
+
+- **The look** (`features/auth/components/`): `AuthBackground` draws two curved gradient sweeps from the top-right corner as SVG paths whose control points are fractions of the screen size; `AuthHeader` is the logo tile, the serif "Kanaku / Vazhaku" wordmark with an SVG swoosh, and the tagline; `AuthCard` is the slightly translucent glass card with the title, subtitle and gradient accent bar, plus `DividerLink` and the decorative `PagerDots`. Inputs are label-less with a `leftIcon` (a new `TextField` prop) and the placeholder doing the talking; `Button` gained an `icon` prop for the arrow; `Checkbox` is a new component because React Native core has none.
+- **Show/hide password** (`components/PasswordField.tsx`): a `TextField` whose new `rightAccessory` slot holds the eye icon; the visibility flag is local state because nothing else cares about it.
+- **Remember me** (`features/auth/rememberMe.ts`): Firebase already persists the session, so the flag records the user's *choice*. When it is off, `useAuthListener` signs the restored session out on the next cold start *before* subscribing to auth changes, so the app never flashes open and then closes. When it is on, the email is stored too and pre-filled next time. Default is on, which is the behaviour the app had before.
+- **Forgot password** (`requestPasswordReset` thunk → `sendPasswordReset` in the service): Firebase emails a reset link. With email-enumeration protection it answers the same for unknown addresses, so the alert says "if an account exists" rather than confirming one does. A thunk with no reducer cases is fine: the screen awaits `.unwrap()` and shows an alert; nothing about it belongs in state.

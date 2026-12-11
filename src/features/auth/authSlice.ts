@@ -67,6 +67,22 @@ export const signIn = createAsyncThunk<AuthUser, Credentials, ThunkConfig>(
   },
 );
 
+/**
+ * Password reset (lesson 06). No reducer cases: the screen awaits `.unwrap()`
+ * and shows an alert, so nothing about it needs to live in state.
+ */
+export const requestPasswordReset = createAsyncThunk<string, string, ThunkConfig>(
+  'auth/requestPasswordReset',
+  async (email, { rejectWithValue }) => {
+    try {
+      await authService.sendPasswordReset(email);
+      return email;
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
 export const signOutUser = createAsyncThunk<void, void, ThunkConfig>(
   'auth/signOut',
   async (_, { rejectWithValue }) => {

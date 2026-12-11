@@ -1,16 +1,17 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
+import { PasswordField } from '@/components/PasswordField';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, spacing, typography } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 import { clearAuthError, selectAuthError, selectAuthLoading, signUp } from '../authSlice';
-
-// Metro bundles the image and hands us a numeric asset id; relative because assets/ sits outside src/.
-const LOGO = require('../../../../assets/logo.png');
+import { AuthBackground } from '../components/AuthBackground';
+import { AuthCard, DividerLink, PagerDots } from '../components/AuthCard';
+import { AuthHeader } from '../components/AuthHeader';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SignUp'>;
 
@@ -57,80 +58,93 @@ export function SignUpScreen({ navigation }: Props) {
   }
 
   return (
-    <Screen scroll>
-      <View style={styles.header}>
-        <Image source={LOGO} style={styles.logo} accessibilityLabel="Kanaku Vazhaku logo" />
-        <Text style={styles.title}>Create account</Text>
-        <Text style={styles.subtitle}>Your expenses are private to your account.</Text>
+    <Screen scroll padded={false}>
+      <AuthBackground />
+      <View style={styles.content}>
+        <AuthHeader />
+
+        <AuthCard title="Create account" subtitle="Your expenses are private to your account.">
+          <TextField
+            leftIcon="person-outline"
+            value={displayName}
+            onChangeText={setDisplayName}
+            error={errors.displayName}
+            placeholder="Name"
+            autoComplete="name"
+            textContentType="name"
+            returnKeyType="next"
+            style={styles.input}
+          />
+          <TextField
+            leftIcon="mail-outline"
+            value={email}
+            onChangeText={setEmail}
+            error={errors.email}
+            placeholder="Email"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            textContentType="emailAddress"
+            returnKeyType="next"
+            style={styles.input}
+          />
+          <PasswordField
+            leftIcon="lock-closed-outline"
+            value={password}
+            onChangeText={setPassword}
+            error={errors.password}
+            placeholder={`Password (at least ${MIN_PASSWORD_LENGTH} characters)`}
+            autoComplete="new-password"
+            textContentType="newPassword"
+            returnKeyType="next"
+            style={styles.input}
+          />
+          <PasswordField
+            leftIcon="lock-closed-outline"
+            value={confirm}
+            onChangeText={setConfirm}
+            error={errors.confirm}
+            placeholder="Confirm password"
+            autoComplete="new-password"
+            textContentType="newPassword"
+            returnKeyType="go"
+            onSubmitEditing={onSubmit}
+            style={styles.input}
+          />
+
+          {serverError ? <Text style={styles.serverError}>{serverError}</Text> : null}
+
+          <Button
+            title="Create account"
+            icon="arrow-forward"
+            onPress={onSubmit}
+            loading={loading}
+            style={styles.button}
+          />
+
+          <DividerLink text="Already have an account?" linkText="Sign in" onPress={goBack} />
+        </AuthCard>
+
+        <PagerDots active={1} />
       </View>
-
-      <TextField
-        label="Name"
-        value={displayName}
-        onChangeText={setDisplayName}
-        error={errors.displayName}
-        placeholder="Your name"
-        autoComplete="name"
-        textContentType="name"
-      />
-      <TextField
-        label="Email"
-        value={email}
-        onChangeText={setEmail}
-        error={errors.email}
-        placeholder="you@example.com"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoComplete="email"
-        textContentType="emailAddress"
-      />
-      <TextField
-        label="Password"
-        value={password}
-        onChangeText={setPassword}
-        error={errors.password}
-        placeholder="At least 6 characters"
-        secureTextEntry
-        autoComplete="new-password"
-        textContentType="newPassword"
-      />
-      <TextField
-        label="Confirm password"
-        value={confirm}
-        onChangeText={setConfirm}
-        error={errors.confirm}
-        placeholder="Repeat your password"
-        secureTextEntry
-        returnKeyType="go"
-        onSubmitEditing={onSubmit}
-      />
-
-      {serverError ? <Text style={styles.serverError}>{serverError}</Text> : null}
-
-      <Button title="Create account" onPress={onSubmit} loading={loading} />
-
-      <Pressable onPress={goBack} style={styles.link} hitSlop={8}>
-        <Text style={styles.linkText}>
-          Already have an account? <Text style={styles.linkStrong}>Sign in</Text>
-        </Text>
-      </Pressable>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { marginTop: spacing.xl, marginBottom: spacing.lg },
-  logo: { width: 72, height: 72, borderRadius: 20, marginBottom: spacing.md },
-  title: { fontSize: typography.title, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: typography.body, color: colors.textMuted, marginTop: spacing.xs },
+  content: { padding: spacing.md, paddingBottom: spacing.xl },
+  input: {
+    minHeight: 54,
+    backgroundColor: colors.surfaceElevated,
+    borderColor: 'transparent',
+    borderRadius: radius.lg,
+  },
   serverError: {
     color: colors.danger,
     backgroundColor: colors.dangerSoft,
     padding: spacing.sm,
-    borderRadius: 8,
+    borderRadius: radius.sm,
     marginBottom: spacing.md,
   },
-  link: { alignItems: 'center', marginTop: spacing.lg },
-  linkText: { color: colors.textMuted, fontSize: typography.body },
-  linkStrong: { color: colors.primary, fontWeight: '600' },
+  button: { borderRadius: radius.lg },
 });
