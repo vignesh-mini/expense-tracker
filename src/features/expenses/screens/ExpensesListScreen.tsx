@@ -16,6 +16,7 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { EmptyState } from '@/components/EmptyState';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
+import { Segmented } from '@/components/Segmented';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
 import { selectBudgetAlerts } from '@/features/budgets/selectors';
 import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
@@ -23,37 +24,51 @@ import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { currentMonthKey, formatCurrency, formatDayHeading, formatMonth, shiftMonth } from '@/utils/format';
 import { ExpenseItem } from '../components/ExpenseItem';
 import { fetchExpenses, selectExpenseItems, selectExpensesError, selectExpensesStatus } from '../expensesSlice';
-import { selectMonthSections, selectMonthTotal } from '../selectors';
+import { selectMonthCategorySections, selectMonthSections, selectMonthTotal } from '../selectors';
 import type { Expense } from '../types';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
+type GroupBy = 'day' | 'category';
+
+const GROUP_OPTIONS = [
+  { key: 'day', label: 'Days' },
+  { key: 'category', label: 'Categories' },
+] as const;
 
 /**
- * What the SectionList renders: the selector's day group plus two UI facts.
+ * What the SectionList renders: a group plus the UI facts it needs.
  * `count` is the real number of items even when `data` is emptied to
- * collapse the day; `expanded` drives the chevron.
+ * collapse the group; `expanded` drives the chevron. Category groups also
+ * carry an icon and colour for their header.
  */
-interface DaySection {
-  date: string;
+interface ListSection {
+  key: string;
+  title: string;
   total: number;
   count: number;
   expanded: boolean;
   data: Expense[];
+  icon?: IoniconName;
+  color?: string;
 }
-type SectionHeaderInfo = { section: SectionListData<Expense, DaySection> };
+type SectionHeaderInfo = { section: SectionListData<Expense, ListSection> };
 
-/** How many of the newest days start open. The rest are one tap away. */
+/** In the Days view, how many of the newest days start open. */
 const OPEN_BY_DEFAULT = 2;
 
 /**
- * The list is grouped BY DAY with a subtotal per day, and can page through
- * months. Grouping uses SectionList, FlatList's sibling that takes
- * `sections: { data: Item[] }[]` and renders a header before each group.
+ * The list can be grouped BY DAY (with a subtotal per day) or BY CATEGORY
+ * (biggest first), and can page through months. Grouping uses SectionList,
+ * FlatList's sibling that takes `sections: { data: Item[] }[]` and renders a
+ * header before each group.
  *
  * Long months are kept short two ways (lesson 11):
- *   - days are COLLAPSIBLE: a collapsed day is a section with `data: []`, so
- *     SectionList draws only its header. No second list type needed.
+ *   - groups are COLLAPSIBLE: a collapsed group is a section with `data: []`,
+ *     so SectionList draws only its header. No second list type needed.
  *   - a SEARCH box filters rows by title or category before grouping.
+ *
+ * Both groupings come from memoized selectors; this component only decides
+ * which one to show and how much of it is open.
  */
 export function ExpensesListScreen() {
   // Thanks to the global declaration in navigation/types.ts this is fully typed.
@@ -68,20 +83,24 @@ export function ExpensesListScreen() {
   // Which month is shown. Local state, not Redux: no other screen needs it.
   const [month, setMonth] = useState(currentMonthKey);
   const daySections = useAppSelector((state) => selectMonthSections(state, month));
+  const categorySections = useAppSelector((state) => selectMonthCategorySections(state, month));
   const monthTotal = useAppSelector((state) => selectMonthTotal(state, month));
   const alerts = useAppSelector((state) => selectBudgetAlerts(state, month));
   const monthCount = daySections.reduce((count, section) => count + section.data.length, 0);
   const isCurrentMonth = month === currentMonthKey();
 
-  // ----- view state: search text, per-day overrides, "all" mode -----
+  // ----- view state: grouping, search text, per-group overrides, "all" mode -----
+  const [groupBy, setGroupBy] = useState<GroupBy>('day');
   const [query, setQuery] = useState('');
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const [allMode, setAllMode] = useState<'expand' | 'collapse' | null>(null);
 
-  // A new month starts fresh: newest days open, nothing searched.
+  // A new month or a new grouping starts fresh.
   useEffect(() => {
     setOverrides({});
     setAllMode(null);
+  }, [month, groupBy]);
+  useEffect(() => {
     setQuery('');
   }, [month]);
 
@@ -95,29 +114,56 @@ export function ExpensesListScreen() {
    * the section objects stable between renders so SectionList does not
    * re-measure every row on each keystroke elsewhere.
    */
-  const sections = useMemo<DaySection[]>(() => {
+  const sections = useMemo<ListSection[]>(() => {
     const needle = query.trim().toLowerCase();
     const searching = needle.length > 0;
 
-    return daySections
-      .map((section, index) => {
+    // Normalise both groupings to the same shape; only the header differs.
+    const source =
+      groupBy === 'day'
+        ? daySections.map((section) => ({
+            key: section.date,
+            title: formatDayHeading(section.date),
+            total: section.total,
+            data: section.data,
+          }))
+        : categorySections.map((section) => {
+            const meta = getCategoryMeta(metaMap, section.category);
+            return {
+              key: section.category,
+              title: meta.label,
+              total: section.total,
+              data: section.data,
+              icon: meta.icon,
+              color: meta.color,
+            };
+          });
+
+    return source
+      .map((group, index) => {
         const data = searching
-          ? section.data.filter(
+          ? group.data.filter(
               (item) =>
                 item.title.toLowerCase().includes(needle) ||
                 getCategoryMeta(metaMap, item.category).label.toLowerCase().includes(needle),
             )
-          : section.data;
-        const total = searching ? data.reduce((sum, item) => sum + item.amount, 0) : section.total;
-        // Precedence: a day the user tapped > Expand/Collapse all > the default.
-        const expanded =
-          searching || (overrides[section.date] ?? (allMode ? allMode === 'expand' : index < OPEN_BY_DEFAULT));
-        return { date: section.date, total, count: data.length, expanded, data: expanded ? data : [] };
+          : group.data;
+        const total = searching ? data.reduce((sum, item) => sum + item.amount, 0) : group.total;
+        // Days: newest two open. Categories: all closed, so the list reads as a breakdown.
+        const openByDefault = groupBy === 'day' ? index < OPEN_BY_DEFAULT : false;
+        // Precedence: a group the user tapped > Expand/Collapse all > the default.
+        const expanded = searching || (overrides[group.key] ?? (allMode ? allMode === 'expand' : openByDefault));
+        return { ...group, total, count: data.length, expanded, data: expanded ? data : [] };
       })
       .filter((section) => section.count > 0);
-  }, [daySections, query, overrides, allMode, metaMap]);
+  }, [daySections, categorySections, groupBy, query, overrides, allMode, metaMap]);
 
   const everythingOpen = sections.every((section) => section.expanded);
+
+  // A tapped group records an explicit override; the header knows its current state.
+  const setGroupExpanded = useCallback((key: string, expanded: boolean) => {
+    setOverrides((current) => ({ ...current, [key]: expanded }));
+  }, []);
 
   const toggleAll = () => {
     setOverrides({});
@@ -140,16 +186,11 @@ export function ExpensesListScreen() {
     [openExpense],
   );
 
-  // A tapped day records an explicit override; the header knows its current state.
-  const setDayExpanded = useCallback((date: string, expanded: boolean) => {
-    setOverrides((current) => ({ ...current, [date]: expanded }));
-  }, []);
-
   const renderSectionHeader = useCallback(
     ({ section }: SectionHeaderInfo) => (
-      <DayHeader section={section} onPress={() => setDayExpanded(section.date, !section.expanded)} />
+      <GroupHeader section={section} onPress={() => setGroupExpanded(section.key, !section.expanded)} />
     ),
-    [setDayExpanded],
+    [setGroupExpanded],
   );
 
   const isFirstLoad = status === 'loading' && !hasAnyExpenses;
@@ -193,7 +234,15 @@ export function ExpensesListScreen() {
             <BudgetAlertBanner alerts={alerts} onPress={() => navigation.navigate('Tabs', { screen: 'Dashboard' })} />
 
             {monthCount > 0 ? (
-              <View style={styles.tools}>
+              <>
+                <View style={styles.tools}>
+                  <Segmented options={GROUP_OPTIONS} value={groupBy} onChange={setGroupBy} />
+                  {!searching ? (
+                    <Pressable onPress={toggleAll} hitSlop={8} style={styles.toggleAll} accessibilityRole="button">
+                      <Text style={styles.toggleAllText}>{everythingOpen ? 'Collapse all' : 'Expand all'}</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
                 <View style={styles.search}>
                   <Ionicons name="search-outline" size={18} color={colors.textMuted} />
                   <TextInput
@@ -213,12 +262,7 @@ export function ExpensesListScreen() {
                     </Pressable>
                   ) : null}
                 </View>
-                {!searching ? (
-                  <Pressable onPress={toggleAll} hitSlop={8} style={styles.toggleAll} accessibilityRole="button">
-                    <Text style={styles.toggleAllText}>{everythingOpen ? 'Collapse all' : 'Expand all'}</Text>
-                  </Pressable>
-                ) : null}
-              </View>
+              </>
             ) : null}
           </>
         }
@@ -255,25 +299,30 @@ export function ExpensesListScreen() {
   );
 }
 
-/** A tappable day row: chevron, "Today · 4 items", total. Collapsed days look like cards. */
-function DayHeader({ section, onPress }: { section: DaySection; onPress: () => void }) {
+/**
+ * A tappable group row: chevron, icon (categories only), "Title · 4 items",
+ * total. Collapsed groups look like cards so a fully collapsed month reads
+ * as a tidy breakdown.
+ */
+function GroupHeader({ section, onPress }: { section: ListSection; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.dayHeader, !section.expanded && styles.dayHeaderCollapsed, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.groupHeader, !section.expanded && styles.groupHeaderCollapsed, pressed && styles.pressed]}
       accessibilityRole="button"
       accessibilityState={{ expanded: section.expanded }}
-      accessibilityLabel={`${formatDayHeading(section.date)}, ${section.count} items, ${formatCurrency(section.total)}`}
+      accessibilityLabel={`${section.title}, ${section.count} items, ${formatCurrency(section.total)}`}
     >
       <Ionicons name={section.expanded ? 'chevron-down' : 'chevron-forward'} size={16} color={colors.textMuted} />
-      <Text style={styles.dayTitle}>
-        {formatDayHeading(section.date)}
-        <Text style={styles.dayCount}>
+      {section.icon ? <Ionicons name={section.icon} size={18} color={section.color ?? colors.textMuted} /> : null}
+      <Text style={styles.groupTitle} numberOfLines={1}>
+        {section.title}
+        <Text style={styles.groupCount}>
           {'  ·  '}
           {section.count} {section.count === 1 ? 'item' : 'items'}
         </Text>
       </Text>
-      <Text style={styles.dayTotal}>{formatCurrency(section.total)}</Text>
+      <Text style={styles.groupTotal}>{formatCurrency(section.total)}</Text>
     </Pressable>
   );
 }
@@ -327,9 +376,10 @@ const styles = StyleSheet.create({
   arrowPressed: { backgroundColor: '#FFFFFF55' },
   nowLink: { alignSelf: 'center', marginTop: spacing.sm },
   nowLinkText: { color: colors.white, fontSize: typography.small, fontWeight: '600', textDecorationLine: 'underline' },
-  tools: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
+  tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
+  toggleAll: { paddingVertical: spacing.sm, paddingHorizontal: spacing.xs },
+  toggleAllText: { fontSize: typography.small, fontWeight: '600', color: colors.primaryLight },
   search: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
@@ -339,11 +389,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    marginBottom: spacing.xs,
   },
   searchInput: { flex: 1, fontSize: typography.body, color: colors.text, padding: 0 },
-  toggleAll: { paddingVertical: spacing.sm, paddingHorizontal: spacing.xs },
-  toggleAllText: { fontSize: typography.small, fontWeight: '600', color: colors.primaryLight },
-  dayHeader: {
+  groupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
@@ -353,7 +402,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     borderRadius: radius.md,
   },
-  dayHeaderCollapsed: {
+  groupHeaderCollapsed: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -361,7 +410,7 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   pressed: { opacity: 0.8 },
-  dayTitle: {
+  groupTitle: {
     flex: 1,
     fontSize: typography.small,
     fontWeight: '700',
@@ -369,8 +418,8 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
-  dayCount: { color: colors.textMuted, fontWeight: '500', textTransform: 'none', letterSpacing: 0 },
-  dayTotal: { fontSize: typography.small, fontWeight: '600', color: colors.text },
+  groupCount: { color: colors.textMuted, fontWeight: '500', textTransform: 'none', letterSpacing: 0 },
+  groupTotal: { fontSize: typography.small, fontWeight: '600', color: colors.text },
   fab: {
     position: 'absolute',
     right: spacing.lg,

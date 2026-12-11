@@ -137,4 +137,6 @@ Forty expenses in a month made the list a scroll marathon, so the list screen ga
 - **Collapsible days.** A collapsed day is simply a section with `data: []`: SectionList then draws only its header, which shows the count and the day total. The newest two days start open; tapping a header flips it, and "Expand all / Collapse all" sets a mode that per-day taps override. The precedence (tapped day › all-mode › default) is one expression in a `useMemo`.
 - **Search.** A text box filters rows by title or category label before grouping. While searching every matching day is forced open, and day totals are recomputed from the matches so the numbers never lie about what is on screen.
 
-All of it is view state (`useState`) derived on top of the same memoized selector. The selector still groups the whole month once; the component decides what to show.
+- **Days / Categories switch.** A second selector, `selectMonthCategorySections`, groups the same month by category, biggest first. The component normalises both groupings to one `ListSection` shape (key, title, total, data, optional icon and colour), so the collapse, search and header code is shared. In the Categories view every group starts closed, which makes the list read as a breakdown: one row per category with its count and total, tap to see the expenses behind it.
+
+All of it is view state (`useState`) derived on top of memoized selectors. The selectors group the whole month once; the component decides which grouping to show and how much of it is open.

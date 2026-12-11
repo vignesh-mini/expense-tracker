@@ -201,3 +201,34 @@ export const selectMonthComparison = createSelector(
     changePercent: previous > 0 ? Math.round(((current - previous) / previous) * 100) : null,
   }),
 );
+
+// ---------------------------------------------------------------------------
+// Category-grouped sections for the list screen's "Categories" view.
+// Same shape idea as the day sections; only the grouping key differs. The
+// label, icon and colour are resolved by the component through the category
+// registry, so this selector stays independent of custom categories.
+// ---------------------------------------------------------------------------
+
+export interface CategorySection {
+  category: ExpenseCategory;
+  total: number;
+  data: Expense[];
+}
+
+export const selectMonthCategorySections = createSelector(
+  [selectExpensesForMonth],
+  (items): CategorySection[] => {
+    const groups = new Map<string, CategorySection>();
+    for (const item of items) {
+      // `items` is newest-first, so each group's data stays newest-first too.
+      const group = groups.get(item.category);
+      if (group) {
+        group.data.push(item);
+        group.total += item.amount;
+      } else {
+        groups.set(item.category, { category: item.category, total: item.amount, data: [item] });
+      }
+    }
+    return [...groups.values()].sort((a, b) => b.total - a.total);
+  },
+);
