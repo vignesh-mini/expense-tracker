@@ -15,7 +15,8 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundColor": "#02370E"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.vignesh_128.kanakuvazhakuvm"
     },
     "web": {
       "favicon": "./assets/favicon.png"
