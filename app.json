@@ -1,7 +1,8 @@
 {
   "expo": {
-    "name": "Expense-Tracker",
-    "slug": "Expense-Tracker",
+    "name": "Expense Tracker",
+    "slug": "expense-tracker",
+    "scheme": "expensetracker",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
