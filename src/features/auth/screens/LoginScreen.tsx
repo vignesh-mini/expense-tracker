@@ -1,9 +1,8 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
-import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import type { RootStackParamList } from '@/navigation/types';
@@ -12,6 +11,9 @@ import { clearAuthError, selectAuthError, selectAuthLoading, signIn } from '../a
 
 // Typed screen props: `navigation.navigate('SignUp')` is checked at compile
 // time, and `navigation.navigate('Signup')` (typo) is an error.
+// Metro bundles the image and hands us a numeric asset id; relative because assets/ sits outside src/.
+const LOGO = require('../../../../assets/logo.png');
+
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
 interface FieldErrors {
@@ -55,7 +57,7 @@ export function LoginScreen({ navigation }: Props) {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <IconTile icon="wallet" active size={64} iconSize={30} style={styles.badge} />
+        <Image source={LOGO} style={styles.logo} accessibilityLabel="Kanaku Vazhaku logo" />
         <Text style={styles.title}>Welcome back</Text>
         <Text style={styles.subtitle}>Sign in to keep tracking your spending.</Text>
       </View>
@@ -100,7 +102,7 @@ export function LoginScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   header: { marginTop: spacing.xl, marginBottom: spacing.lg },
-  badge: { marginBottom: spacing.md },
+  logo: { width: 72, height: 72, borderRadius: 20, marginBottom: spacing.md },
   title: { fontSize: typography.title, fontWeight: '700', color: colors.text },
   subtitle: { fontSize: typography.body, color: colors.textMuted, marginTop: spacing.xs },
   serverError: {
