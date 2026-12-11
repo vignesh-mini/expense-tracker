@@ -1,0 +1,30 @@
+/**
+ * Navigation types: the "contract" of which screens exist and what params
+ * each one accepts. React Navigation reads these generics to type-check
+ * navigate() calls and route.params.
+ */
+import type { NavigatorScreenParams } from '@react-navigation/native';
+
+export type AppTabsParamList = {
+  Expenses: undefined;
+  Stats: undefined;
+  Settings: undefined;
+};
+
+export type RootStackParamList = {
+  // Auth group (rendered only while signed out)
+  Login: undefined;
+  SignUp: undefined;
+  // App group (rendered only while signed in)
+  Tabs: NavigatorScreenParams<AppTabsParamList> | undefined;
+  /** No id = create a new expense; id = edit that expense. */
+  AddEditExpense: { expenseId?: string } | undefined;
+};
+
+// Makes the plain `useNavigation()` hook aware of our routes everywhere,
+// without passing a generic each time.
+declare global {
+  namespace ReactNavigation {
+    interface RootParamList extends RootStackParamList {}
+  }
+}

@@ -1,0 +1,56 @@
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useAppSelector } from '@/app/hooks';
+import { LoadingScreen } from '@/components/LoadingScreen';
+import { selectAuthStatus } from '@/features/auth/authSlice';
+import { LoginScreen } from '@/features/auth/screens/LoginScreen';
+import { SignUpScreen } from '@/features/auth/screens/SignUpScreen';
+import { useAuthListener } from '@/features/auth/useAuthListener';
+import { AddEditExpenseScreen } from '@/features/expenses/screens/AddEditExpenseScreen';
+import { AppTabs } from './AppTabs';
+import type { RootStackParamList } from './types';
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+/**
+ * The "protected routes" pattern for mobile.
+ *
+ * Instead of checking `isLoggedIn` inside every screen, we render DIFFERENT
+ * screen groups depending on auth status. When the user signs out, the app
+ * screens are unmounted and React Navigation lands on Login automatically;
+ * there is no way to navigate to a screen that is not rendered.
+ */
+export function RootNavigator() {
+  useAuthListener();
+  const status = useAppSelector(selectAuthStatus);
+
+  // Firebase has not restored the session yet: show a splash instead of
+  // flashing the login screen at an already-signed-in user.
+  if (status === 'checking') {
+    return <LoadingScreen message="Checking your session..." />;
+  }
+
+  return (
+    <Stack.Navigator>
+      {status === 'signedOut' ? (
+        <Stack.Group screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Login" component={LoginScreen} />
+          <Stack.Screen name="SignUp" component={SignUpScreen} />
+        </Stack.Group>
+      ) : (
+        <Stack.Group>
+          <Stack.Screen name="Tabs" component={AppTabs} options={{ headerShown: false }} />
+          <Stack.Screen
+            name="AddEditExpense"
+            component={AddEditExpenseScreen}
+            // Options can be a function of the route, so the same screen gets
+            // a different title for "add" vs "edit".
+            options={({ route }) => ({
+              presentation: 'modal',
+              title: route.params?.expenseId ? 'Edit expense' : 'Add expense',
+            })}
+          />
+        </Stack.Group>
+      )}
+    </Stack.Navigator>
+  );
+}
