@@ -12,7 +12,9 @@ import {
 import { colors, radius, spacing, typography } from '@/theme';
 import { PrimaryGradient } from './PrimaryGradient';
 
-type Variant = 'primary' | 'secondary' | 'danger';
+/** primary = gradient, secondary = accent outline, danger = red outline, ghost = neutral raised surface */
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type Variant = ButtonVariant;
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 interface ButtonProps {
@@ -30,6 +32,7 @@ const LABEL_COLOR: Record<Variant, string> = {
   primary: colors.white,
   secondary: colors.primaryLight,
   danger: colors.danger,
+  ghost: colors.text,
 };
 
 /**
@@ -41,7 +44,8 @@ const LABEL_COLOR: Record<Variant, string> = {
  * - `loading` swaps the label for a spinner AND disables presses, so a user
  *   cannot double-submit a form while a network request is in flight.
  * - The primary variant is a gradient. The Pressable clips (overflow hidden),
- *   the gradient fills it; secondary and danger are outlined on a tint.
+ *   the gradient fills it; secondary and danger are outlined on a tint; ghost
+ *   is a neutral raised surface for the quiet option (a dialog's "Cancel").
  */
 export function Button({
   title,
@@ -75,7 +79,7 @@ export function Button({
       {variant === 'primary' ? (
         <PrimaryGradient style={styles.base}>{content}</PrimaryGradient>
       ) : (
-        <View style={[styles.base, variant === 'secondary' ? styles.secondary : styles.danger]}>{content}</View>
+        <View style={[styles.base, styles[variant]]}>{content}</View>
       )}
     </Pressable>
   );
@@ -93,6 +97,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   secondary: { backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primary },
   danger: { backgroundColor: colors.dangerSoft, borderWidth: 1, borderColor: colors.danger },
+  ghost: { backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.edgeHighlight },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.5 },
   label: { fontSize: typography.body, fontWeight: '600' },

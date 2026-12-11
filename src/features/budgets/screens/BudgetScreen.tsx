@@ -1,8 +1,9 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
+import { useDialog } from '@/components/dialog';
 import { IconTile } from '@/components/IconTile';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { Screen } from '@/components/Screen';
@@ -54,6 +55,7 @@ export function BudgetScreen({ navigation }: Props) {
 
 function BudgetForm({ budget, onSaved }: { budget: Budget; onSaved: () => void }) {
   const dispatch = useAppDispatch();
+  const dialog = useDialog();
   const saving = useAppSelector(selectBudgetSaving);
   // Built-ins + custom categories, so a user-made category can have a cap too.
   const options = useAppSelector(selectCategoryOptions);
@@ -83,7 +85,7 @@ function BudgetForm({ budget, onSaved }: { budget: Budget; onSaved: () => void }
       }
       onSaved();
     } catch (error) {
-      Alert.alert('Could not save', String(error));
+      void dialog.alert('Could not save', String(error), { tone: 'danger' });
     }
   }
 

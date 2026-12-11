@@ -1,9 +1,10 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { DateField } from '@/components/DateField';
+import { useDialog } from '@/components/dialog';
 import { IconTile } from '@/components/IconTile';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
@@ -38,6 +39,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   // Built-ins + the user's own categories, "Other" last (lesson 13).
   const categoryOptions = useAppSelector(selectCategoryOptions);
   const dispatch = useAppDispatch();
+  const dialog = useDialog();
 
   // Keep inputs as strings while typing; convert to numbers only on submit.
   const [title, setTitle] = useState(existing?.title ?? '');
@@ -87,27 +89,28 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       }
       navigation.goBack();
     } catch (error) {
-      Alert.alert('Could not save', String(error));
+      void dialog.alert('Could not save', String(error), { tone: 'danger' });
     }
   }
 
-  function onDelete() {
+  async function onDelete() {
     if (!expenseId) return;
-    Alert.alert('Delete expense?', 'This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await dispatch(deleteExpense(expenseId)).unwrap();
-            navigation.goBack();
-          } catch (error) {
-            Alert.alert('Could not delete', String(error));
-          }
-        },
-      },
-    ]);
+    // confirm() resolves with a boolean, so "are you sure?" reads as plain
+    // sequential code instead of a callback buried in a button config.
+    const confirmed = await dialog.confirm({
+      title: 'Delete expense?',
+      message: 'This cannot be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
+      icon: 'trash-outline',
+    });
+    if (!confirmed) return;
+    try {
+      await dispatch(deleteExpense(expenseId)).unwrap();
+      navigation.goBack();
+    } catch (error) {
+      void dialog.alert('Could not delete', String(error), { tone: 'danger' });
+    }
   }
 
   return (

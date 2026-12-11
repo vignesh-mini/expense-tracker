@@ -55,6 +55,8 @@ export const colors = {
   warning: '#FBBF24',
   warningSoft: '#FBBF2429',
   white: '#FFFFFF',
+  /** the dimmed page behind a dialog: near-black navy at 80% */
+  scrim: '#0F131CCC',
 } as const;
 
 /** Gradient stops for the "rich" surfaces: hero cards, primary buttons, active tiles. */

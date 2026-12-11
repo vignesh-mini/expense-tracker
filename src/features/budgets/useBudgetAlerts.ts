@@ -13,8 +13,8 @@
  * Mounted once in AppTabs, so it lives exactly as long as the signed-in UI.
  */
 import { useEffect, useRef } from 'react';
-import { Alert } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useDialog } from '@/components/dialog';
 import { selectExpensesStatus } from '@/features/expenses/expensesSlice';
 import { sendLocalNotification } from '@/services/notifications';
 import { currentMonthKey, formatCurrency } from '@/utils/format';
@@ -32,6 +32,7 @@ function describe(line: BudgetLine): string {
 
 export function useBudgetAlerts(): void {
   const dispatch = useAppDispatch();
+  const dialog = useDialog();
   const budgetStatus = useAppSelector(selectBudgetStatus);
   const expensesStatus = useAppSelector(selectExpensesStatus);
   const lines = useAppSelector((state) => selectBudgetLines(state, currentMonthKey()));
@@ -58,10 +59,13 @@ export function useBudgetAlerts(): void {
     );
     if (escalated.length === 0) return;
 
-    const title = escalated.some((line) => line.status === 'over') ? 'Over budget' : 'Approaching your budget';
+    const over = escalated.some((line) => line.status === 'over');
+    const title = over ? 'Over budget' : 'Approaching your budget';
     const body = escalated.map(describe).join('\n');
 
-    Alert.alert(title, body); // in-app, always works
+    // In-app, always works. `dialog` is a stable object (see DialogProvider),
+    // so listing it as a dependency never re-runs this effect by itself.
+    void dialog.alert(title, body, { tone: over ? 'danger' : 'warning', icon: 'wallet-outline' });
     void sendLocalNotification(title, body); // system tray, if permission was granted
-  }, [lines, budgetStatus, expensesStatus]);
+  }, [lines, budgetStatus, expensesStatus, dialog]);
 }

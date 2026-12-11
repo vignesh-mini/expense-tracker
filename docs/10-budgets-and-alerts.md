@@ -108,7 +108,7 @@ useEffect(() => {
     (line) => SEVERITY[line.status] > SEVERITY[previous.get(line.key) ?? 'ok'],
   );
   if (escalated.length === 0) return;
-  Alert.alert(title, body);
+  void dialog.alert(title, body, { tone: 'warning' }); // the in-app dialog from lesson 12
   void sendLocalNotification(title, body);
 }, [lines, budgetStatus, expensesStatus]);
 ```

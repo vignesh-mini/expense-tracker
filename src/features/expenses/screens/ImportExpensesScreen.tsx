@@ -1,9 +1,10 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { useDialog } from '@/components/dialog';
 import { Screen } from '@/components/Screen';
 import { getCategoryMeta, selectCategoryMetaMap, selectCategoryOptions } from '@/features/categories/selectors';
 import type { RootStackParamList } from '@/navigation/types';
@@ -30,6 +31,7 @@ Total -- 409`;
  */
 export function ImportExpensesScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();
+  const dialog = useDialog();
   const mutating = useAppSelector(selectExpensesMutating);
   const existing = useAppSelector(selectExpenseItems);
   const options = useAppSelector(selectCategoryOptions);
@@ -49,11 +51,14 @@ export function ImportExpensesScreen({ navigation }: Props) {
     try {
       const outcome = await dispatch(importExpenses(result.items)).unwrap();
       const where = result.month ? ` in ${formatMonth(result.month)}` : '';
-      Alert.alert('Imported', `${outcome.added.length} added, ${outcome.updated.length} replaced${where}.`, [
-        { text: 'OK', onPress: () => navigation.goBack() },
-      ]);
+      // alert() resolves when OK is tapped, so "then go back" is simply the next line.
+      await dialog.alert('Imported', `${outcome.added.length} added, ${outcome.updated.length} replaced${where}.`, {
+        tone: 'success',
+        icon: 'cloud-done-outline',
+      });
+      navigation.goBack();
     } catch (error) {
-      Alert.alert('Import failed', String(error));
+      void dialog.alert('Import failed', String(error), { tone: 'danger' });
     }
   }
 

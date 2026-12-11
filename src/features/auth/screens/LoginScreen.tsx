@@ -1,9 +1,10 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { Checkbox } from '@/components/Checkbox';
+import { useDialog } from '@/components/dialog';
 import { PasswordField } from '@/components/PasswordField';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
@@ -28,6 +29,7 @@ const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
 export function LoginScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();
+  const dialog = useDialog();
   // Server-side state (request in flight? last error?) lives in Redux...
   const loading = useAppSelector(selectAuthLoading);
   const serverError = useAppSelector(selectAuthError);
@@ -77,9 +79,11 @@ export function LoginScreen({ navigation }: Props) {
     try {
       await dispatch(requestPasswordReset(target)).unwrap();
       // Firebase answers the same for unknown emails, so the wording hedges.
-      Alert.alert('Check your inbox', `If an account exists for ${target}, a reset link is on its way.`);
+      void dialog.alert('Check your inbox', `If an account exists for ${target}, a reset link is on its way.`, {
+        icon: 'mail-open-outline',
+      });
     } catch (error) {
-      Alert.alert('Could not send the email', String(error));
+      void dialog.alert('Could not send the email', String(error), { tone: 'danger' });
     }
   }
 

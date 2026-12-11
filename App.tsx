@@ -3,16 +3,19 @@
  *
  *   <Provider>             makes the Redux store reachable from every component
  *   <SafeAreaProvider>     measures notches / home indicators for <SafeAreaView>
+ *   <DialogProvider>       hosts the app's one dialog (our replacement for Alert.alert)
  *   <NavigationContainer>  owns navigation state (one per app)
  *
- * Order matters only in one place: RootNavigator uses Redux hooks, so it must
- * be inside <Provider>.
+ * Order matters in two places: RootNavigator uses Redux hooks, so it must be
+ * inside <Provider>; screens and hooks call useDialog(), so the navigator must
+ * be inside <DialogProvider>.
  */
 import { DarkTheme, NavigationContainer, type Theme } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { store } from '@/app/store';
+import { DialogProvider } from '@/components/dialog';
 import { SetupRequiredScreen } from '@/components/SetupRequiredScreen';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { isFirebaseConfigured } from '@/services/firebase';
@@ -49,9 +52,11 @@ export default function App() {
   return (
     <Provider store={store}>
       <SafeAreaProvider>
-        <NavigationContainer theme={navigationTheme}>
-          <RootNavigator />
-        </NavigationContainer>
+        <DialogProvider>
+          <NavigationContainer theme={navigationTheme}>
+            <RootNavigator />
+          </NavigationContainer>
+        </DialogProvider>
         {/* light = white icons, for a dark background */}
         <StatusBar style="light" />
       </SafeAreaProvider>

@@ -99,8 +99,8 @@ Change the hard-coded `currentMonthKey()` in `StatsScreen` to a `useState` month
 - Mode is decided by `route.params?.expenseId`. Edit mode pre-fills from Redux via `selectExpenseById`.
 - Inputs stay **strings** while typing (`amount: '12.5'`) and are parsed once in `validate()`. Parsing on every keystroke fights the user ("12." becomes 12).
 - `validate()` returns either a clean `ExpenseInput` or `null`, and sets per-field errors. The return type makes it impossible to save unvalidated data.
-- Saving uses `.unwrap()` so success navigates back and failure shows an `Alert`, with ordinary `try/catch`.
-- Delete asks for confirmation with `Alert.alert` and a `destructive` button style (iOS renders it red).
+- Saving uses `.unwrap()` so success navigates back and failure shows a dialog (`dialog.alert`, lesson 12), with ordinary `try/catch`.
+- Delete asks for confirmation with `dialog.confirm({ destructive: true })`, which resolves to a boolean, so the delete reads as sequential code rather than a callback.
 
 ### `StatsScreen`: zero logic
 

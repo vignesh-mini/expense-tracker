@@ -32,7 +32,7 @@ const navigationTheme: Theme = {
 
 Spreading `DarkTheme` keeps its fonts and only overrides colours. `AppTabs` and `RootNavigator` then set `headerStyle`, `tabBarStyle` and `contentStyle` / `sceneStyle` from the same tokens so the header blends into the page. Without the theme you get a white flash between screens, the classic sign of a half-finished dark mode.
 
-Two more one-liners: `<StatusBar style="light" />` turns the clock and battery icons white, and `userInterfaceStyle: "dark"` plus `backgroundColor` in `app.json` tell the OS, so native dialogs (the date picker, alerts) and the root view match.
+Two more one-liners: `<StatusBar style="light" />` turns the clock and battery icons white, and `userInterfaceStyle: "dark"` plus `backgroundColor` in `app.json` tell the OS, so native UI (the date picker) and the root view match.
 
 ## Gradients with expo-linear-gradient
 
@@ -78,9 +78,37 @@ Two derived values were added because the file has no text or hairline colours: 
 
 **FloatingTabBar** (`src/navigation/FloatingTabBar.tsx`) replaces the stock tab bar through the `tabBar` prop. React Navigation passes `state`, `descriptors` and `navigation`; the component draws a floating pill and pops the focused tab out as a gradient tile with `translateY`. It emits `tabPress` before navigating so screens keep the ability to veto a tab change. Because the bar sits in normal layout flow rather than `position: absolute`, the navigator still keeps screen content above it; the pop-out lives in the wrapper's top padding.
 
+## Dialogs, not Alert.alert
+
+`Alert.alert` is the platform dialog: iOS draws a white rounded box, Android a Material one, and neither knows our palette, so every error and confirmation was a white card in the middle of a navy screen. It also has a callback API, so "confirm, then delete" becomes an `onPress` buried inside an array of button configs.
+
+`src/components/dialog/` replaces it with our own dialog, built from the same primitives as the rest of the app:
+
+- **`DialogProvider`** (mounted once in `App.tsx`, above the navigator) owns a QUEUE of pending dialogs and renders the head of the queue inside a transparent `Modal`. Two alerts fired in the same tick show one after the other instead of the second overwriting the first.
+- **`DialogCard`** is the visual: a scrim in `colors.scrim`, then a `surface` card with the lit top edge from `IconTile`, a tone-coloured icon halo (the `*Soft` tint drawn twice, ring then circle, for a soft glow without a blur library) and our own `Button`s. One `Animated.Value` called `progress` drives the scrim opacity and the card's scale + translateY: `Animated.spring` to 1 on mount, `Animated.timing` back to 0 before the promise resolves, both on the native driver.
+- **`useDialog()`** gives screens and hooks a Promise API:
+
+```ts
+const dialog = useDialog();
+await dialog.alert('Imported', '12 added', { tone: 'success' }); // resolves when OK is tapped
+if (await dialog.confirm({ title: 'Delete expense?', destructive: true })) { /* delete */ }
+const index = await dialog.show({ title, actions: [{ label: 'Later' }, { label: 'Open' }] }); // 0, 1 or DISMISSED
+```
+
+Promises instead of callbacks is the whole point: "show the dialog, then go back" is two lines in sequence (`ImportExpensesScreen`), and "ask, then delete" is an `if` (`AddEditExpenseScreen`).
+
+Three details worth copying:
+
+1. **The api object is created once** (`useMemo` with no dependencies), so `useBudgetAlerts` can list `dialog` in its effect dependencies without the effect re-running.
+2. **Android back and tap-outside go through the same exit path as a button.** The provider calls `cardRef.current.dismiss()`, exposed with `useImperativeHandle`, so the exit animation always plays. In React 19 `ref` is an ordinary prop on function components, so there is no `forwardRef` wrapper.
+3. **`Keyboard.dismiss()` before showing.** A dialog over an open keyboard looks broken, and `Modal` does not close the keyboard for you.
+
+`Button` gained a `ghost` variant (a neutral raised surface) for the Cancel side of a confirm, so the destructive action is the only coloured one.
+
 ## Self-test
 
 1. Change `colors.background` to white and nothing else. List what breaks and why each item is a sign of a missing token.
 2. Why does `onPrimaryMuted` exist when `primarySoft` already looks "light blue"?
 3. Remove `theme={navigationTheme}` from the container. What flashes white, and when?
 4. The reference design used a geometric font. Which Expo module would you use, where would you load it, and what does the app show while it loads?
+5. Fire two `dialog.alert` calls in the same effect. What does the user see, and which line of `DialogProvider` makes that happen?
