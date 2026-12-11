@@ -129,3 +129,12 @@ Validate at the boundary where the data enters, then trust it downstream.
 2. Why does `elapsedDays` live in the component and not in `selectors.ts`?
 3. The year chart passes `labelEvery={1}` and the month chart `labelEvery={5}`. What breaks on a narrow phone if you pass `1` for days?
 4. Add a "week" period. Which files change? (Hint: one helper, one selector, one branch in the dashboard.)
+
+## Added later: collapsible days and search
+
+Forty expenses in a month made the list a scroll marathon, so the list screen gained two controls without a second list component:
+
+- **Collapsible days.** A collapsed day is simply a section with `data: []`: SectionList then draws only its header, which shows the count and the day total. The newest two days start open; tapping a header flips it, and "Expand all / Collapse all" sets a mode that per-day taps override. The precedence (tapped day › all-mode › default) is one expression in a `useMemo`.
+- **Search.** A text box filters rows by title or category label before grouping. While searching every matching day is forced open, and day totals are recomputed from the matches so the numbers never lie about what is on screen.
+
+All of it is view state (`useState`) derived on top of the same memoized selector. The selector still groups the whole month once; the component decides what to show.
