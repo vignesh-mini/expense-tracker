@@ -1,4 +1,6 @@
-# Expense Tracker
+# Kanaku Vazhaku (கணக்கு வழக்கு)
+
+A personal expense tracker. "Kanaku vazhaku" is Tamil for keeping accounts.
 
 A learning project that builds a real, working expense tracker from scratch with:
 

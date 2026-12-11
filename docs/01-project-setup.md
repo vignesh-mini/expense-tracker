@@ -69,7 +69,7 @@ Only providers. Think of it as the app's `main()`: it sets up the Redux store, s
 Expo's manifest: app name, slug, icon, splash, orientation, bundle identifiers. We set:
 
 - `name` / `slug`: display name and URL-safe id
-- `scheme`: `expensetracker://` deep-link prefix (needed later for OAuth redirects and Expo Router)
+- `scheme`: `kanakuvazhaku://` deep-link prefix (needed later for OAuth redirects and Expo Router)
 
 Everything native-ish (permissions, plugins, icons) is configured here rather than in `ios/` or `android/`.
 

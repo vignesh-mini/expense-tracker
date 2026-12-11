@@ -52,7 +52,7 @@ export function SettingsScreen() {
       <Button title="Sign out" variant="secondary" onPress={() => dispatch(signOutUser())} loading={loading} />
 
       <Text style={styles.footer}>
-        Expense Tracker - a learning project built with Expo, Redux Toolkit and Firebase.
+        Kanaku Vazhaku - a learning project built with Expo, Redux Toolkit and Firebase.
       </Text>
     </Screen>
   );
