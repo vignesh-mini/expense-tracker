@@ -19,6 +19,7 @@ import {
   orderBy,
   query,
   updateDoc,
+  writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
@@ -60,6 +61,51 @@ export async function addExpense(uid: string, input: ExpenseInput): Promise<Expe
   // addDoc generates the document id for us.
   const ref = await addDoc(expensesCollection(uid), data);
   return { id: ref.id, ...data };
+}
+
+/**
+ * Bulk add-or-replace for the notes importer. A Firestore BATCH is atomic:
+ * either every operation in it lands or none does, and it costs one round trip
+ * instead of one per expense. Batches are capped at 500 operations, so large
+ * imports are split. `doc(collection)` with no path generates an id without
+ * writing, which is how the new rows get ids before the batch is committed.
+ */
+export interface ImportResult {
+  added: Expense[];
+  updated: ExpenseUpdateResult[];
+}
+
+export async function upsertExpenses(
+  uid: string,
+  plan: { adds: ExpenseInput[]; updates: ExpenseUpdate[] },
+): Promise<ImportResult> {
+  const now = new Date().toISOString();
+  const result: ImportResult = { added: [], updated: [] };
+
+  type Operation = { kind: 'add'; input: ExpenseInput } | { kind: 'update'; update: ExpenseUpdate };
+  const operations: Operation[] = [
+    ...plan.adds.map((input): Operation => ({ kind: 'add', input })),
+    ...plan.updates.map((update): Operation => ({ kind: 'update', update })),
+  ];
+
+  const CHUNK = 400;
+  for (let start = 0; start < operations.length; start += CHUNK) {
+    const batch = writeBatch(getDb());
+    for (const operation of operations.slice(start, start + CHUNK)) {
+      if (operation.kind === 'add') {
+        const ref = doc(expensesCollection(uid));
+        const data = { ...operation.input, createdAt: now, updatedAt: now };
+        batch.set(ref, data);
+        result.added.push({ id: ref.id, ...data });
+      } else {
+        const patch = { ...operation.update.changes, updatedAt: now };
+        batch.update(doc(expensesCollection(uid), operation.update.id), patch);
+        result.updated.push({ id: operation.update.id, changes: patch });
+      }
+    }
+    await batch.commit();
+  }
+  return result;
 }
 
 export interface ExpenseUpdate {

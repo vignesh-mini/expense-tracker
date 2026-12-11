@@ -38,6 +38,13 @@ export function SettingsScreen() {
           subtitle={hasBudget ? 'Caps and alerts are on' : 'Not set'}
           onPress={() => navigation.navigate('Budget')}
         />
+        <View style={styles.divider} />
+        <MenuRow
+          icon="document-text-outline"
+          title="Import from notes"
+          subtitle="Paste a month of expenses from your notes app"
+          onPress={() => navigation.navigate('ImportExpenses')}
+        />
       </View>
 
       {/* Signing out triggers the auth listener, which swaps the navigator
@@ -104,6 +111,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
+  divider: { height: 1, backgroundColor: colors.border, marginHorizontal: spacing.md },
   rowPressed: { backgroundColor: colors.surfaceElevated },
   rowBody: { flex: 1 },
   rowTitle: { fontSize: typography.body, fontWeight: '600', color: colors.text },

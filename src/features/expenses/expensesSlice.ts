@@ -6,6 +6,7 @@ import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import * as expensesService from './expensesService';
+import { planImport } from './importParser';
 import type { Expense, ExpenseInput } from './types';
 
 /**
@@ -51,6 +52,24 @@ export const addExpense = createAsyncThunk<Expense, ExpenseInput, ThunkConfig>(
   async (input, { getState, rejectWithValue }) => {
     try {
       return await expensesService.addExpense(requireUid(getState()), input);
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
+/**
+ * Bulk add-or-replace from the notes importer (lesson 14). The thunk reads the
+ * current items from state to decide which parsed rows replace existing ones,
+ * so re-importing the same notes never duplicates anything.
+ */
+export const importExpenses = createAsyncThunk<expensesService.ImportResult, ExpenseInput[], ThunkConfig>(
+  'expenses/import',
+  async (inputs, { getState, rejectWithValue }) => {
+    try {
+      const state = getState();
+      const plan = planImport(inputs, state.expenses.items);
+      return await expensesService.upsertExpenses(requireUid(state), plan);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -107,6 +126,13 @@ const expensesSlice = createSlice({
       .addCase(addExpense.fulfilled, (state, action) => {
         state.items.unshift(action.payload); // Immer makes this "mutation" safe
       })
+      .addCase(importExpenses.fulfilled, (state, action) => {
+        state.items.unshift(...action.payload.added);
+        for (const { id, changes } of action.payload.updated) {
+          const existing = state.items.find((item) => item.id === id);
+          if (existing) Object.assign(existing, changes);
+        }
+      })
       .addCase(updateExpense.fulfilled, (state, action) => {
         const existing = state.items.find((item) => item.id === action.payload.id);
         if (existing) Object.assign(existing, action.payload.changes);
@@ -122,14 +148,14 @@ const expensesSlice = createSlice({
         return state;
       })
       // ----- shared mutation flags -----
-      .addMatcher(isPending(addExpense, updateExpense, deleteExpense), (state) => {
+      .addMatcher(isPending(addExpense, importExpenses, updateExpense, deleteExpense), (state) => {
         state.mutating = true;
         state.error = null;
       })
-      .addMatcher(isFulfilled(addExpense, updateExpense, deleteExpense), (state) => {
+      .addMatcher(isFulfilled(addExpense, importExpenses, updateExpense, deleteExpense), (state) => {
         state.mutating = false;
       })
-      .addMatcher(isRejected(addExpense, updateExpense, deleteExpense), (state, action) => {
+      .addMatcher(isRejected(addExpense, importExpenses, updateExpense, deleteExpense), (state, action) => {
         state.mutating = false;
         state.error = action.payload ?? 'Could not save the expense.';
       });

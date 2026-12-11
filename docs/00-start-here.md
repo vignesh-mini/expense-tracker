@@ -76,6 +76,7 @@ A bank analogy that holds up well: you never walk into the vault (state) yoursel
 | 11 Dashboard and charts | 60 min | Time series, SVG charts, SectionList, period navigation |
 | 12 Theme and polish | 30 min | Dark theme from tokens, navigation theme, gradients |
 | 13 Custom categories | 45 min | Opening a closed union, a registry selector, one-document storage |
+| 14 Import from notes | 45 min | Pure parser, keyword classifier, add-or-replace, batched writes |
 | 09 Exercises | ongoing | Make it yours |
 
 ## Run it now

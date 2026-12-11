@@ -21,6 +21,8 @@ export type RootStackParamList = {
   AddEditExpense: { expenseId?: string } | undefined;
   /** Monthly caps per category (lesson 10). */
   Budget: undefined;
+  /** Paste a month of notes and add them in one go (lesson 14). */
+  ImportExpenses: undefined;
 };
 
 // Makes the plain `useNavigation()` hook aware of our routes everywhere,

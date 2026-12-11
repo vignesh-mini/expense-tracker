@@ -51,6 +51,7 @@ Every time `useBudgetAlerts` fires, append `{ at, title, body }` to `users/{uid}
 - `authSlice.test.ts`: `reducer(undefined, userChanged(null))` yields `status: 'signedOut'`.
 - `selectors.test.ts`: `selectMonthTotalsByCategory` percentages sum to ~100; `selectDailyTotalsForMonth` returns `daysInMonth` points.
 - `budgets/selectors.test.ts`: a line at exactly 80% is `'warning'`, at 100% is `'warning'`, at 100.01% is `'over'`.
+- `importParser.test.ts`: a three-day note yields the right items and dates; a `Total` mismatch produces exactly one warning; `planImport` pairs the n-th duplicate title with the n-th existing row.
 - `LoginScreen.test.tsx`: pressing Sign in with empty fields shows both errors and does not dispatch.
 Mock `authService` with `jest.mock`.
 *Reinforces: why slices and services are separated; testable boundaries.*

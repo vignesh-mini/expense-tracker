@@ -7,6 +7,7 @@ import { SignUpScreen } from '@/features/auth/screens/SignUpScreen';
 import { useAuthListener } from '@/features/auth/useAuthListener';
 import { BudgetScreen } from '@/features/budgets/screens/BudgetScreen';
 import { AddEditExpenseScreen } from '@/features/expenses/screens/AddEditExpenseScreen';
+import { ImportExpensesScreen } from '@/features/expenses/screens/ImportExpensesScreen';
 import { colors } from '@/theme';
 import { AppTabs } from './AppTabs';
 import type { RootStackParamList } from './types';
@@ -60,6 +61,11 @@ export function RootNavigator() {
             })}
           />
           <Stack.Screen name="Budget" component={BudgetScreen} options={{ title: 'Monthly budget' }} />
+          <Stack.Screen
+            name="ImportExpenses"
+            component={ImportExpensesScreen}
+            options={{ title: 'Import from notes' }}
+          />
         </Stack.Group>
       )}
     </Stack.Navigator>

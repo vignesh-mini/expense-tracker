@@ -1,0 +1,63 @@
+/**
+ * A keyword classifier: given an expense title, guess its category.
+ *
+ * This is the simplest "machine learning" there is: a list of rules, first
+ * match wins. It is wrong sometimes (that is what the preview and the edit
+ * screen are for) and right often enough to save a hundred taps on import.
+ *
+ * Order matters. "Small onion" must hit `vegetables` before `groceries`
+ * ("onion" is in both worlds), and "Chicken 1kg" must hit `groceries` before
+ * `food` (raw meat is shopping, a hotel chicken dish is eating out).
+ */
+import type { BuiltInCategory, ExpenseCategory } from './types';
+
+/** A user-defined category the classifier should also recognise by name. */
+export interface CategoryHint {
+  id: ExpenseCategory;
+  label: string;
+}
+
+// Short words are padded with spaces so "tea" does not match "steam".
+const RULES: ReadonlyArray<readonly [BuiltInCategory, readonly string[]]> = [
+  ['vegetables', ['veggie', 'vegetable', 'fruit', 'keerai', 'kizhangu', 'onion', 'tomato', 'potato', 'banana', 'apple', 'kaai', 'kai ']],
+  [
+    'groceries',
+    ['grocer', 'milk', 'egg', 'oil', 'ghee', 'coconut', 'rice', 'dal', 'zepto', 'blinkit', 'instamart', 'chicken',
+     'mutton', 'goat', 'fish', 'nonveg', 'non veg', 'sugar', 'flour', 'atta', 'curd', 'bread'],
+  ],
+  [
+    'food',
+    ['snack', 'hotel', 'tiffin', 'restaurant', 'swiggy', 'zomato', ' tea ', 'coffee', 'biryani', 'poori', 'dosa',
+     'lunch', 'dinner', 'breakfast', 'juice', 'bakery', 'canteen', 'pizza', 'burger'],
+  ],
+  [
+    'transport',
+    ['parking', 'petrol', 'diesel', 'fuel', ' bus ', 'train', ' auto ', ' cab ', 'uber', 'ola ', 'metro', 'toll',
+     'bike service', 'ticket'],
+  ],
+  [
+    'bills',
+    ['recharge', 'data ', 'minutes', 'bill', 'emi', 'loan', 'rent', 'electricity', ' eb ', 'water', ' gas ', 'wifi',
+     'broadband', 'subscription', 'insurance', 'tax'],
+  ],
+  ['health', ['hospital', 'doctor', 'tablet', 'medicine', 'pharmacy', 'clinic', 'scan', ' lab ', 'dental']],
+  ['entertainment', ['movie', 'cinema', 'netflix', 'game', 'spotify', 'hotstar', 'prime', 'theatre']],
+  [
+    'shopping',
+    ['dress', 'shirt', 'saree', 'shoe', 'amazon', 'flipkart', 'curtain', 'chalk', 'stationery', 'toy', 'gift',
+     'cloth', 'bag '],
+  ],
+  ['savings', ['saving', 'deposit', ' sip ', 'mutual fund', 'chit', ' rd ', ' fd ', 'gold scheme']],
+];
+
+export function guessCategory(title: string, custom: CategoryHint[] = []): ExpenseCategory {
+  const haystack = ` ${title.toLowerCase()} `;
+  // The user's own categories win: they are the most specific signal we have.
+  for (const hint of custom) {
+    if (haystack.includes(hint.label.toLowerCase())) return hint.id;
+  }
+  for (const [category, keywords] of RULES) {
+    if (keywords.some((keyword) => haystack.includes(keyword))) return category;
+  }
+  return 'other';
+}

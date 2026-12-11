@@ -15,6 +15,7 @@ A learning project that builds a real, working expense tracker from scratch with
 - Email / password accounts with a session that survives restarts
 - Add, edit and delete expenses: hero amount field, category tiles, native date picker; the list is grouped by day with month navigation
 - Ten built-in categories plus your own: tap Other, name it, pick an icon, and it is saved to your account
+- Import a whole month from your notes app: paste "title -- amount" lines under day headers, preview the guessed categories, import in one batch; re-importing replaces instead of duplicating
 - Dashboard: month or year view, spending-by-day / by-month bar chart, daily average, top day, change versus last month, category breakdown
 - Monthly budget with per-category caps: progress bars, over-budget banners, and alerts (in-app dialog + local notification) the moment a cap is crossed
 - Dark navy theme with gradient accents and glassy controls, driven entirely by design tokens
@@ -53,7 +54,8 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 11. [Dashboard and charts](docs/11-dashboard-and-charts.md): time series, hand-drawn SVG charts, SectionList, period navigation
 12. [Theme and polish](docs/12-theme-and-polish.md): a dark theme from tokens alone, navigation theme, gradients, glass and glow
 13. [Custom categories](docs/13-custom-categories.md): opening a closed union, a category registry, one-document storage
-14. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+14. [Import from notes](docs/14-import-from-notes.md): a pure parser, a keyword classifier, add-or-replace with batched writes
+15. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Project map
 
