@@ -26,6 +26,7 @@ Run `npm run typecheck` before declaring any task done.
 - State uses **Redux Toolkit**: `src/app/store.ts`, typed hooks in `src/app/hooks.ts`, one slice per feature in `src/features/<feature>/<feature>Slice.ts`. Only serializable data goes into the store.
 - Firebase access is isolated in service files (`src/services/firebase.ts`, `src/features/*/…Service.ts`). Screens and slices never import from `firebase/*` directly.
 - Feature-based folders: `src/features/<feature>/{types,service,slice,selectors,screens,components}`. Shared UI in `src/components/`, tokens in `src/theme/`, pure helpers in `src/utils/`.
+- The UI is a single dark theme driven by the tokens in `src/theme/index.ts` (semantic names; translucent tints as 8-digit hex). Never hard-code a colour in a screen. Gradients go through `src/components/PrimaryGradient.tsx` (expo-linear-gradient) only.
 - Charts are hand-drawn with `react-native-svg` in `src/components/charts/`; do not add a charting library.
 - `expo-notifications` is wrapped by `src/services/notifications.ts` (local notifications only; remote push needs a development build). Nothing else imports it.
 - Budgets live in `src/features/budgets/` (Firestore doc `users/{uid}/settings/budget`). Budget-vs-spending is derived in `budgets/selectors.ts`, never stored.

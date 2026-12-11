@@ -128,7 +128,7 @@ export function DashboardScreen() {
       {isMonth ? <BudgetAlertBanner alerts={alerts} onPress={openBudget} /> : null}
 
       <View style={styles.tiles}>
-        <StatTile label="Total" value={formatCurrency(total)} />
+        <StatTile label="Total" value={formatCurrency(total)} accent />
         <StatTile label={isMonth ? 'Daily avg' : 'Monthly avg'} value={formatCurrency(average)} />
         <StatTile
           label={isMonth ? 'Top day' : 'Top month'}

@@ -13,10 +13,11 @@ import {
 } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { EmptyState } from '@/components/EmptyState';
+import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
 import { selectBudgetAlerts } from '@/features/budgets/selectors';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { currentMonthKey, formatCurrency, formatDayHeading, formatMonth, shiftMonth } from '@/utils/format';
 import { ExpenseItem } from '../components/ExpenseItem';
 import { fetchExpenses, selectExpenseItems, selectExpensesError, selectExpensesStatus } from '../expensesSlice';
@@ -94,7 +95,7 @@ export function ExpensesListScreen() {
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={
           <>
-            <View style={styles.summary}>
+            <PrimaryGradient style={styles.summary}>
               <View style={styles.summaryRow}>
                 <NavArrow icon="chevron-back" label="Previous month" onPress={() => setMonth(shiftMonth(month, -1))} />
                 <View style={styles.summaryCenter}>
@@ -113,7 +114,7 @@ export function ExpensesListScreen() {
                   <Text style={styles.nowLinkText}>Back to this month</Text>
                 </Pressable>
               ) : null}
-            </View>
+            </PrimaryGradient>
             <BudgetAlertBanner alerts={alerts} onPress={() => navigation.navigate('Tabs', { screen: 'Dashboard' })} />
           </>
         }
@@ -128,16 +129,21 @@ export function ExpensesListScreen() {
             />
           )
         }
-        refreshControl={<RefreshControl refreshing={status === 'loading'} onRefresh={onRefresh} />}
+        refreshControl={
+          <RefreshControl refreshing={status === 'loading'} onRefresh={onRefresh} tintColor={colors.primary} />
+        }
       />
 
+      {/* Floating action button: the Pressable clips to a circle, the gradient fills it. */}
       <Pressable
         onPress={() => navigation.navigate('AddEditExpense')}
         style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
         accessibilityRole="button"
         accessibilityLabel="Add expense"
       >
-        <Ionicons name="add" size={30} color={colors.white} />
+        <PrimaryGradient style={styles.fabInner}>
+          <Ionicons name="add" size={30} color={colors.white} />
+        </PrimaryGradient>
       </Pressable>
     </Screen>
   );
@@ -145,8 +151,14 @@ export function ExpensesListScreen() {
 
 function NavArrow({ icon, label, onPress }: { icon: IoniconName; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={label}>
-      <Ionicons name={icon} size={26} color={colors.white} />
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      style={({ pressed }) => [styles.arrow, pressed && styles.arrowPressed]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Ionicons name={icon} size={22} color={colors.white} />
     </Pressable>
   );
 }
@@ -159,21 +171,31 @@ const styles = StyleSheet.create({
   list: { padding: spacing.md, paddingBottom: 96 },
   separator: { height: spacing.sm },
   summary: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     padding: spacing.lg,
     marginBottom: spacing.md,
+    ...shadow.glow,
   },
   summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   summaryCenter: { alignItems: 'center', flex: 1 },
   summaryLabel: {
-    color: colors.primarySoft,
+    color: colors.onPrimaryMuted,
     fontSize: typography.small,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
   summaryTotal: { color: colors.white, fontSize: 36, fontWeight: '700', marginTop: spacing.xs },
-  summaryMeta: { color: colors.primarySoft, fontSize: typography.small, marginTop: spacing.xs },
+  summaryMeta: { color: colors.onPrimaryMuted, fontSize: typography.small, marginTop: spacing.xs },
+  // "33" appended to white = 20% opacity: a glassy button on the gradient
+  arrow: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    backgroundColor: '#FFFFFF33',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  arrowPressed: { backgroundColor: '#FFFFFF55' },
   nowLink: { alignSelf: 'center', marginTop: spacing.sm },
   nowLinkText: { color: colors.white, fontSize: typography.small, fontWeight: '600', textDecorationLine: 'underline' },
   dayHeader: {
@@ -198,15 +220,9 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: radius.full,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    // shadow (iOS) + elevation (Android)
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 5,
+    overflow: 'hidden',
+    ...shadow.glow,
   },
-  fabPressed: { backgroundColor: colors.primaryDark },
+  fabInner: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  fabPressed: { opacity: 0.85 },
 });

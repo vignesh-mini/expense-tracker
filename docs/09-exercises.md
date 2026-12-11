@@ -63,9 +63,9 @@ Follow the Expo Router docs. Map each navigator to a `_layout.tsx` and each scre
 Swap `SectionList` for `@shopify/flash-list`. Add 500 fake expenses with a dev-only button. Profile with the React Native DevTools performance tab before and after. Check whether `BarChart` re-renders when you scroll.
 *Reinforces: list virtualisation, measuring instead of guessing.*
 
-### 13. Dark mode
-Turn `theme/index.ts` into `lightColors`/`darkColors`, add a `useTheme()` hook reading `useColorScheme()`, and refactor `StyleSheet.create` calls into functions of the theme (or use a `createStyles(theme)` helper). Set `userInterfaceStyle: 'automatic'` in `app.json`. The chart reads colours from the theme too; re-check the category palette against the dark surface.
-*Reinforces: why tokens were centralised in lesson 01.*
+### 13. Light mode
+The app is dark-only (lesson 12). Add a `lightColors` object with the same keys, a `useTheme()` hook reading `useColorScheme()`, and refactor `StyleSheet.create` calls into functions of the theme (or a `createStyles(theme)` helper). Set `userInterfaceStyle: 'automatic'` in `app.json` and pass `DefaultTheme` or `DarkTheme` to the NavigationContainer to match. Re-check the category palette against the light surface.
+*Reinforces: why tokens were centralised in lesson 01, and why their names are semantic.*
 
 ### 14. Ship it
 Create an Expo account, run `npx eas-cli@latest build --profile preview --platform android`, install the APK on your phone. The `expo-notifications` plugin in `app.json` now matters. Then `eas update` to push a JS change without rebuilding.

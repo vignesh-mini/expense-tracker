@@ -3,10 +3,12 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 import { colors, radius, spacing, typography } from '@/theme';
+import { PrimaryGradient } from './PrimaryGradient';
 
 type Variant = 'primary' | 'secondary' | 'danger';
 
@@ -19,6 +21,12 @@ interface ButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
+const LABEL_COLOR: Record<Variant, string> = {
+  primary: colors.white,
+  secondary: colors.primaryLight,
+  danger: colors.danger,
+};
+
 /**
  * A reusable button.
  *
@@ -27,6 +35,8 @@ interface ButtonProps {
  *   give visual feedback without any state.
  * - `loading` swaps the label for a spinner AND disables presses, so a user
  *   cannot double-submit a form while a network request is in flight.
+ * - The primary variant is a gradient. The Pressable clips (overflow hidden),
+ *   the gradient fills it; secondary and danger are outlined on a tint.
  */
 export function Button({
   title,
@@ -37,7 +47,13 @@ export function Button({
   style,
 }: ButtonProps) {
   const isDisabled = disabled || loading;
-  const spinnerColor = variant === 'secondary' ? colors.primary : colors.white;
+  const labelColor = LABEL_COLOR[variant];
+
+  const content = loading ? (
+    <ActivityIndicator color={labelColor} />
+  ) : (
+    <Text style={[styles.label, { color: labelColor }]}>{title}</Text>
+  );
 
   return (
     <Pressable
@@ -45,24 +61,19 @@ export function Button({
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       onPress={onPress}
       disabled={isDisabled}
-      style={({ pressed }) => [
-        styles.base,
-        styles[variant],
-        pressed && styles.pressed,
-        isDisabled && styles.disabled,
-        style,
-      ]}
+      style={({ pressed }) => [styles.wrapper, pressed && styles.pressed, isDisabled && styles.disabled, style]}
     >
-      {loading ? (
-        <ActivityIndicator color={spinnerColor} />
+      {variant === 'primary' ? (
+        <PrimaryGradient style={styles.base}>{content}</PrimaryGradient>
       ) : (
-        <Text style={[styles.label, variant === 'secondary' && styles.labelSecondary]}>{title}</Text>
+        <View style={[styles.base, variant === 'secondary' ? styles.secondary : styles.danger]}>{content}</View>
       )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  wrapper: { borderRadius: radius.md, overflow: 'hidden' },
   base: {
     minHeight: 48,
     borderRadius: radius.md,
@@ -70,15 +81,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primary: { backgroundColor: colors.primary },
-  secondary: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  danger: { backgroundColor: colors.danger },
+  secondary: { backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primary },
+  danger: { backgroundColor: colors.dangerSoft, borderWidth: 1, borderColor: colors.danger },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.5 },
-  label: { color: colors.white, fontSize: typography.body, fontWeight: '600' },
-  labelSecondary: { color: colors.primary },
+  label: { fontSize: typography.body, fontWeight: '600' },
 });

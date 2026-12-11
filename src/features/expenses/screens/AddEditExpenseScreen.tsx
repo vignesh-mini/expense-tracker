@@ -5,10 +5,11 @@ import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { DateField } from '@/components/DateField';
+import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { currencySymbol, daysAgoISO, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
 import { CATEGORY_META } from '../categories';
 import { addExpense, deleteExpense, selectExpensesMutating, updateExpense } from '../expensesSlice';
@@ -110,7 +111,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
     // The stack header protects the top; we only need the bottom edge.
     <Screen scroll edges={['bottom']}>
       {/* ----- Amount: the hero field ----- */}
-      <View style={[styles.amountCard, errors.amount ? styles.amountCardError : null]}>
+      <PrimaryGradient style={[styles.amountCard, errors.amount ? styles.amountCardError : null]}>
         <Text style={styles.amountLabel}>Amount</Text>
         <View style={styles.amountRow}>
           <Text style={styles.currency}>{currencySymbol()}</Text>
@@ -119,7 +120,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
             onChangeText={(text) => setAmount(sanitizeAmountInput(text))}
             keyboardType="decimal-pad"
             placeholder="0"
-            placeholderTextColor={colors.textMuted}
+            placeholderTextColor={colors.onPrimaryMuted}
             style={styles.amountInput}
             autoFocus={!expenseId}
             selectTextOnFocus
@@ -127,7 +128,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
           />
         </View>
         {errors.amount ? <Text style={styles.amountError}>{errors.amount}</Text> : null}
-      </View>
+      </PrimaryGradient>
 
       <TextField
         label="Title"
@@ -212,10 +213,10 @@ function QuickDate({ label, selected, onPress }: { label: string; selected: bool
 const styles = StyleSheet.create({
   amountCard: {
     alignItems: 'center',
-    backgroundColor: colors.primarySoft,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: colors.primarySoft,
+    borderColor: 'transparent',
+    ...shadow.glow,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
     marginBottom: spacing.lg,
@@ -224,21 +225,21 @@ const styles = StyleSheet.create({
   amountLabel: {
     fontSize: typography.small,
     fontWeight: '600',
-    color: colors.primaryDark,
+    color: colors.onPrimaryMuted,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
   amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
-  currency: { fontSize: 28, fontWeight: '600', color: colors.primaryDark },
+  currency: { fontSize: 28, fontWeight: '600', color: colors.onPrimaryMuted },
   amountInput: {
     fontSize: 44,
     fontWeight: '700',
-    color: colors.text,
+    color: colors.white,
     minWidth: 100,
     textAlign: 'center',
     padding: 0, // Android adds its own padding; keep the number centred
   },
-  amountError: { color: colors.danger, fontSize: typography.small, marginTop: spacing.xs },
+  amountError: { color: colors.white, fontSize: typography.small, marginTop: spacing.xs },
   label: {
     fontSize: typography.small,
     fontWeight: '600',
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
   },
   quickDateSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  quickDateText: { color: colors.primaryDark, fontSize: typography.small, fontWeight: '600' },
+  quickDateText: { color: colors.primaryLight, fontSize: typography.small, fontWeight: '600' },
   quickDateTextSelected: { color: colors.white },
   noteInput: { minHeight: 80, textAlignVertical: 'top', paddingTop: spacing.sm },
   footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },

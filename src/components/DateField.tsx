@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   fieldError: { borderColor: colors.danger },
-  pressed: { backgroundColor: colors.background },
+  pressed: { backgroundColor: colors.surfaceElevated },
   value: { flex: 1, fontSize: typography.body, color: colors.text },
   inlinePicker: {
     marginTop: spacing.sm,

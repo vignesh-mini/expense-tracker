@@ -189,7 +189,7 @@ function Tooltip({ text, anchorX, chartWidth }: { text: string; anchorX: number;
         y={4 + boxHeight / 2 + 4}
         fontSize={11}
         fontWeight="600"
-        fill={colors.white}
+        fill={colors.background}
         textAnchor="middle"
       >
         {text}

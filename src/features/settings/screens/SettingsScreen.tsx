@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
+import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
 import { selectAuthLoading, selectAuthUser, signOutUser } from '@/features/auth/authSlice';
 import { selectHasBudget } from '@/features/budgets/selectors';
@@ -22,9 +23,9 @@ export function SettingsScreen() {
   return (
     <Screen edges={[]}>
       <View style={styles.card}>
-        <View style={styles.avatar}>
+        <PrimaryGradient style={styles.avatar}>
           <Text style={styles.avatarText}>{initial}</Text>
-        </View>
+        </PrimaryGradient>
         <Text style={styles.name}>{user?.displayName ?? 'Anonymous'}</Text>
         <Text style={styles.email}>{user?.email}</Text>
       </View>
@@ -62,7 +63,9 @@ function MenuRow({
 }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.rowPressed]} accessibilityRole="button">
-      <Ionicons name={icon} size={22} color={colors.primary} />
+      <View style={styles.rowIcon}>
+        <Ionicons name={icon} size={20} color={colors.primaryLight} />
+      </View>
       <View style={styles.rowBody}>
         <Text style={styles.rowTitle}>{title}</Text>
         <Text style={styles.rowSubtitle}>{subtitle}</Text>
@@ -83,15 +86,14 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   avatar: {
-    width: 64,
-    height: 64,
+    width: 72,
+    height: 72,
     borderRadius: radius.full,
-    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.sm,
   },
-  avatarText: { fontSize: typography.title, fontWeight: '700', color: colors.primaryDark },
+  avatarText: { fontSize: typography.title, fontWeight: '700', color: colors.white },
   name: { fontSize: typography.heading, fontWeight: '600', color: colors.text },
   email: { fontSize: typography.small, color: colors.textMuted, marginTop: 2 },
   menu: {
@@ -103,7 +105,15 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
-  rowPressed: { backgroundColor: colors.background },
+  rowPressed: { backgroundColor: colors.surfaceElevated },
+  rowIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rowBody: { flex: 1 },
   rowTitle: { fontSize: typography.body, fontWeight: '600', color: colors.text },
   rowSubtitle: { fontSize: typography.small, color: colors.textMuted, marginTop: 2 },

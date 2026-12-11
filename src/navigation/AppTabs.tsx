@@ -27,10 +27,15 @@ export function AppTabs() {
   return (
     <Tabs.Navigator
       screenOptions={({ route }) => ({
+        // Header blends into the page; the tab bar is a slightly lighter strip.
+        headerStyle: { backgroundColor: colors.background },
+        headerTitleStyle: { fontWeight: '700', color: colors.text },
+        headerShadowVisible: false,
+        sceneStyle: { backgroundColor: colors.background },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        headerTitleStyle: { fontWeight: '700' },
-        headerShadowVisible: false,
+        tabBarLabelStyle: { fontWeight: '600' },
         tabBarIcon: ({ color, size, focused }) => (
           <Ionicons
             name={focused ? TAB_ICONS[route.name].active : TAB_ICONS[route.name].inactive}

@@ -40,9 +40,7 @@ export function PeriodHeader({ period, onPeriodChange, label, onPrev, onNext, sh
       </View>
 
       <View style={styles.nav}>
-        <Pressable onPress={onPrev} hitSlop={10} accessibilityRole="button" accessibilityLabel="Previous">
-          <Ionicons name="chevron-back" size={24} color={colors.text} />
-        </Pressable>
+        <NavArrow icon="chevron-back" label="Previous" onPress={onPrev} />
         <View style={styles.labelWrap}>
           <Text style={styles.label}>{label}</Text>
           {showNow ? (
@@ -51,11 +49,23 @@ export function PeriodHeader({ period, onPeriodChange, label, onPrev, onNext, sh
             </Pressable>
           ) : null}
         </View>
-        <Pressable onPress={onNext} hitSlop={10} accessibilityRole="button" accessibilityLabel="Next">
-          <Ionicons name="chevron-forward" size={24} color={colors.text} />
-        </Pressable>
+        <NavArrow icon="chevron-forward" label="Next" onPress={onNext} />
       </View>
     </View>
+  );
+}
+
+function NavArrow({ icon, label, onPress }: { icon: 'chevron-back' | 'chevron-forward'; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      style={({ pressed }) => [styles.arrow, pressed && styles.arrowPressed]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Ionicons name={icon} size={22} color={colors.text} />
+    </Pressable>
   );
 }
 
@@ -64,17 +74,30 @@ const styles = StyleSheet.create({
   segments: {
     flexDirection: 'row',
     alignSelf: 'center',
-    backgroundColor: colors.border,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: radius.full,
     padding: 3,
     marginBottom: spacing.md,
   },
   segment: { paddingVertical: spacing.xs + 2, paddingHorizontal: spacing.lg, borderRadius: radius.full },
-  segmentSelected: { backgroundColor: colors.surface },
+  segmentSelected: { backgroundColor: colors.primary },
   segmentText: { fontSize: typography.small, fontWeight: '600', color: colors.textMuted },
-  segmentTextSelected: { color: colors.text },
+  segmentTextSelected: { color: colors.white },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  arrow: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  arrowPressed: { backgroundColor: colors.surfaceElevated },
   labelWrap: { alignItems: 'center' },
   label: { fontSize: typography.heading, fontWeight: '700', color: colors.text },
-  now: { fontSize: typography.small, fontWeight: '600', color: colors.primary, marginTop: 2 },
+  now: { fontSize: typography.small, fontWeight: '600', color: colors.primaryLight, marginTop: 2 },
 });

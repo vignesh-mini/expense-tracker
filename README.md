@@ -16,6 +16,7 @@ A learning project that builds a real, working expense tracker from scratch with
 - Add, edit and delete expenses: hero amount field, category tiles, native date picker; the list is grouped by day with month navigation
 - Dashboard: month or year view, spending-by-day / by-month bar chart, daily average, top day, change versus last month, category breakdown
 - Monthly budget with per-category caps: progress bars, over-budget banners, and alerts (in-app dialog + local notification) the moment a cap is crossed
+- Dark navy theme with gradient accents and glassy controls, driven entirely by design tokens
 
 ## Run it
 
@@ -49,7 +50,8 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 9. [Navigation](docs/08-navigation.md): typed stacks and tabs, modals, auth switching
 10. [Budgets and alerts](docs/10-budgets-and-alerts.md): a second feature end to end, cross-slice selectors, local notifications
 11. [Dashboard and charts](docs/11-dashboard-and-charts.md): time series, hand-drawn SVG charts, SectionList, period navigation
-12. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+12. [Theme and polish](docs/12-theme-and-polish.md): a dark theme from tokens alone, navigation theme, gradients, glass and glow
+13. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Project map
 
@@ -57,7 +59,7 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 App.tsx                         providers only
 src/
   app/        store.ts, hooks.ts, requireUid.ts   Redux wiring
-  components/ Button, TextField, DateField, Card, Screen…  shared, "dumb" UI
+  components/ Button, TextField, DateField, Card, PrimaryGradient, Screen…  shared, "dumb" UI
     charts/   BarChart.tsx                        hand-drawn with react-native-svg
   features/
     auth/      types, authService, authSlice, useAuthListener, screens/
@@ -67,7 +69,7 @@ src/
     settings/  screens/
   navigation/ types.ts, AppTabs.tsx, RootNavigator.tsx
   services/   firebase.ts (lazy init), firebaseErrors.ts, notifications.ts
-  theme/      colours, spacing, radius, typography
+  theme/      colours, gradients, shadow, spacing, radius, typography
   types/      TypeScript augmentations
   utils/      pure helpers (format.ts)
 docs/         the lessons

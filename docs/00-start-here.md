@@ -74,6 +74,7 @@ A bank analogy that holds up well: you never walk into the vault (state) yoursel
 | 08 Navigation | 30 min | Typed stacks/tabs, modals, nested navigation |
 | 10 Budgets and alerts | 60 min | A second feature end to end, cross-slice selectors, local notifications |
 | 11 Dashboard and charts | 60 min | Time series, SVG charts, SectionList, period navigation |
+| 12 Theme and polish | 30 min | Dark theme from tokens, navigation theme, gradients |
 | 09 Exercises | ongoing | Make it yours |
 
 ## Run it now
