@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Kanaku Vazhaku",
-    "slug": "kanaku-vazhaku",
+    "slug": "kanaku-vazhaku-vm",
     "scheme": "kanakuvazhaku",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -25,6 +25,12 @@
       "expo-font",
       "@react-native-community/datetimepicker"
     ],
-    "backgroundColor": "#222834"
+    "backgroundColor": "#222834",
+    "extra": {
+      "eas": {
+        "projectId": "6f6bdfe3-aac4-483d-b238-c9d78d2045ca"
+      }
+    },
+    "owner": "vignesh_128"
   }
 }
