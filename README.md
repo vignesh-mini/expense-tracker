@@ -79,6 +79,7 @@ src/
   theme/      colours, gradients, shadow, spacing, radius, typography
   types/      TypeScript augmentations
   utils/      pure helpers (format.ts)
+design/       source artwork (logo, background, wordmark originals; not bundled)
 docs/         the lessons
 firestore.rules                 paste into the Firebase console
 ```

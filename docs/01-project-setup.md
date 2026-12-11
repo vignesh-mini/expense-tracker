@@ -138,5 +138,7 @@ npm run doctor      # should say 20/20 checks passed
 | `adaptiveIcon.backgroundColor` | `#02370E` | Android adaptive icon | A solid colour behind the foreground; no background image needed |
 | `favicon.png` | 48×48 | web | |
 | `logo.png` | 512×512, transparent corners | inside the app (auth screens) | `require('../../../../assets/logo.png')` gives Metro's asset id; `<Image>` renders it |
+| `auth-background.png` | 1080×2160 | the auth screens' background | Downscaled from the 1774×3548 source: a 4.5 MB PNG in the bundle slows every install; 1080 px is sharp on any phone |
+| `wordmark.png` | 740×336, transparent | the "Kanaku Vazhaku" wordmark on the auth screens | Transparent PNG so it sits on any background; `resizeMode="contain"` keeps its ratio |
 
 Expo Go shows the icon only in its own UI. The home-screen icon changes when you make a development build or an EAS build (exercise 14).
