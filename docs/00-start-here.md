@@ -1,0 +1,83 @@
+# 00 · Start here
+
+## What you are building
+
+A personal expense tracker:
+
+- Create an account / sign in (Firebase Auth, email + password)
+- Add, edit and delete expenses with a title, amount, category, date and note
+- See this month's total and a per-category breakdown
+- Your data is private: stored in Firestore under your own user id, protected by security rules
+- Your session survives app restarts
+
+Small enough to finish, big enough to touch every real-world concern: auth, async data, forms, lists, navigation and typed state.
+
+## The stack, and why each piece
+
+**Expo** is the official recommended way to start a React Native app. It gives you the native build already compiled (the Expo Go app), so you edit JavaScript and see it on your phone instantly. When you later need custom native code you create a "development build"; nothing you learn here changes.
+
+**TypeScript** is non-negotiable in professional React Native. It turns "undefined is not an object" crashes on a user's phone into red squiggles in your editor.
+
+**Redux Toolkit (RTK)** is the official, batteries-included way to use Redux. Plain Redux needs a lot of boilerplate; RTK gives you `createSlice`, `createAsyncThunk` and `createSelector` so a feature is one small file. Your work app uses it; most job postings still ask for it.
+
+**Firebase JS SDK** gives you a login system and a cloud database with no server to write or host. We use the JavaScript SDK (not `@react-native-firebase`) because it runs in Expo Go without any native setup.
+
+**React Navigation** is the standard navigation library. Expo Router (file-based routing) is built on top of it, so learning React Navigation first means you understand both.
+
+## How data flows: the one diagram to memorise
+
+```
+┌──────────┐  dispatch(addExpense(input))   ┌───────────────┐   addDoc()   ┌───────────┐
+│  Screen  │ ─────────────────────────────▶ │  Thunk        │ ───────────▶ │ Firestore │
+│ (React)  │                                │ (async logic) │ ◀─────────── │  (cloud)  │
+└──────────┘                                └───────┬───────┘   new doc    └───────────┘
+      ▲                                             │ dispatches
+      │ useAppSelector(selectAllExpenses)           │ expenses/add/fulfilled { payload }
+      │                                             ▼
+┌─────┴──────┐  new state object           ┌───────────────┐
+│  Selector  │ ◀────────────────────────── │   Reducer     │
+│ (derive)   │                             │ (pure update) │
+└────────────┘                             └───────────────┘
+                                                  │
+                                            ┌─────▼─────┐
+                                            │   Store   │  { auth: {...}, expenses: {...} }
+                                            └───────────┘
+```
+
+1. A screen **dispatches** an action. For async work the action is a **thunk** (a function).
+2. The thunk calls a **service** (our thin wrapper around Firebase) and awaits the result.
+3. RTK automatically dispatches `pending`, then `fulfilled` or `rejected`.
+4. **Reducers** react to those actions and produce a new state.
+5. **Selectors** read (and derive) data from state; components re-render only when the selected value changes.
+
+A bank analogy that holds up well: you never walk into the vault (state) yourself. You fill in a slip (action) and hand it to the teller (dispatch). The bank's rules (reducers) decide what changes. The screen (selector) shows you the new balance. Some requests need a phone call to head office (async thunk): the teller stamps the slip "pending", makes the call, then stamps it "fulfilled" or "rejected".
+
+## How to learn with this repo
+
+- Every file starts with a comment explaining *why* it exists, not just what it does. Read the comment, then the code.
+- Each lesson in `docs/` names the files it covers. Open them side by side.
+- Change something and watch what breaks. Rename `selectAuthUser`, remove a `?`, add a category to `EXPENSE_CATEGORIES` without updating `CATEGORY_META`. TypeScript's error messages are the best teacher in the room.
+- When a concept clicks, do the matching exercise in `docs/09-exercises.md`.
+
+## Suggested order
+
+| Lesson | Time | You will understand |
+|---|---|---|
+| 01 Project setup | 20 min | What Expo generated and what each root file does |
+| 02 TypeScript essentials | 45 min | Every TS feature used in the code, with real lines |
+| 03 Folder structure | 15 min | Why "feature folders" and which file may import which |
+| 04 Redux Toolkit | 90 min | The core of this project |
+| 05 Firebase setup | 30 min | Console walkthrough; the app works after this |
+| 06 Auth flow | 30 min | Session restore, listener, protected navigation |
+| 07 Expenses CRUD | 60 min | Firestore model, services, thunks, cached list updates |
+| 08 Navigation | 30 min | Typed stacks/tabs, modals, nested navigation |
+| 09 Exercises | ongoing | Make it yours |
+
+## Run it now
+
+```bash
+npm install
+npm run start:clear
+```
+
+Scan the QR code with Expo Go. You will see the "Firebase setup needed" screen: that is expected until you finish lesson 05. Everything else (navigation, Redux, screens) is already wired and type-checked.

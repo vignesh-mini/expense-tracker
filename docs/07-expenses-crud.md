@@ -1,0 +1,131 @@
+# 07 · Expenses: Firestore CRUD through Redux
+
+Files covered: `src/features/expenses/*`
+
+## The data model
+
+```
+Firestore
+└─ users (collection)
+   └─ {uid} (document; may be empty, it just anchors the sub-collection)
+      └─ expenses (sub-collection)
+         └─ {autoId} (document)
+            title:     "Lunch with team"
+            amount:    450
+            category:  "food"
+            date:      "2025-12-10"
+            note:      ""
+            createdAt: "2025-12-10T07:21:33.120Z"
+            updatedAt: "2025-12-10T07:21:33.120Z"
+```
+
+Design decisions, each with a reason:
+
+| Decision | Why |
+|---|---|
+| Sub-collection per user, not a global `expenses` collection with a `userId` field | Security rules become one line; no composite indexes; per-user deletion is trivial |
+| `date` as `"YYYY-MM-DD"` string | Sorts correctly as text, serializable for Redux, no timezone surprises for a calendar day |
+| `createdAt`/`updatedAt` as ISO strings, not Firestore `Timestamp` | Timestamps are class instances and would trip Redux's serializability check. Production apps often use `serverTimestamp()` and convert in the service layer; that is exercise 4 |
+| `amount` as a number in major units (450 = ₹450) | Simple for learning. Finance apps store minor units (paise/cents) as integers to avoid float rounding; the form already rounds to 2 dp |
+| `note` always a string (maybe empty) | Firestore rejects `undefined` values; an empty string is safe |
+
+## The service layer (`expensesService.ts`)
+
+The Firestore API in one table:
+
+| Function | Purpose | Used in |
+|---|---|---|
+| `collection(db, 'users', uid, 'expenses')` | Reference to the sub-collection | all |
+| `doc(collectionRef, id)` | Reference to one document | update, delete |
+| `addDoc(ref, data)` | Create with an auto-generated id | add |
+| `getDocs(query(ref, orderBy('date', 'desc')))` | Read many, sorted | fetch |
+| `updateDoc(docRef, patch)` | Merge fields into an existing doc | update |
+| `deleteDoc(docRef)` | Delete | delete |
+
+Also note `toExpense(snapshot)`: Firestore gives you an untyped `DocumentData`. Converting with defaults (`String(data.title ?? '')`) means an old or malformed document cannot crash a screen with "undefined is not an object". Convert at the boundary, trust the types inside.
+
+## The slice: four thunks, one list
+
+```
+fetchExpenses()      → items = payload           status: idle → loading → succeeded | failed
+addExpense(input)    → items.unshift(payload)    mutating: true → false
+updateExpense({id, changes}) → Object.assign(found, changes)
+deleteExpense(id)    → items.filter(...)
+```
+
+### Why update the cached list instead of refetching
+
+After `addDoc` succeeds we already know the full document (we built it, and Firestore gave us the id). Inserting it into `items` locally:
+
+- saves a network round-trip and a Firestore read (which costs money at scale)
+- updates the UI instantly
+- keeps the list screen and the stats screen in sync, because both derive from `items`
+
+This is a **pessimistic update**: wait for the server, then update state. The alternative, **optimistic update** (update state first, roll back on failure), feels even faster and is exercise 5.
+
+### `getState()` inside thunks
+
+Every thunk calls `requireUid(getState())`. Screens dispatch `addExpense(input)` without knowing anything about users. If you later support "shared household" expenses, only the thunk changes.
+
+### Status vs mutating
+
+The list fetch has a four-state `status`; mutations share a single `mutating` boolean. Why not one flag? Because they overlap: you can be saving a new expense while pull-to-refresh is loading. Separate flags, separate spinners.
+
+## Selectors: all math in one place
+
+`selectors.ts` is where "this month", totals and per-category breakdowns live. Screens never call `.reduce` or `.filter`. If a product manager asks for "exclude refunds from totals", you change one selector and every screen updates.
+
+The month argument pattern:
+
+```ts
+useAppSelector((state) => selectMonthTotal(state, '2025-12'))
+```
+
+Change the hard-coded `currentMonthKey()` in `StatsScreen` to a `useState` month and you have month navigation (exercise 2).
+
+## The screens
+
+### `ExpensesListScreen`: the list
+
+- `FlatList` renders only the rows on screen. For very long lists, `FlashList` from Shopify is a drop-in upgrade (exercise 11).
+- `keyExtractor` gives React a stable identity per row so edits do not remount rows.
+- `ExpenseItem` is wrapped in `memo`, and `openExpense`/`renderItem` are wrapped in `useCallback`, so editing one expense re-renders one row.
+- `ListHeaderComponent` holds the month summary so it scrolls with the list.
+- `refreshControl` gives pull-to-refresh for free.
+- The `useEffect` fetches only when `status === 'idle'`, which is true on first mount and again after sign-out resets the slice.
+
+### `AddEditExpenseScreen`: one form, two modes
+
+- Mode is decided by `route.params?.expenseId`. Edit mode pre-fills from Redux via `selectExpenseById`.
+- Inputs stay **strings** while typing (`amount: '12.5'`) and are parsed once in `validate()`. Parsing on every keystroke fights the user ("12." becomes 12).
+- `validate()` returns either a clean `ExpenseInput` or `null`, and sets per-field errors. The return type makes it impossible to save unvalidated data.
+- Saving uses `.unwrap()` so success navigates back and failure shows an `Alert`, with ordinary `try/catch`.
+- Delete asks for confirmation with `Alert.alert` and a `destructive` button style (iOS renders it red).
+
+### `StatsScreen`: zero logic
+
+It maps `selectMonthTotalsByCategory` to rows with a percentage bar. The bar is a plain `View` with `width: '42%'`. No chart library needed for a first version.
+
+## Real-time instead of fetch (preview)
+
+Firestore can push changes to you:
+
+```ts
+export function subscribeToExpenses(uid: string, onChange: (items: Expense[]) => void) {
+  const q = query(expensesCollection(uid), orderBy('date', 'desc'));
+  return onSnapshot(q, (snapshot) => onChange(snapshot.docs.map(toExpense)));
+}
+```
+
+Wire it like the auth listener: a hook subscribes on mount, dispatches a plain `expensesReceived(items)` reducer action on every change, and unsubscribes on unmount. The add/update/delete thunks then no longer need to touch `items`; the snapshot does it. This is exercise 4, and it is how most production Firebase apps work.
+
+## Offline behaviour
+
+The Firebase JS SDK in React Native keeps an in-memory cache only, so reads fail without a connection and writes queue until reconnect. React Native Firebase (native) adds a persistent disk cache. Good to know before promising "works offline".
+
+## Self-test
+
+1. Why does `addExpense.fulfilled` use `unshift` rather than `push`? What does `selectAllExpenses` do about ordering anyway?
+2. What would go wrong if `note` were allowed to be `undefined`?
+3. Where would you enforce "amount must be positive" so that even a modified client cannot bypass it? (Hint: Firestore rules can validate `request.resource.data`.)
+4. Both the list and stats screens dispatch `fetchExpenses` when `status === 'idle'`. Why does this not cause a double fetch?
