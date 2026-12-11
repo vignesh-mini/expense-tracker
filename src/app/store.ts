@@ -1,0 +1,31 @@
+/**
+ * The Redux store: the single JavaScript object that holds ALL shared app state.
+ *
+ * Think of it as the "database" of your UI. Screens never mutate it directly;
+ * they *dispatch actions* (plain objects describing what happened) and
+ * *reducers* decide how state changes in response.
+ *
+ * configureStore() from Redux Toolkit wires up, for free:
+ *   - the Redux DevTools extension (inspect every action in dev)
+ *   - the `thunk` middleware (lets us dispatch async functions)
+ *   - dev-only checks that catch accidental state mutation and
+ *     non-serializable values (e.g. Date objects or Firestore Timestamps)
+ */
+import { configureStore } from '@reduxjs/toolkit';
+import authReducer from '@/features/auth/authSlice';
+import expensesReducer from '@/features/expenses/expensesSlice';
+
+export const store = configureStore({
+  reducer: {
+    // The keys here define the SHAPE of the state tree:
+    //   state.auth     -> managed by authSlice
+    //   state.expenses -> managed by expensesSlice
+    auth: authReducer,
+    expenses: expensesReducer,
+  },
+});
+
+// Infer types FROM the store instead of writing them by hand, so they can
+// never drift out of sync when you add a new slice.
+export type RootState = ReturnType<typeof store.getState>;
+export type AppDispatch = typeof store.dispatch;
