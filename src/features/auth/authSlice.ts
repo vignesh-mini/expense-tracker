@@ -1,0 +1,140 @@
+/**
+ * The auth SLICE: state + reducers + async thunks for one feature.
+ *
+ * Redux Toolkit's createSlice generates action creators and action types from
+ * the reducer functions you write, and uses Immer under the hood so you can
+ * "mutate" state (state.user = ...) while it produces an immutable copy.
+ */
+import {
+  createAsyncThunk,
+  createSlice,
+  isFulfilled,
+  isPending,
+  isRejected,
+  type PayloadAction,
+} from '@reduxjs/toolkit';
+import { toErrorMessage } from '@/services/firebaseErrors';
+import * as authService from './authService';
+import type { AuthStatus, AuthUser, Credentials, SignUpInput } from './types';
+
+interface AuthState {
+  user: AuthUser | null;
+  status: AuthStatus;
+  /** true while a sign-in / sign-up / sign-out request is in flight */
+  loading: boolean;
+  /** human-readable message for the last failed request */
+  error: string | null;
+}
+
+const initialState: AuthState = {
+  user: null,
+  status: 'checking',
+  loading: false,
+  error: null,
+};
+
+/**
+ * createAsyncThunk<Returned, ThunkArg, ThunkApiConfig>
+ *   Returned    -> what the promise resolves with (becomes action.payload on fulfilled)
+ *   ThunkArg    -> what you pass when dispatching: dispatch(signIn({ email, password }))
+ *   rejectValue -> the type of action.payload on rejected (we always use a string)
+ *
+ * Each thunk automatically dispatches three actions over its lifetime:
+ *   auth/signIn/pending  -> auth/signIn/fulfilled  OR  auth/signIn/rejected
+ */
+type ThunkConfig = { rejectValue: string };
+
+export const signUp = createAsyncThunk<AuthUser, SignUpInput, ThunkConfig>(
+  'auth/signUp',
+  async (input, { rejectWithValue }) => {
+    try {
+      return await authService.signUp(input);
+    } catch (error) {
+      // rejectWithValue puts OUR message in action.payload instead of a raw Error.
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
+export const signIn = createAsyncThunk<AuthUser, Credentials, ThunkConfig>(
+  'auth/signIn',
+  async (credentials, { rejectWithValue }) => {
+    try {
+      return await authService.signIn(credentials);
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
+export const signOutUser = createAsyncThunk<void, void, ThunkConfig>(
+  'auth/signOut',
+  async (_, { rejectWithValue }) => {
+    try {
+      await authService.signOutUser();
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
+const authSlice = createSlice({
+  name: 'auth',
+  initialState,
+  // "reducers" = synchronous updates. Each one becomes an action creator with
+  // the same name: dispatch(userChanged(user)).
+  reducers: {
+    /** Dispatched by the Firebase listener whenever the session changes. */
+    userChanged(state, action: PayloadAction<AuthUser | null>) {
+      state.user = action.payload;
+      state.status = action.payload ? 'signedIn' : 'signedOut';
+    },
+    clearAuthError(state) {
+      state.error = null;
+    },
+  },
+  // "extraReducers" = respond to actions defined ELSEWHERE, e.g. thunk lifecycles.
+  extraReducers: (builder) => {
+    builder
+      .addCase(signUp.fulfilled, (state, action) => {
+        state.user = action.payload;
+        state.status = 'signedIn';
+      })
+      .addCase(signIn.fulfilled, (state, action) => {
+        state.user = action.payload;
+        state.status = 'signedIn';
+      })
+      .addCase(signOutUser.fulfilled, (state) => {
+        state.user = null;
+        state.status = 'signedOut';
+      })
+      // Matchers run for ANY action they match. Three matchers replace nine
+      // near-identical addCase() blocks for pending / fulfilled / rejected.
+      // (addCase calls must come before addMatcher calls; RTK enforces this.)
+      .addMatcher(isPending(signUp, signIn, signOutUser), (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addMatcher(isFulfilled(signUp, signIn, signOutUser), (state) => {
+        state.loading = false;
+      })
+      .addMatcher(isRejected(signUp, signIn, signOutUser), (state, action) => {
+        state.loading = false;
+        state.error = action.payload ?? action.error.message ?? 'Something went wrong.';
+      });
+  },
+  // RTK 2.0: selectors co-located with the slice. They receive the ROOT state
+  // and automatically reach into state.auth for you.
+  selectors: {
+    selectAuthUser: (state) => state.user,
+    selectAuthStatus: (state) => state.status,
+    selectAuthLoading: (state) => state.loading,
+    selectAuthError: (state) => state.error,
+  },
+});
+
+export const { userChanged, clearAuthError } = authSlice.actions;
+export const { selectAuthUser, selectAuthStatus, selectAuthLoading, selectAuthError } = authSlice.selectors;
+
+// The reducer is the default export so store.ts can register it under "auth".
+export default authSlice.reducer;
