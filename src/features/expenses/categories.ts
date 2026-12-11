@@ -24,5 +24,9 @@ export const CATEGORY_META: Record<ExpenseCategory, CategoryMeta> = {
   bills: { label: 'Bills & utilities', icon: 'receipt-outline', color: '#8B5CF6' },
   health: { label: 'Health', icon: 'medkit-outline', color: '#10B981' },
   entertainment: { label: 'Entertainment', icon: 'game-controller-outline', color: '#F97316' },
+  groceries: { label: 'Groceries', icon: 'cart-outline', color: '#22D3EE' },
+  vegetables: { label: 'Vegetables', icon: 'leaf-outline', color: '#A3E635' },
+  // Money set aside, not spent. It still counts toward the month total; see lesson 09's stretch ideas.
+  savings: { label: 'Savings', icon: 'cash-outline', color: '#FACC15' },
   other: { label: 'Other', icon: 'ellipsis-horizontal-circle-outline', color: '#94A3B8' },
 };

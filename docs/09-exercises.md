@@ -79,6 +79,7 @@ Create an Expo account, run `npx eas-cli@latest build --profile preview --platfo
 - Biometric lock on launch with `expo-local-authentication`
 - Household sharing: a `households/{id}` collection with `members: [uid]` and rules that check membership
 - A line chart of the running total through the month, drawn with `Path` in react-native-svg
+- Treat Savings as money set aside, not spent: exclude it from the spending totals and budget lines, and show a "Saved this month" tile on the dashboard instead
 
 ## How to know you have learned it
 
