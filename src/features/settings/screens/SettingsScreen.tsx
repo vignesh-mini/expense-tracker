@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
+import { IconTile } from '@/components/IconTile';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
 import { selectAuthLoading, selectAuthUser, signOutUser } from '@/features/auth/authSlice';
@@ -63,9 +64,7 @@ function MenuRow({
 }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.rowPressed]} accessibilityRole="button">
-      <View style={styles.rowIcon}>
-        <Ionicons name={icon} size={20} color={colors.primaryLight} />
-      </View>
+      <IconTile icon={icon} color={colors.primaryLight} size={40} iconSize={20} />
       <View style={styles.rowBody}>
         <Text style={styles.rowTitle}>{title}</Text>
         <Text style={styles.rowSubtitle}>{subtitle}</Text>
@@ -106,14 +105,6 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
   rowPressed: { backgroundColor: colors.surfaceElevated },
-  rowIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.sm,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   rowBody: { flex: 1 },
   rowTitle: { fontSize: typography.body, fontWeight: '600', color: colors.text },
   rowSubtitle: { fontSize: typography.small, color: colors.textMuted, marginTop: 2 },

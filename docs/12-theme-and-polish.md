@@ -60,6 +60,24 @@ Two cheap effects do most of the "rich" look:
 - **Category colours** stayed. Re-run against the dark surface, the colour-blindness separation and the 3:1 contrast checks both pass; three hues (amber, green, orange) sit slightly above the validator's uniform-lightness band, which is a style note, not a readability problem, so they were left alone.
 - **Native inputs**: `placeholderTextColor` does not follow the theme automatically; every `TextInput` sets it.
 
+## Matching the Figma file exactly
+
+The second pass replaced the guessed palette with the five swatches from the Figma file and borrowed two of its components.
+
+| Figma swatch | Token | Used for |
+|---|---|---|
+| `222834` | `background` | the page |
+| `242C3B` | `surface` | cards, inputs, the tab bar pill |
+| `353F54` | `surfaceElevated` | raised icon tiles, pressed rows |
+| `37B6E9` | `primary`, gradient start | accent text, active segment, links |
+| `4B4CED` | `primaryDark`, gradient end | pressed states |
+
+Two derived values were added because the file has no text or hairline colours: `border` sits between the two surface greys, and `edgeHighlight` is one step lighter than a tile so its top edge looks lit.
+
+**IconTile** (`src/components/IconTile.tsx`) is the rounded-square icon from the design: a raised dark square at rest (lit edge plus a short drop shadow stand in for the blurred neumorphic look, which React Native cannot draw without a blur library) and the cyan-to-indigo gradient with a glow when active. It replaced every ad-hoc icon circle: category picker, list rows, settings rows, the budget form, the auth badge. One component means one icon language.
+
+**FloatingTabBar** (`src/navigation/FloatingTabBar.tsx`) replaces the stock tab bar through the `tabBar` prop. React Navigation passes `state`, `descriptors` and `navigation`; the component draws a floating pill and pops the focused tab out as a gradient tile with `translateY`. It emits `tabPress` before navigating so screens keep the ability to veto a tab change. Because the bar sits in normal layout flow rather than `position: absolute`, the navigator still keeps screen content above it; the pop-out lives in the wrapper's top padding.
+
 ## Self-test
 
 1. Change `colors.background` to white and nothing else. List what breaks and why each item is a sign of a missing token.

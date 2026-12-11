@@ -1,9 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
+import { IconTile } from '@/components/IconTile';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
@@ -105,9 +105,7 @@ function BudgetForm({ budget, onSaved }: { budget: Budget; onSaved: () => void }
         const meta = CATEGORY_META[category];
         return (
           <View key={category} style={styles.row}>
-            <View style={[styles.iconCircle, { backgroundColor: `${meta.color}22` }]}>
-              <Ionicons name={meta.icon} size={18} color={meta.color} />
-            </View>
+            <IconTile icon={meta.icon} color={meta.color} size={40} iconSize={20} />
             <View style={styles.rowBody}>
               <Text style={styles.rowLabel}>{meta.label}</Text>
               <Text style={styles.rowHint}>{formatCurrency(spentFor(category))} this month</Text>
@@ -149,7 +147,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  iconCircle: { width: 36, height: 36, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   rowBody: { flex: 1 },
   rowLabel: { fontSize: typography.body, color: colors.text, fontWeight: '500' },
   rowHint: { fontSize: typography.small, color: colors.textMuted, marginTop: 2 },

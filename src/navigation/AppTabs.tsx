@@ -1,22 +1,13 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import type { ComponentProps } from 'react';
 import { useBudgetAlerts } from '@/features/budgets/useBudgetAlerts';
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
 import { ExpensesListScreen } from '@/features/expenses/screens/ExpensesListScreen';
 import { SettingsScreen } from '@/features/settings/screens/SettingsScreen';
 import { colors } from '@/theme';
+import { FloatingTabBar } from './FloatingTabBar';
 import type { AppTabsParamList } from './types';
 
 const Tabs = createBottomTabNavigator<AppTabsParamList>();
-
-type IoniconName = ComponentProps<typeof Ionicons>['name'];
-
-const TAB_ICONS: Record<keyof AppTabsParamList, { active: IoniconName; inactive: IoniconName }> = {
-  Expenses: { active: 'wallet', inactive: 'wallet-outline' },
-  Dashboard: { active: 'stats-chart', inactive: 'stats-chart-outline' },
-  Settings: { active: 'settings', inactive: 'settings-outline' },
-};
 
 /** The main signed-in experience: three tabs along the bottom. */
 export function AppTabs() {
@@ -26,24 +17,15 @@ export function AppTabs() {
 
   return (
     <Tabs.Navigator
-      screenOptions={({ route }) => ({
-        // Header blends into the page; the tab bar is a slightly lighter strip.
+      // Replace the stock bar with our floating pill (see FloatingTabBar.tsx).
+      tabBar={(props) => <FloatingTabBar {...props} />}
+      screenOptions={{
+        // Header blends into the page.
         headerStyle: { backgroundColor: colors.background },
         headerTitleStyle: { fontWeight: '700', color: colors.text },
         headerShadowVisible: false,
         sceneStyle: { backgroundColor: colors.background },
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontWeight: '600' },
-        tabBarIcon: ({ color, size, focused }) => (
-          <Ionicons
-            name={focused ? TAB_ICONS[route.name].active : TAB_ICONS[route.name].inactive}
-            size={size}
-            color={color}
-          />
-        ),
-      })}
+      }}
     >
       <Tabs.Screen name="Expenses" component={ExpensesListScreen} options={{ title: 'Expenses' }} />
       <Tabs.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Dashboard' }} />

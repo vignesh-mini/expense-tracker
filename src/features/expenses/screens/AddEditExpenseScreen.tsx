@@ -1,10 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { DateField } from '@/components/DateField';
+import { IconTile } from '@/components/IconTile';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
@@ -154,12 +154,10 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
               accessibilityState={{ selected }}
               accessibilityLabel={meta.label}
             >
-              {/* "1A" appended to a 6-digit hex = ~10% opacity version of the colour */}
-              <View style={[styles.tileIcon, { backgroundColor: selected ? meta.color : `${meta.color}1A` }]}>
-                <Ionicons name={meta.icon} size={22} color={selected ? colors.white : meta.color} />
-              </View>
+              {/* Raised tile at rest, gradient tile when selected (the Figma icon style) */}
+              <IconTile icon={meta.icon} active={selected} color={meta.color} size={50} iconSize={24} />
               <Text
-                style={[styles.tileLabel, selected && { color: meta.color, fontWeight: '700' }]}
+                style={[styles.tileLabel, selected && styles.tileLabelSelected]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
               >
@@ -250,13 +248,7 @@ const styles = StyleSheet.create({
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md, marginBottom: spacing.lg },
   tile: { width: '25%', alignItems: 'center', gap: spacing.xs },
-  tileIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  tileLabelSelected: { color: colors.white, fontWeight: '700' },
   tileLabel: { fontSize: 11, fontWeight: '500', color: colors.textMuted, textAlign: 'center', paddingHorizontal: 2 },
   quickDates: { flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.sm, marginBottom: spacing.md },
   quickDate: {

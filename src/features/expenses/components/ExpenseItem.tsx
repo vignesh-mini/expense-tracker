@@ -1,6 +1,6 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { IconTile } from '@/components/IconTile';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatCurrency, formatDate } from '@/utils/format';
 import { CATEGORY_META } from '../categories';
@@ -27,10 +27,8 @@ export const ExpenseItem = memo(function ExpenseItem({ expense, onPress }: Expen
       accessibilityRole="button"
       accessibilityLabel={`${expense.title}, ${formatCurrency(expense.amount)}`}
     >
-      {/* "22" appended to a 6-digit hex = ~13% opacity version of the colour */}
-      <View style={[styles.iconCircle, { backgroundColor: `${meta.color}22` }]}>
-        <Ionicons name={meta.icon} size={22} color={meta.color} />
-      </View>
+      {/* The raised tile from the design; the icon keeps its category colour so rows scan fast. */}
+      <IconTile icon={meta.icon} color={meta.color} size={44} iconSize={22} />
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={1}>
           {expense.title}
@@ -51,18 +49,11 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.md,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  pressed: { opacity: 0.8 },
-  iconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  pressed: { backgroundColor: colors.surfaceElevated },
   body: { flex: 1 },
   title: { fontSize: typography.body, fontWeight: '600', color: colors.text },
   meta: { fontSize: typography.small, color: colors.textMuted, marginTop: 2 },

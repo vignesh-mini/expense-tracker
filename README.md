@@ -59,7 +59,7 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 App.tsx                         providers only
 src/
   app/        store.ts, hooks.ts, requireUid.ts   Redux wiring
-  components/ Button, TextField, DateField, Card, PrimaryGradient, Screen…  shared, "dumb" UI
+  components/ Button, TextField, DateField, Card, IconTile, PrimaryGradient, Screen…  shared, "dumb" UI
     charts/   BarChart.tsx                        hand-drawn with react-native-svg
   features/
     auth/      types, authService, authSlice, useAuthListener, screens/
@@ -67,7 +67,7 @@ src/
     budgets/   types, budgetService, budgetSlice, selectors, useBudgetAlerts, screens/, components/
     dashboard/ screens/, components/              month / year view, charts, insights
     settings/  screens/
-  navigation/ types.ts, AppTabs.tsx, RootNavigator.tsx
+  navigation/ types.ts, AppTabs.tsx, FloatingTabBar.tsx, RootNavigator.tsx
   services/   firebase.ts (lazy init), firebaseErrors.ts, notifications.ts
   theme/      colours, gradients, shadow, spacing, radius, typography
   types/      TypeScript augmentations

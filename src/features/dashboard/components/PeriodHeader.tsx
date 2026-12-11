@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, shadow, spacing, typography } from '@/theme';
 
 export type Period = 'month' | 'year';
 
@@ -86,15 +86,17 @@ const styles = StyleSheet.create({
   segmentText: { fontSize: typography.small, fontWeight: '600', color: colors.textMuted },
   segmentTextSelected: { color: colors.white },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // the same raised-tile look as IconTile, for the two arrows
   arrow: {
     width: 36,
     height: 36,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface,
+    borderRadius: 11,
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.edgeHighlight,
     alignItems: 'center',
     justifyContent: 'center',
+    ...shadow.raised,
   },
   arrowPressed: { backgroundColor: colors.surfaceElevated },
   labelWrap: { alignItems: 'center' },

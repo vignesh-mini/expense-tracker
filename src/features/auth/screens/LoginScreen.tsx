@@ -1,14 +1,13 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
-import { PrimaryGradient } from '@/components/PrimaryGradient';
+import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, spacing, typography } from '@/theme';
 import { clearAuthError, selectAuthError, selectAuthLoading, signIn } from '../authSlice';
 
 // Typed screen props: `navigation.navigate('SignUp')` is checked at compile
@@ -56,9 +55,7 @@ export function LoginScreen({ navigation }: Props) {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <PrimaryGradient style={styles.badge}>
-          <Ionicons name="wallet" size={28} color={colors.white} />
-        </PrimaryGradient>
+        <IconTile icon="wallet" active size={64} iconSize={30} style={styles.badge} />
         <Text style={styles.title}>Welcome back</Text>
         <Text style={styles.subtitle}>Sign in to keep tracking your spending.</Text>
       </View>
@@ -103,14 +100,7 @@ export function LoginScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   header: { marginTop: spacing.xl, marginBottom: spacing.lg },
-  badge: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
+  badge: { marginBottom: spacing.md },
   title: { fontSize: typography.title, fontWeight: '700', color: colors.text },
   subtitle: { fontSize: typography.body, color: colors.textMuted, marginTop: spacing.xs },
   serverError: {

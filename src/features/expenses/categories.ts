@@ -24,5 +24,5 @@ export const CATEGORY_META: Record<ExpenseCategory, CategoryMeta> = {
   bills: { label: 'Bills & utilities', icon: 'receipt-outline', color: '#8B5CF6' },
   health: { label: 'Health', icon: 'medkit-outline', color: '#10B981' },
   entertainment: { label: 'Entertainment', icon: 'game-controller-outline', color: '#F97316' },
-  other: { label: 'Other', icon: 'ellipsis-horizontal-circle-outline', color: '#64748B' },
+  other: { label: 'Other', icon: 'ellipsis-horizontal-circle-outline', color: '#94A3B8' },
 };
