@@ -130,6 +130,8 @@ The Firebase JS SDK in React Native keeps an in-memory cache only, so reads fail
 3. Where would you enforce "amount must be positive" so that even a modified client cannot bypass it? (Hint: Firestore rules can validate `request.resource.data`.)
 4. Both the list and stats screens dispatch `fetchExpenses` when `status === 'idle'`. Why does this not cause a double fetch?
 
-## Added in lesson 11
+## Later additions
 
-`selectors.ts` grew period filters (`selectExpensesForYear`, `selectExpensesForDate`), time series for charts (`selectDailyTotalsForMonth`, `selectMonthlyTotalsForYear`), day grouping for the list (`selectMonthSections`) and a month-over-month comparison. All of them remain pure functions of `state.expenses.items`; nothing new is stored. `requireUid` moved to `src/app/requireUid.ts` so the budget thunks can share it.
+**Lesson 11.** `selectors.ts` grew period filters (`selectExpensesForYear`, `selectExpensesForDate`), time series for charts (`selectDailyTotalsForMonth`, `selectMonthlyTotalsForYear`), day grouping for the list (`selectMonthSections`) and a month-over-month comparison. All of them remain pure functions of `state.expenses.items`; nothing new is stored. `requireUid` moved to `src/app/requireUid.ts` so the budget thunks can share it.
+
+**Native date picker (`src/components/DateField.tsx`).** The date text input became a tappable field that opens the platform picker from `@react-native-community/datetimepicker` (bundled in Expo Go). Android uses the library's imperative API, `DateTimePickerAndroid.open(...)`, which shows a dialog without rendering anything; iOS renders the `<DateTimePicker display="inline" />` component under the field. Both call `onValueChange(event, date)`. The component converts at the boundary: ISO string in, `Date` to the picker, `toISODate(date)` back out, so the form, the slice and Firestore never see a `Date` object. The amount became the hero field (big, keyboard open on mount) and categories became a tile grid; both are taps instead of typing.

@@ -36,9 +36,9 @@ Today one budget applies to every month. Store overrides at `users/{uid}/budgets
 Create `expensesApi = createApi({ baseQuery: fakeBaseQuery(), endpoints: ... })` using `queryFn` to call the service functions, with `providesTags`/`invalidatesTags` for cache invalidation. Replace `useAppSelector(selectAllExpenses)` with `useGetExpensesQuery()`. Compare the amount of code.
 *Reinforces: when a data-fetching layer beats hand-written thunks.*
 
-### 8. Proper date picker
-`npx expo install @react-native-community/datetimepicker` (included in Expo Go). Replace the text input with a picker; keep `date` as an ISO string in state.
-*Reinforces: native modules in Expo Go, converting at the boundary.*
+### 8. Title suggestions
+As the user types a title, show up to five previous titles that start with the same letters (derived from `selectAllExpenses`, most frequent first). Tapping one fills the title AND selects that expense's usual category.
+*Reinforces: derived data from the store, controlled inputs, small UX wins that compound.*
 
 ### 9. Alert history
 Every time `useBudgetAlerts` fires, append `{ at, title, body }` to `users/{uid}/alerts`. Show the last ten on the Settings screen. Then add a "Mute alerts" switch stored in the budget document and respected by the hook.

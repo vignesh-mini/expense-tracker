@@ -1,14 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
+import { DateField } from '@/components/DateField';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, typography } from '@/theme';
-import { daysAgoISO, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
+import { currencySymbol, daysAgoISO, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
 import { CATEGORY_META } from '../categories';
 import { addExpense, deleteExpense, selectExpensesMutating, updateExpense } from '../expensesSlice';
 import { selectExpenseById } from '../selectors';
@@ -22,6 +23,11 @@ type FieldErrors = Partial<Record<'title' | 'amount' | 'date', string>>;
  * One screen handles both "add" and "edit": if the route carries an
  * `expenseId`, we pre-fill the form from Redux and save with updateExpense;
  * otherwise we start empty and save with addExpense.
+ *
+ * Form layout follows how people actually log an expense: the AMOUNT is the
+ * one thing they always know, so it comes first and big, with the keyboard
+ * already open. Everything else is a tap (category tiles, date picker, quick
+ * dates) rather than typing.
  */
 export function AddEditExpenseScreen({ route, navigation }: Props) {
   const expenseId = route.params?.expenseId;
@@ -33,20 +39,22 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const [title, setTitle] = useState(existing?.title ?? '');
   const [amount, setAmount] = useState(existing ? String(existing.amount) : '');
   const [category, setCategory] = useState<ExpenseCategory>(existing?.category ?? 'food');
-  const [date, setDate] = useState(existing?.date ?? todayISO());
+  const [date, setDate] = useState(existing && isValidISODate(existing.date) ? existing.date : todayISO());
   const [note, setNote] = useState(existing?.note ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
 
   /** Returns a clean ExpenseInput, or null (and sets field errors) if invalid. */
   function validate(): ExpenseInput | null {
     const next: FieldErrors = {};
-    const parsedAmount = Number(amount.replace(/,/g, ''));
+    const parsedAmount = Number(amount);
 
     if (!title.trim()) next.title = 'Give this expense a name';
     if (!amount.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
       next.amount = 'Enter an amount greater than 0';
     }
-    if (!isValidISODate(date)) next.date = 'Use the format YYYY-MM-DD';
+    // The picker only produces valid dates, but validation at the boundary
+    // is cheap insurance against a bad value sneaking in from elsewhere.
+    if (!isValidISODate(date)) next.date = 'Pick a valid date';
 
     setErrors(next);
     if (Object.keys(next).length > 0) return null;
@@ -101,25 +109,38 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   return (
     // The stack header protects the top; we only need the bottom edge.
     <Screen scroll edges={['bottom']}>
+      {/* ----- Amount: the hero field ----- */}
+      <View style={[styles.amountCard, errors.amount ? styles.amountCardError : null]}>
+        <Text style={styles.amountLabel}>Amount</Text>
+        <View style={styles.amountRow}>
+          <Text style={styles.currency}>{currencySymbol()}</Text>
+          <TextInput
+            value={amount}
+            onChangeText={(text) => setAmount(sanitizeAmountInput(text))}
+            keyboardType="decimal-pad"
+            placeholder="0"
+            placeholderTextColor={colors.textMuted}
+            style={styles.amountInput}
+            autoFocus={!expenseId}
+            selectTextOnFocus
+            accessibilityLabel="Amount"
+          />
+        </View>
+        {errors.amount ? <Text style={styles.amountError}>{errors.amount}</Text> : null}
+      </View>
+
       <TextField
         label="Title"
         value={title}
         onChangeText={setTitle}
         error={errors.title}
         placeholder="Lunch with team"
-        autoFocus={!expenseId}
-      />
-      <TextField
-        label="Amount"
-        value={amount}
-        onChangeText={(text) => setAmount(sanitizeAmountInput(text))}
-        error={errors.amount}
-        placeholder="0.00"
-        keyboardType="decimal-pad"
+        returnKeyType="done"
       />
 
+      {/* ----- Category: a grid of tiles, one tap each ----- */}
       <Text style={styles.label}>Category</Text>
-      <View style={styles.chips}>
+      <View style={styles.grid}>
         {EXPENSE_CATEGORIES.map((key) => {
           const meta = CATEGORY_META[key];
           const selected = key === category;
@@ -127,28 +148,32 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
             <Pressable
               key={key}
               onPress={() => setCategory(key)}
-              style={[styles.chip, selected && { backgroundColor: meta.color, borderColor: meta.color }]}
+              style={styles.tile}
               accessibilityRole="button"
               accessibilityState={{ selected }}
+              accessibilityLabel={meta.label}
             >
-              <Ionicons name={meta.icon} size={16} color={selected ? colors.white : meta.color} />
-              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{meta.label}</Text>
+              {/* "1A" appended to a 6-digit hex = ~10% opacity version of the colour */}
+              <View style={[styles.tileIcon, { backgroundColor: selected ? meta.color : `${meta.color}1A` }]}>
+                <Ionicons name={meta.icon} size={22} color={selected ? colors.white : meta.color} />
+              </View>
+              <Text
+                style={[styles.tileLabel, selected && { color: meta.color, fontWeight: '700' }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {meta.label}
+              </Text>
             </Pressable>
           );
         })}
       </View>
 
-      <TextField
-        label="Date"
-        value={date}
-        onChangeText={setDate}
-        error={errors.date}
-        placeholder="YYYY-MM-DD"
-        autoCapitalize="none"
-      />
+      {/* ----- Date: native picker + two shortcuts ----- */}
+      <DateField label="Date" value={date} onChange={setDate} error={errors.date} />
       <View style={styles.quickDates}>
-        <QuickDate label="Today" onPress={() => setDate(todayISO())} />
-        <QuickDate label="Yesterday" onPress={() => setDate(daysAgoISO(1))} />
+        <QuickDate label="Today" selected={date === todayISO()} onPress={() => setDate(todayISO())} />
+        <QuickDate label="Yesterday" selected={date === daysAgoISO(1)} onPress={() => setDate(daysAgoISO(1))} />
       </View>
 
       <TextField
@@ -160,53 +185,90 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
         style={styles.noteInput}
       />
 
-      <Button title={expenseId ? 'Save changes' : 'Add expense'} onPress={onSave} loading={mutating} />
-      {expenseId ? (
-        <Button title="Delete" variant="danger" onPress={onDelete} disabled={mutating} style={styles.delete} />
-      ) : null}
+      {/* marginTop: 'auto' pushes the buttons to the bottom on tall screens
+          and lets them scroll naturally on short ones. */}
+      <View style={styles.footer}>
+        <Button title={expenseId ? 'Save changes' : 'Add expense'} onPress={onSave} loading={mutating} />
+        {expenseId ? <Button title="Delete" variant="danger" onPress={onDelete} disabled={mutating} /> : null}
+      </View>
     </Screen>
   );
 }
 
-function QuickDate({ label, onPress }: { label: string; onPress: () => void }) {
+function QuickDate({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={styles.quickDate} hitSlop={6}>
-      <Text style={styles.quickDateText}>{label}</Text>
+    <Pressable
+      onPress={onPress}
+      style={[styles.quickDate, selected && styles.quickDateSelected]}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+    >
+      <Text style={[styles.quickDateText, selected && styles.quickDateTextSelected]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  amountCard: {
+    alignItems: 'center',
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.primarySoft,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.lg,
+  },
+  amountCardError: { borderColor: colors.danger },
+  amountLabel: {
+    fontSize: typography.small,
+    fontWeight: '600',
+    color: colors.primaryDark,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
+  currency: { fontSize: 28, fontWeight: '600', color: colors.primaryDark },
+  amountInput: {
+    fontSize: 44,
+    fontWeight: '700',
+    color: colors.text,
+    minWidth: 100,
+    textAlign: 'center',
+    padding: 0, // Android adds its own padding; keep the number centred
+  },
+  amountError: { color: colors.danger, fontSize: typography.small, marginTop: spacing.xs },
   label: {
     fontSize: typography.small,
     fontWeight: '600',
     color: colors.textMuted,
-    marginBottom: spacing.xs,
+    marginBottom: spacing.sm,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
-  chip: {
-    flexDirection: 'row',
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md, marginBottom: spacing.lg },
+  tile: { width: '25%', alignItems: 'center', gap: spacing.xs },
+  tileIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: radius.full,
     alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.sm,
+    justifyContent: 'center',
+  },
+  tileLabel: { fontSize: 11, fontWeight: '500', color: colors.textMuted, textAlign: 'center', paddingHorizontal: 2 },
+  quickDates: { flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.sm, marginBottom: spacing.md },
+  quickDate: {
+    paddingVertical: spacing.xs + 1,
     paddingHorizontal: spacing.md,
     borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  chipText: { fontSize: typography.small, color: colors.text, fontWeight: '500' },
-  chipTextSelected: { color: colors.white },
-  quickDates: { flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.sm, marginBottom: spacing.md },
-  quickDate: {
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
+    borderColor: colors.primarySoft,
     backgroundColor: colors.primarySoft,
   },
+  quickDateSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   quickDateText: { color: colors.primaryDark, fontSize: typography.small, fontWeight: '600' },
+  quickDateTextSelected: { color: colors.white },
   noteInput: { minHeight: 80, textAlignVertical: 'top', paddingTop: spacing.sm },
-  delete: { marginTop: spacing.sm },
+  footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },
 });

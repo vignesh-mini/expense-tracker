@@ -132,3 +132,28 @@ export function sanitizeAmountInput(text: string): string {
   if (decimals.length === 0) return whole;
   return `${whole}.${decimals.join('').slice(0, 2)}`;
 }
+
+/** "2025-12-10" -> "Wed, 10 Dec 2025" (what the date picker field shows) */
+export function formatDateLong(iso: string, locale = 'en-IN'): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+const FALLBACK_SYMBOLS: Record<string, string> = { INR: '₹', USD: '$', EUR: '€', GBP: '£' };
+
+/** "INR" -> "₹". Asks Intl first so any currency works; falls back to a small table. */
+export function currencySymbol(currency = 'INR', locale = 'en-IN'): string {
+  try {
+    const part = new Intl.NumberFormat(locale, { style: 'currency', currency })
+      .formatToParts(0)
+      .find((p) => p.type === 'currency');
+    if (part?.value) return part.value;
+  } catch {
+    // older JS engines lack formatToParts; use the table below
+  }
+  return FALLBACK_SYMBOLS[currency] ?? currency;
+}

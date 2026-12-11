@@ -1,0 +1,124 @@
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, radius, spacing, typography } from '@/theme';
+import { formatDateLong, toISODate } from '@/utils/format';
+
+interface DateFieldProps {
+  label: string;
+  /** "YYYY-MM-DD" */
+  value: string;
+  onChange: (iso: string) => void;
+  error?: string;
+  /** latest selectable day; defaults to today because a future expense is almost always a typo */
+  maximumDate?: Date;
+}
+
+/**
+ * A tappable field that opens the platform's native date picker.
+ *
+ * Two platforms, two APIs, one component:
+ *   - Android: an IMPERATIVE call, DateTimePickerAndroid.open(...). The OS
+ *     shows a dialog; nothing is rendered by us. (The library recommends this
+ *     over mounting the component on Android.)
+ *   - iOS: a COMPONENT, <DateTimePicker display="inline" />, rendered under
+ *     the field while it is open, like the Calendar app.
+ *
+ * Converting at the boundary: the app stores dates as ISO strings (they are
+ * serializable for Redux and sort correctly). The picker speaks Date objects.
+ * This component converts in both directions so nothing else ever holds a Date.
+ *
+ * Docs: node_modules/@react-native-community/datetimepicker/README.md
+ */
+export function DateField({ label, value, onChange, error, maximumDate = new Date() }: DateFieldProps) {
+  const [open, setOpen] = useState(false); // iOS only; Android's dialog manages itself
+
+  const parsed = new Date(`${value}T00:00:00`);
+  const dateValue = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+
+  // `_event` is typed loosely on purpose: we only need the Date.
+  const handleChange = (_event: unknown, date: Date) => {
+    setOpen(false);
+    onChange(toISODate(date));
+  };
+
+  const openPicker = () => {
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({
+        value: dateValue,
+        mode: 'date',
+        maximumDate,
+        onValueChange: handleChange,
+      });
+    } else {
+      setOpen((current) => !current);
+    }
+  };
+
+  return (
+    <View style={styles.wrapper}>
+      <Text style={styles.label}>{label}</Text>
+      <Pressable
+        onPress={openPicker}
+        style={({ pressed }) => [styles.field, error ? styles.fieldError : null, pressed && styles.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${formatDateLong(value)}. Opens a date picker`}
+      >
+        <Ionicons name="calendar-outline" size={20} color={colors.primary} />
+        <Text style={styles.value}>{formatDateLong(value)}</Text>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+      </Pressable>
+
+      {Platform.OS === 'ios' && open ? (
+        <View style={styles.inlinePicker}>
+          <DateTimePicker
+            value={dateValue}
+            mode="date"
+            display="inline"
+            maximumDate={maximumDate}
+            onValueChange={handleChange}
+            onDismiss={() => setOpen(false)}
+            accentColor={colors.primary}
+          />
+        </View>
+      ) : null}
+
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrapper: { marginBottom: spacing.md },
+  label: {
+    fontSize: typography.small,
+    fontWeight: '600',
+    color: colors.textMuted,
+    marginBottom: spacing.xs,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  field: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.surface,
+  },
+  fieldError: { borderColor: colors.danger },
+  pressed: { backgroundColor: colors.background },
+  value: { flex: 1, fontSize: typography.body, color: colors.text },
+  inlinePicker: {
+    marginTop: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  error: { color: colors.danger, fontSize: typography.small, marginTop: spacing.xs },
+});
