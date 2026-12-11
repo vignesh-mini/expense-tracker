@@ -20,7 +20,15 @@ export const EXPENSE_CATEGORIES = [
   'other',
 ] as const;
 
-export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+export type BuiltInCategory = (typeof EXPENSE_CATEGORIES)[number];
+
+/**
+ * A built-in key OR the id of a category the user created (lesson 13).
+ * `string & {}` is a TypeScript idiom: it accepts any string while keeping the
+ * built-in literals in autocomplete and error messages. The closed union became
+ * an open one the day users could add their own.
+ */
+export type ExpenseCategory = BuiltInCategory | (string & {});
 
 /** What the user fills in on the form. */
 export interface ExpenseInput {

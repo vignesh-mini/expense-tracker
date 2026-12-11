@@ -8,13 +8,14 @@ import { IconTile } from '@/components/IconTile';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
+import { NewCategoryPanel } from '@/features/categories/components/NewCategoryPanel';
+import { selectCategoryOptions } from '@/features/categories/selectors';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { currencySymbol, daysAgoISO, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
-import { CATEGORY_META } from '../categories';
 import { addExpense, deleteExpense, selectExpensesMutating, updateExpense } from '../expensesSlice';
 import { selectExpenseById } from '../selectors';
-import { EXPENSE_CATEGORIES, type ExpenseCategory, type ExpenseInput } from '../types';
+import type { ExpenseCategory, ExpenseInput } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditExpense'>;
 
@@ -34,6 +35,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const expenseId = route.params?.expenseId;
   const existing = useAppSelector((state) => (expenseId ? selectExpenseById(state, expenseId) : undefined));
   const mutating = useAppSelector(selectExpensesMutating);
+  // Built-ins + the user's own categories, "Other" last (lesson 13).
+  const categoryOptions = useAppSelector(selectCategoryOptions);
   const dispatch = useAppDispatch();
 
   // Keep inputs as strings while typing; convert to numbers only on submit.
@@ -142,13 +145,12 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       {/* ----- Category: a grid of tiles, one tap each ----- */}
       <Text style={styles.label}>Category</Text>
       <View style={styles.grid}>
-        {EXPENSE_CATEGORIES.map((key) => {
-          const meta = CATEGORY_META[key];
-          const selected = key === category;
+        {categoryOptions.map(({ id, meta }) => {
+          const selected = id === category;
           return (
             <Pressable
-              key={key}
-              onPress={() => setCategory(key)}
+              key={id}
+              onPress={() => setCategory(id)}
               style={styles.tile}
               accessibilityRole="button"
               accessibilityState={{ selected }}
@@ -167,6 +169,10 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
           );
         })}
       </View>
+
+      {/* "Other" doubles as the door to custom categories: name one and it is
+          created, saved and selected in one step (lesson 13). */}
+      {category === 'other' ? <NewCategoryPanel onCreated={setCategory} /> : null}
 
       {/* ----- Date: native picker + two shortcuts ----- */}
       <DateField label="Date" value={date} onChange={setDate} error={errors.date} />
@@ -214,10 +220,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: 'transparent',
-    ...shadow.glow,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
     marginBottom: spacing.lg,
+    ...shadow.glow,
   },
   amountCardError: { borderColor: colors.danger },
   amountLabel: {
@@ -248,8 +254,8 @@ const styles = StyleSheet.create({
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md, marginBottom: spacing.lg },
   tile: { width: '25%', alignItems: 'center', gap: spacing.xs },
-  tileLabelSelected: { color: colors.white, fontWeight: '700' },
   tileLabel: { fontSize: 11, fontWeight: '500', color: colors.textMuted, textAlign: 'center', paddingHorizontal: 2 },
+  tileLabelSelected: { color: colors.white, fontWeight: '700' },
   quickDates: { flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.sm, marginBottom: spacing.md },
   quickDate: {
     paddingVertical: spacing.xs + 1,

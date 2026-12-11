@@ -80,6 +80,7 @@ Create an Expo account, run `npx eas-cli@latest build --profile preview --platfo
 - Household sharing: a `households/{id}` collection with `members: [uid]` and rules that check membership
 - A line chart of the running total through the month, drawn with `Path` in react-native-svg
 - Treat Savings as money set aside, not spent: exclude it from the spending totals and budget lines, and show a "Saved this month" tile on the dashboard instead
+- A "Manage categories" screen under Settings: rename, re-icon and delete custom categories, reassigning their expenses to Other (or to a category the user picks) before deleting
 
 ## How to know you have learned it
 

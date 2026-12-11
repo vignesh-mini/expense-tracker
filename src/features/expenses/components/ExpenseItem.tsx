@@ -1,9 +1,10 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAppSelector } from '@/app/hooks';
 import { IconTile } from '@/components/IconTile';
+import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatCurrency, formatDate } from '@/utils/format';
-import { CATEGORY_META } from '../categories';
 import type { Expense } from '../types';
 
 interface ExpenseItemProps {
@@ -16,9 +17,14 @@ interface ExpenseItemProps {
  * of 200 rows, editing ONE expense re-renders one row instead of 200.
  * For that to work the parent must pass a STABLE onPress (see useCallback in
  * ExpensesListScreen).
+ *
+ * The row reads the category registry itself (memoized, so its identity only
+ * changes when a category is added), which keeps the parent's renderItem
+ * free of per-row lookups.
  */
 export const ExpenseItem = memo(function ExpenseItem({ expense, onPress }: ExpenseItemProps) {
-  const meta = CATEGORY_META[expense.category];
+  const metaMap = useAppSelector(selectCategoryMetaMap);
+  const meta = getCategoryMeta(metaMap, expense.category);
 
   return (
     <Pressable

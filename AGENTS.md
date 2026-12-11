@@ -30,6 +30,7 @@ Run `npm run typecheck` before declaring any task done.
 - Charts are hand-drawn with `react-native-svg` in `src/components/charts/`; do not add a charting library.
 - `expo-notifications` is wrapped by `src/services/notifications.ts` (local notifications only; remote push needs a development build). Nothing else imports it.
 - Budgets live in `src/features/budgets/` (Firestore doc `users/{uid}/settings/budget`). Budget-vs-spending is derived in `budgets/selectors.ts`, never stored.
+- Categories are an OPEN set: `ExpenseCategory` is `BuiltInCategory | (string & {})`. Never index `CATEGORY_META` with an expense's category; go through `selectCategoryMetaMap` / `getCategoryMeta` / `selectCategoryOptions` in `src/features/categories/selectors.ts`. Custom categories are stored as an array in `users/{uid}/settings/categories`.
 - Path alias `@/` maps to `src/`.
 - Firebase config comes from `EXPO_PUBLIC_*` variables in `.env` (never committed). `.env.example` lists them.
 

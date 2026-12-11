@@ -14,6 +14,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer from '@/features/auth/authSlice';
 import budgetReducer from '@/features/budgets/budgetSlice';
+import categoriesReducer from '@/features/categories/categoriesSlice';
 import expensesReducer from '@/features/expenses/expensesSlice';
 
 export const store = configureStore({
@@ -25,6 +26,8 @@ export const store = configureStore({
     expenses: expensesReducer,
     //   state.budget   -> managed by budgetSlice (lesson 10)
     budget: budgetReducer,
+    //   state.categories -> managed by categoriesSlice (lesson 13)
+    categories: categoriesReducer,
   },
 });
 

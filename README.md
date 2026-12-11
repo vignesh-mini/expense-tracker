@@ -14,6 +14,7 @@ A learning project that builds a real, working expense tracker from scratch with
 
 - Email / password accounts with a session that survives restarts
 - Add, edit and delete expenses: hero amount field, category tiles, native date picker; the list is grouped by day with month navigation
+- Ten built-in categories plus your own: tap Other, name it, pick an icon, and it is saved to your account
 - Dashboard: month or year view, spending-by-day / by-month bar chart, daily average, top day, change versus last month, category breakdown
 - Monthly budget with per-category caps: progress bars, over-budget banners, and alerts (in-app dialog + local notification) the moment a cap is crossed
 - Dark navy theme with gradient accents and glassy controls, driven entirely by design tokens
@@ -51,7 +52,8 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 10. [Budgets and alerts](docs/10-budgets-and-alerts.md): a second feature end to end, cross-slice selectors, local notifications
 11. [Dashboard and charts](docs/11-dashboard-and-charts.md): time series, hand-drawn SVG charts, SectionList, period navigation
 12. [Theme and polish](docs/12-theme-and-polish.md): a dark theme from tokens alone, navigation theme, gradients, glass and glow
-13. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+13. [Custom categories](docs/13-custom-categories.md): opening a closed union, a category registry, one-document storage
+14. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Project map
 
@@ -65,6 +67,7 @@ src/
     auth/      types, authService, authSlice, useAuthListener, screens/
     expenses/  types, categories, expensesService, expensesSlice, selectors, screens/, components/
     budgets/   types, budgetService, budgetSlice, selectors, useBudgetAlerts, screens/, components/
+    categories/ types, categoriesService, categoriesSlice, selectors, useCategoriesLoader, components/
     dashboard/ screens/, components/              month / year view, charts, insights
     settings/  screens/
   navigation/ types.ts, AppTabs.tsx, FloatingTabBar.tsx, RootNavigator.tsx

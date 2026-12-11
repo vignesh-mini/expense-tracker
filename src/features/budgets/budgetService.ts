@@ -9,7 +9,6 @@
  * whole collection. Both patterns are common; pick by how many you expect.
  */
 import { doc, getDoc, setDoc, type DocumentData } from 'firebase/firestore';
-import { EXPENSE_CATEGORIES } from '@/features/expenses/types';
 import { getDb } from '@/services/firebase';
 import { EMPTY_BUDGET, type Budget } from './types';
 
@@ -17,15 +16,19 @@ function budgetDoc(uid: string) {
   return doc(getDb(), 'users', uid, 'settings', 'budget');
 }
 
-/** Defensive conversion: ignore unknown categories, non-numbers and zeros. */
+/**
+ * Defensive conversion: ignore non-numbers and zeros. Keys are not checked
+ * against the category list here because custom categories (lesson 13) live
+ * in another document; selectBudgetLines drops caps for unknown ids instead.
+ */
 function toBudget(data: DocumentData | undefined): Budget {
   if (!data) return EMPTY_BUDGET;
 
   const rawLimits = (data.categoryLimits ?? {}) as Record<string, unknown>;
   const categoryLimits: Budget['categoryLimits'] = {};
-  for (const category of EXPENSE_CATEGORIES) {
-    const value = Number(rawLimits[category]);
-    if (Number.isFinite(value) && value > 0) categoryLimits[category] = value;
+  for (const [id, value] of Object.entries(rawLimits)) {
+    const limit = Number(value);
+    if (Number.isFinite(limit) && limit > 0) categoryLimits[id] = limit;
   }
 
   const monthlyLimit = Number(data.monthlyLimit);

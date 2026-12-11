@@ -17,7 +17,7 @@
 import { createSelector } from '@reduxjs/toolkit';
 import type { RootState } from '@/app/store';
 import { datesOfMonth, formatMonthShort, monthsOfYear, shiftMonth } from '@/utils/format';
-import { CATEGORY_META } from './categories';
+import { getCategoryMeta, selectCategoryMetaMap, type CategoryMetaMap } from '@/features/categories/selectors';
 import { selectExpenseItems } from './expensesSlice';
 import type { Expense, ExpenseCategory } from './types';
 
@@ -79,7 +79,7 @@ export interface CategoryTotal {
 }
 
 /** Shared by the month and year breakdowns: group, sum, rank. */
-function summarizeByCategory(items: Expense[]): CategoryTotal[] {
+function summarizeByCategory(items: Expense[], metaMap: CategoryMetaMap): CategoryTotal[] {
   const grandTotal = sumAmounts(items);
   const buckets = new Map<ExpenseCategory, { total: number; count: number }>();
   for (const item of items) {
@@ -91,8 +91,8 @@ function summarizeByCategory(items: Expense[]): CategoryTotal[] {
   return [...buckets.entries()]
     .map(([category, { total, count }]) => ({
       category,
-      label: CATEGORY_META[category].label,
-      color: CATEGORY_META[category].color,
+      label: getCategoryMeta(metaMap, category).label,
+      color: getCategoryMeta(metaMap, category).color,
       total,
       count,
       percent: grandTotal > 0 ? Math.round((total / grandTotal) * 100) : 0,
@@ -100,8 +100,14 @@ function summarizeByCategory(items: Expense[]): CategoryTotal[] {
     .sort((a, b) => b.total - a.total);
 }
 
-export const selectMonthTotalsByCategory = createSelector([selectExpensesForMonth], summarizeByCategory);
-export const selectYearTotalsByCategory = createSelector([selectExpensesForYear], summarizeByCategory);
+export const selectMonthTotalsByCategory = createSelector(
+  [selectExpensesForMonth, selectCategoryMetaMap],
+  summarizeByCategory,
+);
+export const selectYearTotalsByCategory = createSelector(
+  [selectExpensesForYear, selectCategoryMetaMap],
+  summarizeByCategory,
+);
 
 // ---------------------------------------------------------------------------
 // Time series for charts. A chart wants ONE point per slot on the x-axis,

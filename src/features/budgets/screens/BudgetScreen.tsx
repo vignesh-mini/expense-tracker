@@ -7,9 +7,9 @@ import { IconTile } from '@/components/IconTile';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { CATEGORY_META } from '@/features/expenses/categories';
+import { selectCategoryOptions, type CategoryOption } from '@/features/categories/selectors';
 import { selectMonthTotal, selectMonthTotalsByCategory } from '@/features/expenses/selectors';
-import { EXPENSE_CATEGORIES, type ExpenseCategory } from '@/features/expenses/types';
+import type { ExpenseCategory } from '@/features/expenses/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { requestNotificationPermission } from '@/services/notifications';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -20,13 +20,13 @@ import type { Budget } from '../types';
 type Props = NativeStackScreenProps<RootStackParamList, 'Budget'>;
 
 /** Form state is STRINGS while typing; numbers only exist after parsing on save. */
-type LimitDraft = Record<ExpenseCategory, string>;
+type LimitDraft = Record<string, string>;
 
-function toDraft(budget: Budget): LimitDraft {
-  const draft = {} as LimitDraft;
-  for (const category of EXPENSE_CATEGORIES) {
-    const limit = budget.categoryLimits[category];
-    draft[category] = limit ? String(limit) : '';
+function toDraft(budget: Budget, options: CategoryOption[]): LimitDraft {
+  const draft: LimitDraft = {};
+  for (const { id } of options) {
+    const limit = budget.categoryLimits[id];
+    draft[id] = limit ? String(limit) : '';
   }
   return draft;
 }
@@ -55,21 +55,23 @@ export function BudgetScreen({ navigation }: Props) {
 function BudgetForm({ budget, onSaved }: { budget: Budget; onSaved: () => void }) {
   const dispatch = useAppDispatch();
   const saving = useAppSelector(selectBudgetSaving);
+  // Built-ins + custom categories, so a user-made category can have a cap too.
+  const options = useAppSelector(selectCategoryOptions);
   const month = currentMonthKey();
   const spentTotal = useAppSelector((state) => selectMonthTotal(state, month));
   const spentByCategory = useAppSelector((state) => selectMonthTotalsByCategory(state, month));
 
   const [monthlyLimit, setMonthlyLimit] = useState(budget.monthlyLimit ? String(budget.monthlyLimit) : '');
-  const [limits, setLimits] = useState<LimitDraft>(() => toDraft(budget));
+  const [limits, setLimits] = useState<LimitDraft>(() => toDraft(budget, options));
 
   const spentFor = (category: ExpenseCategory) =>
     spentByCategory.find((row) => row.category === category)?.total ?? 0;
 
   async function onSave() {
     const next: Budget = { monthlyLimit: parseLimit(monthlyLimit), categoryLimits: {} };
-    for (const category of EXPENSE_CATEGORIES) {
-      const limit = parseLimit(limits[category]);
-      if (limit) next.categoryLimits[category] = limit;
+    for (const { id } of options) {
+      const limit = parseLimit(limits[id] ?? '');
+      if (limit) next.categoryLimits[id] = limit;
     }
 
     try {
@@ -101,27 +103,24 @@ function BudgetForm({ budget, onSaved }: { budget: Budget; onSaved: () => void }
       <Text style={styles.hint}>Spent so far this month: {formatCurrency(spentTotal)}</Text>
 
       <Text style={styles.sectionLabel}>Category caps (optional)</Text>
-      {EXPENSE_CATEGORIES.map((category) => {
-        const meta = CATEGORY_META[category];
-        return (
-          <View key={category} style={styles.row}>
-            <IconTile icon={meta.icon} color={meta.color} size={40} iconSize={20} />
-            <View style={styles.rowBody}>
-              <Text style={styles.rowLabel}>{meta.label}</Text>
-              <Text style={styles.rowHint}>{formatCurrency(spentFor(category))} this month</Text>
-            </View>
-            <TextInput
-              value={limits[category]}
-              onChangeText={(text) => setLimits((prev) => ({ ...prev, [category]: sanitizeAmountInput(text) }))}
-              keyboardType="decimal-pad"
-              placeholder="No cap"
-              placeholderTextColor={colors.textMuted}
-              style={styles.rowInput}
-              accessibilityLabel={`${meta.label} cap`}
-            />
+      {options.map(({ id, meta }) => (
+        <View key={id} style={styles.row}>
+          <IconTile icon={meta.icon} color={meta.color} size={40} iconSize={20} />
+          <View style={styles.rowBody}>
+            <Text style={styles.rowLabel}>{meta.label}</Text>
+            <Text style={styles.rowHint}>{formatCurrency(spentFor(id))} this month</Text>
           </View>
-        );
-      })}
+          <TextInput
+            value={limits[id] ?? ''}
+            onChangeText={(text) => setLimits((prev) => ({ ...prev, [id]: sanitizeAmountInput(text) }))}
+            keyboardType="decimal-pad"
+            placeholder="No cap"
+            placeholderTextColor={colors.textMuted}
+            style={styles.rowInput}
+            accessibilityLabel={`${meta.label} cap`}
+          />
+        </View>
+      ))}
 
       <Button title="Save budget" onPress={onSave} loading={saving} style={styles.save} />
     </Screen>
