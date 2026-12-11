@@ -7,7 +7,7 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type AppTabsParamList = {
   Expenses: undefined;
-  Stats: undefined;
+  Dashboard: undefined;
   Settings: undefined;
 };
 
@@ -19,6 +19,8 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<AppTabsParamList> | undefined;
   /** No id = create a new expense; id = edit that expense. */
   AddEditExpense: { expenseId?: string } | undefined;
+  /** Monthly caps per category (lesson 10). */
+  Budget: undefined;
 };
 
 // Makes the plain `useNavigation()` hook aware of our routes everywhere,

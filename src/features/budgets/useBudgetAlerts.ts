@@ -1,0 +1,67 @@
+/**
+ * Budget alerts as a SIDE EFFECT OF STATE, not of user actions.
+ *
+ * We could fire the alert inside AddEditExpenseScreen after a save. But then
+ * an expense edited elsewhere (another device, the Firestore console, a future
+ * import feature) would never trigger it. Instead this hook watches the
+ * DERIVED budget status and reacts whenever a cap is crossed, no matter why.
+ *
+ * It only alerts on TRANSITIONS (ok -> warning, warning -> over). Nagging the
+ * user on every launch while they stay over budget would train them to ignore
+ * the alert, so the first evaluation after data loads is remembered silently.
+ *
+ * Mounted once in AppTabs, so it lives exactly as long as the signed-in UI.
+ */
+import { useEffect, useRef } from 'react';
+import { Alert } from 'react-native';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { selectExpensesStatus } from '@/features/expenses/expensesSlice';
+import { sendLocalNotification } from '@/services/notifications';
+import { currentMonthKey, formatCurrency } from '@/utils/format';
+import { fetchBudget, selectBudgetStatus } from './budgetSlice';
+import { selectBudgetLines } from './selectors';
+import type { BudgetKey, BudgetLine, BudgetStatus } from './types';
+
+const SEVERITY: Record<BudgetStatus, number> = { ok: 0, warning: 1, over: 2 };
+
+function describe(line: BudgetLine): string {
+  return line.status === 'over'
+    ? `${line.label}: ${formatCurrency(-line.remaining)} over your ${formatCurrency(line.limit)} cap`
+    : `${line.label}: ${line.percent}% of your ${formatCurrency(line.limit)} cap used`;
+}
+
+export function useBudgetAlerts(): void {
+  const dispatch = useAppDispatch();
+  const budgetStatus = useAppSelector(selectBudgetStatus);
+  const expensesStatus = useAppSelector(selectExpensesStatus);
+  const lines = useAppSelector((state) => selectBudgetLines(state, currentMonthKey()));
+
+  // useRef, not useState: remembering the last statuses must NOT cause a re-render.
+  const lastSeen = useRef<Map<BudgetKey, BudgetStatus> | null>(null);
+
+  useEffect(() => {
+    if (budgetStatus === 'idle') dispatch(fetchBudget());
+  }, [budgetStatus, dispatch]);
+
+  useEffect(() => {
+    // Both halves of the comparison must be loaded, otherwise "spent 0 of cap"
+    // would look like a recovery and the next real load like an escalation.
+    if (budgetStatus !== 'succeeded' || expensesStatus !== 'succeeded') return;
+
+    const current = new Map(lines.map((line) => [line.key, line.status]));
+    const previous = lastSeen.current;
+    lastSeen.current = current;
+    if (!previous) return; // first full picture: remember it, do not nag
+
+    const escalated = lines.filter(
+      (line) => SEVERITY[line.status] > SEVERITY[previous.get(line.key) ?? 'ok'],
+    );
+    if (escalated.length === 0) return;
+
+    const title = escalated.some((line) => line.status === 'over') ? 'Over budget' : 'Approaching your budget';
+    const body = escalated.map(describe).join('\n');
+
+    Alert.alert(title, body); // in-app, always works
+    void sendLocalNotification(title, body); // system tray, if permission was granted
+  }, [lines, budgetStatus, expensesStatus]);
+}

@@ -6,7 +6,8 @@ A personal expense tracker:
 
 - Create an account / sign in (Firebase Auth, email + password)
 - Add, edit and delete expenses with a title, amount, category, date and note
-- See this month's total and a per-category breakdown
+- See where the money goes by day, month and year, with charts and a category breakdown
+- Set a monthly budget with per-category caps and get alerted the moment you cross one
 - Your data is private: stored in Firestore under your own user id, protected by security rules
 - Your session survives app restarts
 
@@ -71,6 +72,8 @@ A bank analogy that holds up well: you never walk into the vault (state) yoursel
 | 06 Auth flow | 30 min | Session restore, listener, protected navigation |
 | 07 Expenses CRUD | 60 min | Firestore model, services, thunks, cached list updates |
 | 08 Navigation | 30 min | Typed stacks/tabs, modals, nested navigation |
+| 10 Budgets and alerts | 60 min | A second feature end to end, cross-slice selectors, local notifications |
+| 11 Dashboard and charts | 60 min | Time series, SVG charts, SectionList, period navigation |
 | 09 Exercises | ongoing | Make it yours |
 
 ## Run it now

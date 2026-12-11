@@ -1,29 +1,52 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
-import { useCallback, useEffect } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import type { ComponentProps } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Pressable,
+  RefreshControl,
+  SectionList,
+  StyleSheet,
+  Text,
+  View,
+  type SectionListData,
+} from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
+import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
+import { selectBudgetAlerts } from '@/features/budgets/selectors';
 import { colors, radius, spacing, typography } from '@/theme';
-import { currentMonthKey, formatCurrency, formatMonth } from '@/utils/format';
+import { currentMonthKey, formatCurrency, formatDayHeading, formatMonth, shiftMonth } from '@/utils/format';
 import { ExpenseItem } from '../components/ExpenseItem';
-import { fetchExpenses, selectExpensesError, selectExpensesStatus } from '../expensesSlice';
-import { selectAllExpenses, selectExpensesForMonth, selectMonthTotal } from '../selectors';
+import { fetchExpenses, selectExpenseItems, selectExpensesError, selectExpensesStatus } from '../expensesSlice';
+import { selectMonthSections, selectMonthTotal, type ExpenseSection } from '../selectors';
 import type { Expense } from '../types';
 
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
+type SectionHeaderInfo = { section: SectionListData<Expense, ExpenseSection> };
+
+/**
+ * The list is grouped BY DAY with a subtotal per day, and can page through
+ * months. Grouping uses SectionList, FlatList's sibling that takes
+ * `sections: { data: Item[] }[]` and renders a header before each group.
+ */
 export function ExpensesListScreen() {
   // Thanks to the global declaration in navigation/types.ts this is fully typed.
   const navigation = useNavigation();
   const dispatch = useAppDispatch();
 
-  const expenses = useAppSelector(selectAllExpenses);
   const status = useAppSelector(selectExpensesStatus);
   const error = useAppSelector(selectExpensesError);
+  const hasAnyExpenses = useAppSelector((state) => selectExpenseItems(state).length > 0);
 
-  const month = currentMonthKey();
+  // Which month is shown. Local state, not Redux: no other screen needs it.
+  const [month, setMonth] = useState(currentMonthKey);
+  const sections = useAppSelector((state) => selectMonthSections(state, month));
   const monthTotal = useAppSelector((state) => selectMonthTotal(state, month));
-  const monthCount = useAppSelector((state) => selectExpensesForMonth(state, month).length);
+  const alerts = useAppSelector((state) => selectBudgetAlerts(state, month));
+  const monthCount = sections.reduce((count, section) => count + section.data.length, 0);
+  const isCurrentMonth = month === currentMonthKey();
 
   // Fetch once when the screen first mounts for this user ('idle' resets on sign-out).
   useEffect(() => {
@@ -46,31 +69,63 @@ export function ExpensesListScreen() {
     [openExpense],
   );
 
-  const isFirstLoad = status === 'loading' && expenses.length === 0;
+  const renderSectionHeader = useCallback(
+    ({ section }: SectionHeaderInfo) => (
+      <View style={styles.dayHeader}>
+        <Text style={styles.dayTitle}>{formatDayHeading(section.date)}</Text>
+        <Text style={styles.dayTotal}>{formatCurrency(section.total)}</Text>
+      </View>
+    ),
+    [],
+  );
+
+  const isFirstLoad = status === 'loading' && !hasAnyExpenses;
 
   return (
     // The tab navigator draws the header and the tab bar, so no safe-area edges here.
     <Screen edges={[]} padded={false}>
-      <FlatList
-        data={expenses}
+      <SectionList
+        sections={sections}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
+        renderSectionHeader={renderSectionHeader}
+        stickySectionHeadersEnabled={false}
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={
-          <View style={styles.summary}>
-            <Text style={styles.summaryLabel}>{formatMonth(month)}</Text>
-            <Text style={styles.summaryTotal}>{formatCurrency(monthTotal)}</Text>
-            <Text style={styles.summaryMeta}>
-              {monthCount} {monthCount === 1 ? 'expense' : 'expenses'} this month
-            </Text>
-          </View>
+          <>
+            <View style={styles.summary}>
+              <View style={styles.summaryRow}>
+                <NavArrow icon="chevron-back" label="Previous month" onPress={() => setMonth(shiftMonth(month, -1))} />
+                <View style={styles.summaryCenter}>
+                  <Text style={styles.summaryLabel}>{formatMonth(month)}</Text>
+                  <Text style={styles.summaryTotal} numberOfLines={1} adjustsFontSizeToFit>
+                    {formatCurrency(monthTotal)}
+                  </Text>
+                  <Text style={styles.summaryMeta}>
+                    {monthCount} {monthCount === 1 ? 'expense' : 'expenses'}
+                  </Text>
+                </View>
+                <NavArrow icon="chevron-forward" label="Next month" onPress={() => setMonth(shiftMonth(month, 1))} />
+              </View>
+              {!isCurrentMonth ? (
+                <Pressable onPress={() => setMonth(currentMonthKey())} hitSlop={8} style={styles.nowLink}>
+                  <Text style={styles.nowLinkText}>Back to this month</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <BudgetAlertBanner alerts={alerts} onPress={() => navigation.navigate('Tabs', { screen: 'Dashboard' })} />
+          </>
         }
         ListEmptyComponent={
           isFirstLoad ? undefined : error ? (
             <EmptyState icon="cloud-offline-outline" title="Could not load expenses" message={error} />
           ) : (
-            <EmptyState icon="receipt-outline" title="No expenses yet" message="Tap + to add your first one." />
+            <EmptyState
+              icon="receipt-outline"
+              title={`No expenses in ${formatMonth(month)}`}
+              message={isCurrentMonth ? 'Tap + to add your first one.' : 'Use the arrows to look at other months.'}
+            />
           )
         }
         refreshControl={<RefreshControl refreshing={status === 'loading'} onRefresh={onRefresh} />}
@@ -88,6 +143,14 @@ export function ExpensesListScreen() {
   );
 }
 
+function NavArrow({ icon, label, onPress }: { icon: IoniconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={label}>
+      <Ionicons name={icon} size={26} color={colors.white} />
+    </Pressable>
+  );
+}
+
 function Separator() {
   return <View style={styles.separator} />;
 }
@@ -101,6 +164,8 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     marginBottom: spacing.md,
   },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  summaryCenter: { alignItems: 'center', flex: 1 },
   summaryLabel: {
     color: colors.primarySoft,
     fontSize: typography.small,
@@ -109,6 +174,23 @@ const styles = StyleSheet.create({
   },
   summaryTotal: { color: colors.white, fontSize: 36, fontWeight: '700', marginTop: spacing.xs },
   summaryMeta: { color: colors.primarySoft, fontSize: typography.small, marginTop: spacing.xs },
+  nowLink: { alignSelf: 'center', marginTop: spacing.sm },
+  nowLinkText: { color: colors.white, fontSize: typography.small, fontWeight: '600', textDecorationLine: 'underline' },
+  dayHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  dayTitle: {
+    fontSize: typography.small,
+    fontWeight: '700',
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  dayTotal: { fontSize: typography.small, fontWeight: '600', color: colors.textMuted },
   fab: {
     position: 'absolute',
     right: spacing.lg,

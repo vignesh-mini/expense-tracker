@@ -5,6 +5,7 @@ import { selectAuthStatus } from '@/features/auth/authSlice';
 import { LoginScreen } from '@/features/auth/screens/LoginScreen';
 import { SignUpScreen } from '@/features/auth/screens/SignUpScreen';
 import { useAuthListener } from '@/features/auth/useAuthListener';
+import { BudgetScreen } from '@/features/budgets/screens/BudgetScreen';
 import { AddEditExpenseScreen } from '@/features/expenses/screens/AddEditExpenseScreen';
 import { AppTabs } from './AppTabs';
 import type { RootStackParamList } from './types';
@@ -49,6 +50,7 @@ export function RootNavigator() {
               title: route.params?.expenseId ? 'Edit expense' : 'Add expense',
             })}
           />
+          <Stack.Screen name="Budget" component={BudgetScreen} options={{ title: 'Monthly budget' }} />
         </Stack.Group>
       )}
     </Stack.Navigator>

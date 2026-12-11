@@ -10,6 +10,13 @@ A learning project that builds a real, working expense tracker from scratch with
 | Backend | **Firebase JS SDK** (Auth + Firestore) | Email/password sign-in and a per-user cloud database with zero server code |
 | Navigation | **React Navigation 7** (native stack + bottom tabs) | Explicit, typed navigation; the same library your work app uses |
 
+## What it does
+
+- Email / password accounts with a session that survives restarts
+- Add, edit and delete expenses by category; the list is grouped by day with month navigation
+- Dashboard: month or year view, spending-by-day / by-month bar chart, daily average, top day, change versus last month, category breakdown
+- Monthly budget with per-category caps: progress bars, over-budget banners, and alerts (in-app dialog + local notification) the moment a cap is crossed
+
 ## Run it
 
 ```bash
@@ -40,21 +47,26 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 7. [Auth flow](docs/06-auth-flow.md): session persistence, listener, protected navigation
 8. [Expenses CRUD](docs/07-expenses-crud.md): Firestore data model, service layer, cached list updates
 9. [Navigation](docs/08-navigation.md): typed stacks and tabs, modals, auth switching
-10. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+10. [Budgets and alerts](docs/10-budgets-and-alerts.md): a second feature end to end, cross-slice selectors, local notifications
+11. [Dashboard and charts](docs/11-dashboard-and-charts.md): time series, hand-drawn SVG charts, SectionList, period navigation
+12. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Project map
 
 ```
 App.tsx                         providers only
 src/
-  app/        store.ts, hooks.ts          Redux wiring
+  app/        store.ts, hooks.ts, requireUid.ts   Redux wiring
   components/ Button, TextField, Screen…  shared, "dumb" UI
+    charts/   BarChart.tsx                        hand-drawn with react-native-svg
   features/
     auth/      types, authService, authSlice, useAuthListener, screens/
     expenses/  types, categories, expensesService, expensesSlice, selectors, screens/, components/
+    budgets/   types, budgetService, budgetSlice, selectors, useBudgetAlerts, screens/, components/
+    dashboard/ screens/, components/              month / year view, charts, insights
     settings/  screens/
   navigation/ types.ts, AppTabs.tsx, RootNavigator.tsx
-  services/   firebase.ts (lazy init), firebaseErrors.ts
+  services/   firebase.ts (lazy init), firebaseErrors.ts, notifications.ts
   theme/      colours, spacing, radius, typography
   types/      TypeScript augmentations
   utils/      pure helpers (format.ts)

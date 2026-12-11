@@ -1,6 +1,7 @@
 import { createAsyncThunk, createSlice, isFulfilled, isPending, isRejected } from '@reduxjs/toolkit';
 // `import type` is erased at compile time, so this does NOT create a runtime
 // circular dependency even though store.ts imports this file.
+import { requireUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
 import { toErrorMessage } from '@/services/firebaseErrors';
@@ -33,11 +34,6 @@ const initialState: ExpensesState = {
 // can read the signed-in user's uid instead of every screen passing it in.
 type ThunkConfig = { state: RootState; rejectValue: string };
 
-function requireUid(state: RootState): string {
-  const uid = state.auth.user?.uid;
-  if (!uid) throw new Error('You must be signed in to do that.');
-  return uid;
-}
 
 export const fetchExpenses = createAsyncThunk<Expense[], void, ThunkConfig>(
   'expenses/fetchAll',

@@ -20,6 +20,9 @@ export const colors = {
   danger: '#DC2626',
   dangerSoft: '#FEE2E2',
   success: '#16A34A',
+  successSoft: '#DCFCE7',
+  warning: '#D97706',
+  warningSoft: '#FEF3C7',
   white: '#FFFFFF',
 } as const;
 

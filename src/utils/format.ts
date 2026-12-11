@@ -62,3 +62,73 @@ export function formatMonth(key: string, locale = 'en-IN'): string {
   const d = new Date(`${key}-01T00:00:00`);
   return d.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
 }
+
+/** "2025-12" + 1 -> "2026-01";  "2025-01" - 1 -> "2024-12" */
+export function shiftMonth(key: string, delta: number): string {
+  const [year, month] = key.split('-').map(Number);
+  // JS months are 0-based, and an out-of-range month rolls the year over for us.
+  const d = new Date(year, month - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** "2025-12-10" -> "2025" */
+export function yearKey(iso: string): string {
+  return iso.slice(0, 4);
+}
+
+export function currentYearKey(): string {
+  return yearKey(todayISO());
+}
+
+/** "2025" -> ["2025-01", "2025-02", ..., "2025-12"] */
+export function monthsOfYear(year: string): string[] {
+  return Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`);
+}
+
+/** "2025-02" -> 28. Trick: day 0 of the NEXT month is the last day of this one. */
+export function daysInMonth(key: string): number {
+  const [year, month] = key.split('-').map(Number);
+  return new Date(year, month, 0).getDate();
+}
+
+/** "2025-12" -> ["2025-12-01", ..., "2025-12-31"]; charts need every day, even empty ones. */
+export function datesOfMonth(key: string): string[] {
+  return Array.from({ length: daysInMonth(key) }, (_, i) => `${key}-${String(i + 1).padStart(2, '0')}`);
+}
+
+/** "2025-12" -> "Dec" */
+export function formatMonthShort(key: string, locale = 'en-IN'): string {
+  return new Date(`${key}-01T00:00:00`).toLocaleDateString(locale, { month: 'short' });
+}
+
+/** "2025-12-10" -> "Today" | "Yesterday" | "Wed, 10 Dec"  (section headings in the list) */
+export function formatDayHeading(iso: string, locale = 'en-IN'): string {
+  if (iso === todayISO()) return 'Today';
+  if (iso === daysAgoISO(1)) return 'Yesterday';
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
+/** 1234 -> "1.2k", 950 -> "950", 2500000 -> "2.5M". For chart axes where space is tight. */
+export function formatCompact(amount: number): string {
+  const trim = (n: number) => n.toFixed(1).replace(/\.0$/, '');
+  if (amount >= 1_000_000) return `${trim(amount / 1_000_000)}M`;
+  if (amount >= 1_000) return `${trim(amount / 1_000)}k`;
+  return String(Math.round(amount));
+}
+
+/**
+ * Keep only what a money amount can contain: digits and ONE decimal point with
+ * at most two decimals. `keyboardType="decimal-pad"` is a hint, not a guarantee:
+ * hardware keyboards, emulators and some soft keyboards ignore it, so the
+ * screen must defend itself.
+ */
+export function sanitizeAmountInput(text: string): string {
+  const cleaned = text.replace(/[^0-9.]/g, '');
+  const [whole = '', ...decimals] = cleaned.split('.');
+  if (decimals.length === 0) return whole;
+  return `${whole}.${decimals.join('').slice(0, 2)}`;
+}

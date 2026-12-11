@@ -8,7 +8,7 @@ import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, typography } from '@/theme';
-import { daysAgoISO, isValidISODate, todayISO } from '@/utils/format';
+import { daysAgoISO, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
 import { CATEGORY_META } from '../categories';
 import { addExpense, deleteExpense, selectExpensesMutating, updateExpense } from '../expensesSlice';
 import { selectExpenseById } from '../selectors';
@@ -112,7 +112,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       <TextField
         label="Amount"
         value={amount}
-        onChangeText={setAmount}
+        onChangeText={(text) => setAmount(sanitizeAmountInput(text))}
         error={errors.amount}
         placeholder="0.00"
         keyboardType="decimal-pad"

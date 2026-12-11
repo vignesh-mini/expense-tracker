@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { ComponentProps } from 'react';
+import { useBudgetAlerts } from '@/features/budgets/useBudgetAlerts';
+import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
 import { ExpensesListScreen } from '@/features/expenses/screens/ExpensesListScreen';
-import { StatsScreen } from '@/features/expenses/screens/StatsScreen';
 import { SettingsScreen } from '@/features/settings/screens/SettingsScreen';
 import { colors } from '@/theme';
 import type { AppTabsParamList } from './types';
@@ -13,12 +14,16 @@ type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 const TAB_ICONS: Record<keyof AppTabsParamList, { active: IoniconName; inactive: IoniconName }> = {
   Expenses: { active: 'wallet', inactive: 'wallet-outline' },
-  Stats: { active: 'pie-chart', inactive: 'pie-chart-outline' },
+  Dashboard: { active: 'stats-chart', inactive: 'stats-chart-outline' },
   Settings: { active: 'settings', inactive: 'settings-outline' },
 };
 
 /** The main signed-in experience: three tabs along the bottom. */
 export function AppTabs() {
+  // Lives here because this component exists exactly as long as the user is
+  // signed in, and is the parent of every screen that can change spending.
+  useBudgetAlerts();
+
   return (
     <Tabs.Navigator
       screenOptions={({ route }) => ({
@@ -36,7 +41,7 @@ export function AppTabs() {
       })}
     >
       <Tabs.Screen name="Expenses" component={ExpensesListScreen} options={{ title: 'Expenses' }} />
-      <Tabs.Screen name="Stats" component={StatsScreen} options={{ title: 'This month' }} />
+      <Tabs.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Dashboard' }} />
       <Tabs.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
     </Tabs.Navigator>
   );

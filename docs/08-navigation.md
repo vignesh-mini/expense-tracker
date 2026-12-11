@@ -161,3 +161,9 @@ It is built **on** React Navigation, so stacks, tabs, options and params are the
 2. What does `navigate` do if the target screen is already in the stack? How does `push` differ?
 3. Remove the `declare global` block. Which file stops compiling, and how would you fix it without the global?
 4. Add a `Detail: { id: string }` route to the param list but no `<Stack.Screen>`. Does it compile? Does it work at runtime?
+
+## Added in lessons 10 and 11
+
+- The `Stats` tab became `Dashboard` in `AppTabsParamList`, so the link from the list's budget banner is `navigate('Tabs', { screen: 'Dashboard' })`: navigate into a nested navigator by naming the screen inside it.
+- `Budget: undefined` joined `RootStackParamList`. It is a normal push, not a modal, because it is a settings page rather than a quick action.
+- `AppTabs` now calls `useBudgetAlerts()`. A navigator component is a fine home for a hook that must live exactly as long as the signed-in UI.
