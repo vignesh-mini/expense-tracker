@@ -148,3 +148,15 @@ The free Spark plan is generous for a personal app (tens of thousands of documen
 | `auth/already-initialized` or `app/duplicate-app` | Double init during Fast Refresh | Already guarded; fully reload the app (`r` in the terminal) |
 | `auth/network-request-failed` on a real device | Phone cannot reach the internet, or a corporate proxy | Try mobile data |
 | Signed out after restarting the app | Persistence not configured | Already done in `firebase.ts`; check AsyncStorage is installed |
+
+## Cloud builds (EAS) need the variables too
+
+`.env` is gitignored, so `eas build` never uploads it. Without the values, `EXPO_PUBLIC_*` is inlined as `undefined` and the installed app shows the "Firebase setup needed" screen, even though Expo Go worked.
+
+Fix: store the six variables in EAS, once per environment (`development`, `preview`, `production`). `eas.json` maps each build profile to the environment of the same name. These values are not secrets, so `plaintext` visibility is fine:
+
+```bash
+eas env:create --name EXPO_PUBLIC_FIREBASE_API_KEY --value "<value>" --environment preview --visibility plaintext
+```
+
+Repeat for every variable in `.env.example`, then rebuild. The values are baked in at bundle time, so an already-installed APK cannot be fixed.
