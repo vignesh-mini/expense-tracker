@@ -261,7 +261,7 @@ export function SettingsScreen() {
       {/* Signing out triggers the auth listener, which swaps the navigator
           back to the Login screen and wipes every data slice. */}
       <Button title="Sign out" variant="secondary" onPress={() => dispatch(signOutUser())} loading={loading} />
-      <Text style={styles.footer}>Kanaku Vazhaku · a learning project</Text>
+      <Text style={styles.footer}>Kanaku Vazhaku.</Text>
     </Screen>
   );
 }
