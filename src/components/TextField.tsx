@@ -15,9 +15,11 @@ type IoniconName = ComponentProps<typeof Ionicons>['name'];
  * Two looks from one component: with a `label` above (forms), or label-less
  * with a `leftIcon` and the placeholder doing the talking (the auth screens).
  *
- * Design refresh (lesson 26): the focused field lights up with the accent
- * border and a soft glow, so the eye always knows where typing goes. The
- * caller's own onFocus/onBlur still run; we only observe them.
+ * Design refresh (lesson 26): a focused field gets an accent RING and a glow,
+ * and its label and icon light up. The ring is drawn by the wrapper View, not
+ * by the TextInput: on Android, changing a secure (password) input's own
+ * style while it is focused re-creates the native field and eats the
+ * keyboard. The TextInput's style therefore never depends on focus.
  */
 export interface TextFieldProps extends TextInputProps {
   label?: string;
@@ -44,8 +46,8 @@ export function TextField({
   return (
     <View style={styles.wrapper}>
       {label ? <Text style={[styles.label, focused && styles.labelFocused]}>{label}</Text> : null}
-      <View style={focused && !error ? styles.glow : null}>
-        {/* Screen `style` first, then focus, then the error border so an error always shows. */}
+      <View style={[styles.ring, focused && !error && styles.ringFocused]}>
+        {/* Screen `style` first, then the error border so an error always shows. */}
         <TextInput
           placeholderTextColor={colors.textMuted}
           onFocus={(event) => {
@@ -61,7 +63,6 @@ export function TextField({
             style,
             leftIcon ? styles.inputWithIcon : null,
             rightAccessory ? styles.inputWithAccessory : null,
-            focused ? styles.inputFocused : null,
             error ? styles.inputError : null,
           ]}
           {...inputProps}
@@ -83,6 +84,8 @@ export function TextField({
   );
 }
 
+const RING = 1.5;
+
 const styles = StyleSheet.create({
   wrapper: { marginBottom: spacing.md },
   label: {
@@ -94,9 +97,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   labelFocused: { color: colors.primaryLight },
-  glow: { borderRadius: radius.lg, ...shadow.glow },
+  // The ring is always there (transparent at rest) so focusing never shifts layout.
+  ring: { borderWidth: RING, borderColor: 'transparent', borderRadius: radius.lg + RING },
+  ringFocused: { borderColor: colors.primary, ...shadow.glow },
   input: {
-    minHeight: 52,
+    minHeight: 50,
     borderWidth: 1,
     borderColor: colors.edgeHighlight,
     borderRadius: radius.lg,
@@ -107,9 +112,8 @@ const styles = StyleSheet.create({
   },
   inputWithIcon: { paddingLeft: 48 },
   inputWithAccessory: { paddingRight: 48 },
-  inputFocused: { borderColor: colors.primary, backgroundColor: colors.surfaceSheen },
   inputError: { borderColor: colors.danger },
-  leftIcon: { position: 'absolute', left: spacing.md, top: 0, bottom: 0, justifyContent: 'center' },
-  accessory: { position: 'absolute', right: spacing.md, top: 0, bottom: 0, justifyContent: 'center' },
+  leftIcon: { position: 'absolute', left: spacing.md + RING, top: 0, bottom: 0, justifyContent: 'center' },
+  accessory: { position: 'absolute', right: spacing.md + RING, top: 0, bottom: 0, justifyContent: 'center' },
   error: { color: colors.danger, fontSize: typography.small, marginTop: spacing.xs },
 });
