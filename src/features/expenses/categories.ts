@@ -23,13 +23,20 @@ export interface CategoryMeta {
 export const CATEGORY_META: Record<BuiltInCategory, CategoryMeta> = {
   food: { label: 'Food & drinks', icon: 'fast-food-outline', color: '#F59E0B' },
   transport: { label: 'Transport', icon: 'car-outline', color: '#3B82F6' },
+  // Fuel is split out of Transport: for most households it is the single
+  // biggest travel cost and deserves its own budget cap.
+  petrol: { label: 'Petrol', icon: 'speedometer-outline', color: '#14B8A6' },
   shopping: { label: 'Shopping', icon: 'bag-handle-outline', color: '#EC4899' },
   bills: { label: 'Bills & utilities', icon: 'receipt-outline', color: '#8B5CF6' },
   health: { label: 'Health', icon: 'medkit-outline', color: '#10B981' },
   entertainment: { label: 'Entertainment', icon: 'game-controller-outline', color: '#F97316' },
   groceries: { label: 'Groceries', icon: 'cart-outline', color: '#22D3EE' },
-  vegetables: { label: 'Fruits & vegetables', icon: 'leaf-outline', color: '#A3E635' },
+  // Ionicons has no fruit glyph; 'nutrition' is its apple.
+  fruits: { label: 'Fruits', icon: 'nutrition-outline', color: '#FB7185' },
+  vegetables: { label: 'Vegetables', icon: 'leaf-outline', color: '#A3E635' },
   // Money set aside, not spent. It still counts toward the month total; see lesson 09's stretch ideas.
   savings: { label: 'Savings', icon: 'cash-outline', color: '#FACC15' },
+  // Savings = money parked (FD, RD, chit); Investment = money put at risk (SIP, stocks, gold).
+  investment: { label: 'Investment', icon: 'trending-up-outline', color: '#818CF8' },
   other: { label: 'Other', icon: 'ellipsis-horizontal-circle-outline', color: '#94A3B8' },
 };

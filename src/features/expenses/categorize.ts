@@ -6,8 +6,10 @@
  * screen are for) and right often enough to save a hundred taps on import.
  *
  * Order matters. "Small onion" must hit `vegetables` before `groceries`
- * ("onion" is in both worlds), and "Chicken 1kg" must hit `groceries` before
- * `food` (raw meat is shopping, a hotel chicken dish is eating out).
+ * ("onion" is in both worlds), "Chicken 1kg" must hit `groceries` before
+ * `food` (raw meat is shopping, a hotel chicken dish is eating out), and
+ * "Petrol" must hit `petrol` before `transport` ever gets a look, or the
+ * more general rule swallows the specific one.
  */
 import type { BuiltInCategory, ExpenseCategory } from './types';
 
@@ -19,7 +21,17 @@ export interface CategoryHint {
 
 // Short words are padded with spaces so "tea" does not match "steam".
 const RULES: ReadonlyArray<readonly [BuiltInCategory, readonly string[]]> = [
-  ['vegetables', ['veggie', 'vegetable', 'fruit', 'keerai', 'kizhangu', 'onion', 'tomato', 'potato', 'banana', 'apple', 'kaai', 'kai ']],
+  // Fruits before vegetables: "fruit" is the only word that used to cover both.
+  [
+    'fruits',
+    ['fruit', 'pazham', 'banana', 'apple', 'orange', 'mango', 'grape', 'papaya', 'guava', 'pomegranate',
+     'watermelon', 'sapota', 'pineapple'],
+  ],
+  [
+    'vegetables',
+    ['veggie', 'vegetable', 'keerai', 'kizhangu', 'onion', 'tomato', 'potato', 'carrot', 'beans', 'brinjal',
+     'drumstick', 'kaai', 'kai '],
+  ],
   [
     'groceries',
     ['grocer', 'milk', 'egg', 'oil', 'ghee', 'coconut', 'rice', 'dal', 'zepto', 'blinkit', 'instamart', 'chicken',
@@ -30,10 +42,11 @@ const RULES: ReadonlyArray<readonly [BuiltInCategory, readonly string[]]> = [
     ['snack', 'hotel', 'tiffin', 'restaurant', 'swiggy', 'zomato', ' tea ', 'coffee', 'biryani', 'poori', 'dosa',
      'lunch', 'dinner', 'breakfast', 'juice', 'bakery', 'canteen', 'pizza', 'burger'],
   ],
+  // Fuel words moved here from `transport`; the rule must stay above it.
+  ['petrol', ['petrol', 'diesel', 'fuel', 'bunk']],
   [
     'transport',
-    ['parking', 'petrol', 'diesel', 'fuel', ' bus ', 'train', ' auto ', ' cab ', 'uber', 'ola ', 'metro', 'toll',
-     'bike service', 'ticket'],
+    ['parking', ' bus ', 'train', ' auto ', ' cab ', 'uber', 'ola ', 'metro', 'toll', 'bike service', 'ticket'],
   ],
   [
     'bills',
@@ -47,7 +60,14 @@ const RULES: ReadonlyArray<readonly [BuiltInCategory, readonly string[]]> = [
     ['dress', 'shirt', 'saree', 'shoe', 'amazon', 'flipkart', 'curtain', 'chalk', 'stationery', 'toy', 'gift',
      'cloth', 'bag '],
   ],
-  ['savings', ['saving', 'deposit', ' sip ', 'mutual fund', 'chit', ' rd ', ' fd ', 'gold scheme']],
+  // Investment before savings: SIP / mutual fund / gold scheme used to be "savings".
+  // "share" is deliberately absent: in Tamil Nadu a "share auto" is transport.
+  [
+    'investment',
+    ['invest', ' sip ', 'mutual fund', 'stocks', 'zerodha', 'groww', 'gold scheme', ' ppf', ' nps', 'crypto',
+     'bitcoin', ' etf', 'equity', 'demat'],
+  ],
+  ['savings', ['saving', 'deposit', 'chit', ' rd ', ' fd ']],
 ];
 
 export function guessCategory(title: string, custom: CategoryHint[] = []): ExpenseCategory {

@@ -31,7 +31,7 @@ The guiding rule: **be tolerant and report, never throw.** A note with one odd l
 
 `guessCategory(title)` is a keyword list, first match wins. It is the simplest classifier there is and it is wrong sometimes; that is what the preview and the edit screen are for. Two details worth copying:
 
-- **Order encodes judgment.** "Small onion" must hit `vegetables` before `groceries`; "Chicken 1kg" must hit `groceries` before `food`.
+- **Order encodes judgment.** "Small onion" must hit `vegetables` before `groceries`; "Chicken 1kg" must hit `groceries` before `food`. The same trap appears whenever a specific category is split out of a general one: `petrol` sits above `transport` and `investment` above `savings`, and the fuel / SIP keywords moved out of the general rule entirely. Leave a keyword in both and the earlier rule silently wins.
 - **The user's own categories go first.** A custom "Baby care" category matches any title containing those words before any built-in rule runs. The most specific signal wins.
 
 ## Add or replace

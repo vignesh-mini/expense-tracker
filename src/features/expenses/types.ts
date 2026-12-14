@@ -10,13 +10,18 @@
 export const EXPENSE_CATEGORIES = [
   'food',
   'transport',
+  'petrol',
   'shopping',
   'bills',
   'health',
   'entertainment',
   'groceries',
+  'fruits',
+  // Key kept as 'vegetables' (it used to mean "Fruits & vegetables"): the key is
+  // what Firestore stores, so renaming it would orphan every existing expense.
   'vegetables',
   'savings',
+  'investment',
   'other',
 ] as const;
 
