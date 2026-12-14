@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -99,7 +99,10 @@ const styles = StyleSheet.create({
   labelFocused: { color: colors.primaryLight },
   // The ring is always there (transparent at rest) so focusing never shifts layout.
   ring: { borderWidth: RING, borderColor: 'transparent', borderRadius: radius.lg + RING },
-  ringFocused: { borderColor: colors.primary, ...shadow.glow },
+  // Found on device: adding `elevation` (part of shadow.glow) to the wrapper the moment a field
+  // focuses makes Android re-create the view group and the EditText loses focus before the
+  // keyboard opens. So the glow is iOS-only; Android gets the ring alone.
+  ringFocused: { borderColor: colors.primary, ...(Platform.OS === 'ios' ? shadow.glow : null) },
   input: {
     minHeight: 50,
     borderWidth: 1,

@@ -50,3 +50,9 @@ Segmented controls and text fields follow the same idea: the selected segment is
 - A **light theme**: the tokens are all in one file. Add a second `colors` object, a `useTheme()` hook, and switch `StyleSheet.create` calls to a `makeStyles(colors)` helper, one component at a time.
 - Haptics on primary buttons with `expo-haptics` (`impactAsync(ImpactFeedbackStyle.Light)` in `onPress`), gated by a setting.
 - A `tone` on `Card` is already there: use it on Home so the Loans card is warning and the Savings card is success.
+
+## A pitfall found on the device: Android, focus and elevation
+
+The first version of the focused-field glow applied `shadow.glow` to the field's wrapper the moment the input focused. On iOS that is fine. On Android, `shadow.glow` includes `elevation`, and adding elevation to a view group while its child `EditText` is taking focus makes the native view get rebuilt; the input loses focus before the keyboard opens, so nothing can be typed. Reproduced with `adb shell input tap` and `dumpsys input_method` (`mInputShown=false`), confirmed by removing the shadow.
+
+The rule that came out of it: **never change shadow or elevation props on an ancestor of a focused input in response to focus**. Borders and colours are safe. The glow is now `Platform.select({ ios: shadow.glow, default: {} })`, and the Android ring is the accent border alone.
