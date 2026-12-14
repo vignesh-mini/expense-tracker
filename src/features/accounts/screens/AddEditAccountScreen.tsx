@@ -27,7 +27,9 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
   const [name, setName] = useState(existing?.name ?? '');
   const [type, setType] = useState<AccountType>(existing?.type ?? 'cash');
   // Negative openings are allowed: a card you already owe on starts below zero.
-  const [opening, setOpening] = useState(existing ? String(existing.openingBalance) : '');
+  // The field holds the MAGNITUDE only; the sign lives in `negative` (the toggle on the right).
+  // Loading "-26292" here would double the sign on save and flip it to +26292.
+  const [opening, setOpening] = useState(existing ? String(Math.abs(existing.openingBalance)) : '');
   const [negative, setNegative] = useState((existing?.openingBalance ?? 0) < 0);
   const [nameError, setNameError] = useState<string | null>(null);
 
@@ -37,7 +39,7 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
       return null;
     }
     setNameError(null);
-    const magnitude = Number(opening) || 0;
+    const magnitude = Math.abs(Number(opening)) || 0;
     return { name: name.trim(), type, openingBalance: (Math.round(magnitude * 100) / 100) * (negative ? -1 : 1) };
   }
 
