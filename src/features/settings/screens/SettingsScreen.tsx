@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { ComponentProps } from 'react';
 import { useState } from 'react';
-import { LayoutAnimation, Platform, Pressable, StyleSheet, Text, UIManager, View } from 'react-native';
+import { Image, LayoutAnimation, Platform, Pressable, StyleSheet, Text, UIManager, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { IconTile } from '@/components/IconTile';
@@ -22,6 +22,8 @@ import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { formatCurrencyShort } from '@/utils/format';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
+
+const LOGO = require('../../../../assets/logo.png');
 
 /** Routes a settings row can open: the ones with no params. */
 type SettingsRoute = {
@@ -261,7 +263,12 @@ export function SettingsScreen() {
       {/* Signing out triggers the auth listener, which swaps the navigator
           back to the Login screen and wipes every data slice. */}
       <Button title="Sign out" variant="secondary" onPress={() => dispatch(signOutUser())} loading={loading} />
-      <Text style={styles.footer}>Kanaku Vazhaku.</Text>
+      {/* Brand footer: the logo, then the name in the accent, then the tagline. */}
+      <View style={styles.footer}>
+        <Image source={LOGO} style={styles.footerLogo} accessibilityLabel="Kanaku Vazhaku logo" />
+        <Text style={styles.footerName}>Kanaku Vazhaku</Text>
+        <Text style={styles.footerTagline}>Learn · Calculate · Grow</Text>
+      </View>
     </Screen>
   );
 }
@@ -358,5 +365,14 @@ const styles = StyleSheet.create({
     maxWidth: 110,
     textAlign: 'right',
   },
-  footer: { textAlign: 'center', fontSize: 11, color: colors.textMuted, marginTop: spacing.lg },
+  footer: { alignItems: 'center', gap: spacing.xs, marginTop: spacing.xl, marginBottom: spacing.sm },
+  footerLogo: { width: 56, height: 56, borderRadius: 16, marginBottom: spacing.xs, ...shadow.glow },
+  footerName: {
+    fontSize: typography.body,
+    fontWeight: '800',
+    color: colors.primaryLight,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
+  footerTagline: { fontSize: 11, fontWeight: '600', color: colors.warning, letterSpacing: 1.5 },
 });
