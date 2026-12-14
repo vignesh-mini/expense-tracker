@@ -50,6 +50,9 @@ export type RootStackParamList = {
   AddEditLoan: { loanId?: string } | undefined;
   /** Lesson 20: wipe parts of the ledger on purpose. */
   DataTools: undefined;
+  /** Lesson 21: savings goals. */
+  Goals: undefined;
+  AddEditGoal: { goalId?: string } | undefined;
 };
 
 // Makes the plain `useNavigation()` hook aware of our routes everywhere,

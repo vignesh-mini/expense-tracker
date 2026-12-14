@@ -36,6 +36,8 @@ export interface RecurringInput {
   paused: boolean;
   /** the loan this rule pays (lesson 19); its entries carry the same loanId */
   loanId: string | null;
+  /** the savings goal this rule feeds (lesson 21); its entries carry the same goalId */
+  goalId: string | null;
 }
 
 export interface RecurringRule extends RecurringInput {
@@ -53,7 +55,7 @@ export interface RecurringRule extends RecurringInput {
  * the template half of a rule. The schedule half is chosen on the rule form.
  */
 export type RecurringPrefill = Partial<
-  Pick<RecurringInput, 'kind' | 'title' | 'amount' | 'category' | 'accountId' | 'toAccountId' | 'note'>
+  Pick<RecurringInput, 'kind' | 'title' | 'amount' | 'category' | 'accountId' | 'toAccountId' | 'note' | 'goalId'>
 >;
 
 /** A rule seeded from a transaction: monthly from today, reminder the day before, open-ended. */
@@ -72,5 +74,6 @@ export function ruleFromPrefill(prefill: RecurringPrefill, today: string): Recur
     remindDaysBefore: 1,
     paused: false,
     loanId: null,
+    goalId: prefill.goalId ?? null,
   };
 }

@@ -61,6 +61,8 @@ Everything that existed before (`selectMonthTotal`, the daily chart, the categor
 { income, spent, net: income - spent, savingsRate: income > 0 ? round(net / income * 100) : null }
 ```
 
+> Lesson 21 replaces `net` with `saved` (income − living expenses) and adds `setAside` and `left`: savings and investments are no longer counted as spending. See `expenses/cashFlow.ts`.
+
 `savingsRate` is `null`, not `0`, when there is no income. "You saved 0%" and "there is nothing to measure against" are different sentences, and the card says the second one.
 
 The list screen is the one place that wants every kind, so it reads `selectTransactionsForMonth`. Its day groups carry `total` (spent) and `income` separately rather than a net figure; a day with ₹50,000 salary and ₹300 tea should not read as "+₹49,700".

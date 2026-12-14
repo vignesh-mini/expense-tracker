@@ -48,7 +48,8 @@ export const selectBudgetLines = createSelector(
   (budget, monthTotal, byCategory, options): BudgetLine[] => {
     const lines: BudgetLine[] = [];
     if (budget.monthlyLimit) {
-      lines.push(toLine('total', 'All spending', colors.primary, budget.monthlyLimit, monthTotal));
+      // "Living expenses" since lesson 21: savings and investments are set aside, not spent.
+      lines.push(toLine('total', 'Living expenses', colors.primary, budget.monthlyLimit, monthTotal));
     }
     for (const { id, meta } of options) {
       const limit = budget.categoryLimits[id];

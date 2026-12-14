@@ -19,6 +19,8 @@ import { AddEditLoanScreen } from '@/features/loans/screens/AddEditLoanScreen';
 import { LoanDetailScreen } from '@/features/loans/screens/LoanDetailScreen';
 import { LoansScreen } from '@/features/loans/screens/LoansScreen';
 import { DataToolsScreen } from '@/features/settings/screens/DataToolsScreen';
+import { AddEditGoalScreen } from '@/features/goals/screens/AddEditGoalScreen';
+import { GoalsScreen } from '@/features/goals/screens/GoalsScreen';
 import { AppTabs } from './AppTabs';
 import type { RootStackParamList } from './types';
 
@@ -96,6 +98,12 @@ export function RootNavigator() {
             options={({ route }) => ({ title: route.params?.loanId ? 'Edit loan' : 'New loan' })}
           />
           <Stack.Screen name="DataTools" component={DataToolsScreen} options={{ title: 'Data tools' }} />
+          <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: 'Savings goals' }} />
+          <Stack.Screen
+            name="AddEditGoal"
+            component={AddEditGoalScreen}
+            options={({ route }) => ({ title: route.params?.goalId ? 'Edit goal' : 'New goal' })}
+          />
           <Stack.Screen
             name="AddEditAccount"
             component={AddEditAccountScreen}

@@ -105,6 +105,7 @@ export const processRecurring = createAsyncThunk<ProcessResult, ProcessPlan, Thu
         toAccountId: rule.toAccountId,
         recurringId: rule.id,
         loanId: rule.loanId,
+        goalId: rule.goalId,
       }));
       const written = adds.length > 0 ? await expensesService.upsertExpenses(uid, { adds, updates: [] }) : null;
 

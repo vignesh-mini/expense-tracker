@@ -69,7 +69,8 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 18. [Recurring and reminders](docs/18-recurring-and-reminders.md): templates plus schedules, idempotent processing, scheduled OS notifications
 19. [Loans and debts](docs/19-loans-and-debts.md): payments as tagged transactions, EMIs through recurring rules, honest net worth
 20. [Data tools](docs/20-data-tools.md): wiping parts of the ledger on purpose, batch deletes, one honest confirmation
-21. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+21. [Savings goals and money set aside](docs/21-goals-and-set-aside.md): savings and investments kept out of "spent", goals as a target plus a tag, derived progress
+22. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Project map
 

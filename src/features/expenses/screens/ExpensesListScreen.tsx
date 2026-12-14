@@ -234,7 +234,7 @@ export function ExpensesListScreen() {
                   </Text>
                   <Text style={styles.summaryMeta}>
                     {flow.income > 0
-                      ? `spent · in ${formatCurrency(flow.income)} · ${flow.net >= 0 ? 'saved' : 'over by'} ${formatCurrency(Math.abs(flow.net))}`
+                      ? `spent · in ${formatCurrency(flow.income)} · ${flow.saved >= 0 ? 'saved' : 'over by'} ${formatCurrency(Math.abs(flow.saved))}`
                       : `spent · ${monthCount} ${monthCount === 1 ? 'transaction' : 'transactions'}`}
                   </Text>
                 </View>

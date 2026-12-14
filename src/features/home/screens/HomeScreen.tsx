@@ -15,14 +15,10 @@ import { selectBudgetAlerts } from '@/features/budgets/selectors';
 import { AccountsCard } from '@/features/dashboard/components/AccountsCard';
 import { ExpenseItem } from '@/features/expenses/components/ExpenseItem';
 import { fetchExpenses, selectExpensesStatus } from '@/features/expenses/expensesSlice';
-import {
-  selectMonthCashFlow,
-  selectMonthTotalsByCategory,
-  selectRecentTransactions,
-  selectYearTotalsByCategory,
-  type CategoryTotal,
-} from '@/features/expenses/selectors';
+import { selectMonthCashFlow, selectRecentTransactions, selectYearCashFlow } from '@/features/expenses/selectors';
 import type { TransactionKind } from '@/features/expenses/types';
+import { GoalProgressRow } from '@/features/goals/components/GoalProgressRow';
+import { selectOpenGoalSummaries } from '@/features/goals/selectors';
 import { selectDebtTotals, selectTotalNetWorth, selectUpcomingLoanDues } from '@/features/loans/selectors';
 import { selectUnreadCount } from '@/features/notifications/notificationsSlice';
 import { describeDue } from '@/features/recurring/schedule';
@@ -31,11 +27,6 @@ import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { currentMonthKey, currentYearKey, formatCurrency, formatDate, formatMonth, todayISO } from '@/utils/format';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
-
-/** Categories that are money kept, not money gone. */
-const SET_ASIDE = new Set(['savings', 'investment']);
-const sumSetAside = (rows: CategoryTotal[]) =>
-  rows.filter((row) => SET_ASIDE.has(row.category)).reduce((sum, row) => sum + row.total, 0);
 
 function greeting(hour = new Date().getHours()): string {
   if (hour < 12) return 'Good morning';
@@ -64,8 +55,7 @@ export function HomeScreen() {
   const month = currentMonthKey();
   const year = currentYearKey();
   const flow = useAppSelector((state) => selectMonthCashFlow(state, month));
-  const monthByCategory = useAppSelector((state) => selectMonthTotalsByCategory(state, month));
-  const yearByCategory = useAppSelector((state) => selectYearTotalsByCategory(state, year));
+  const yearFlow = useAppSelector((state) => selectYearCashFlow(state, year));
   const accountRows = useAppSelector(selectAccountBalances);
   const netWorth = useAppSelector(selectNetWorth);
   const recent = useAppSelector(selectRecentTransactions);
@@ -76,6 +66,7 @@ export function HomeScreen() {
   const loanDues = useAppSelector((state) => selectUpcomingLoanDues(state, today, 7));
   const debts = useAppSelector((state) => selectDebtTotals(state, today));
   const totalNetWorth = useAppSelector((state) => selectTotalNetWorth(state, today));
+  const goals = useAppSelector((state) => selectOpenGoalSummaries(state, today));
 
   // Rule dues and loan dues share one list; a loan with an EMI rule appears only as the rule.
   const upcomingAll = [
@@ -98,8 +89,6 @@ export function HomeScreen() {
   ].sort((a, b) => a.daysUntil - b.daysUntil);
 
   const firstName = (user?.displayName ?? '').trim().split(' ')[0] || 'there';
-  const setAsideMonth = sumSetAside(monthByCategory);
-  const setAsideYear = sumSetAside(yearByCategory);
 
   const addTransaction = (kind: TransactionKind) => navigation.navigate('AddEditExpense', { kind });
   const openExpense = useCallback(
@@ -156,8 +145,8 @@ export function HomeScreen() {
         ) : null}
         <View style={styles.heroRow}>
           <HeroStat label="In this month" value={flow.income} />
-          <HeroStat label="Out" value={flow.spent} />
-          <HeroStat label={flow.net >= 0 ? 'Saved' : 'Over'} value={Math.abs(flow.net)} />
+          <HeroStat label="Spent" value={flow.spent} />
+          <HeroStat label={flow.saved >= 0 ? 'Saved' : 'Over'} value={Math.abs(flow.saved)} />
         </View>
       </PrimaryGradient>
 
@@ -175,18 +164,44 @@ export function HomeScreen() {
         />
       </View>
 
+      {/* ----- Lesson 21: savings and investments are money kept, so they live outside "spent" ----- */}
       <Card
         title="Savings & investments"
         action={{ label: 'Dashboard', onPress: () => navigation.navigate('Tabs', { screen: 'Dashboard' }) }}
       >
-        <SummaryRow label="Set aside this month" hint="Savings + Investment categories" value={setAsideMonth} />
-        <SummaryRow label="Set aside this year" value={setAsideYear} />
         <SummaryRow
-          label={flow.net >= 0 ? 'Left from income this month' : 'Overspent this month'}
-          hint={flow.savingsRate !== null ? `${Math.abs(flow.savingsRate)}% of income` : 'no income recorded yet'}
-          value={Math.abs(flow.net)}
-          color={flow.net >= 0 ? colors.success : colors.danger}
+          label="Set aside this month"
+          hint="savings + investments, not counted as spending"
+          value={flow.setAside}
         />
+        <SummaryRow label="Set aside this year" value={yearFlow.setAside} />
+        <SummaryRow
+          label={flow.left >= 0 ? 'Left after setting aside' : 'Short this month'}
+          hint={flow.savingsRate !== null ? `kept ${flow.savingsRate}% of income` : 'no income recorded yet'}
+          value={Math.abs(flow.left)}
+          color={flow.left >= 0 ? colors.success : colors.danger}
+        />
+      </Card>
+
+      <Card
+        title="Goals"
+        action={{ label: goals.length > 0 ? 'Manage' : 'Add', onPress: () => navigation.navigate('Goals') }}
+      >
+        {goals.length === 0 ? (
+          <Text style={styles.hint}>
+            Give savings a purpose: an emergency fund, a trip, a bike. Tag entries and watch the bar.
+          </Text>
+        ) : (
+          goals
+            .slice(0, 3)
+            .map((summary) => (
+              <GoalProgressRow
+                key={summary.goal.id}
+                summary={summary}
+                onPress={() => navigation.navigate('AddEditGoal', { goalId: summary.goal.id })}
+              />
+            ))
+        )}
       </Card>
 
       <Card

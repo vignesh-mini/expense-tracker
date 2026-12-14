@@ -9,11 +9,18 @@ import { useDialog } from '@/components/dialog';
 import { Screen } from '@/components/Screen';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { selectExpenseItems } from '@/features/expenses/expensesSlice';
+import { selectGoals } from '@/features/goals/goalsSlice';
 import { selectLoans } from '@/features/loans/loansSlice';
 import { selectRecurringRules } from '@/features/recurring/recurringSlice';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, spacing, typography } from '@/theme';
-import { deleteAllAccounts, deleteAllLoans, deleteAllRecurring, deleteTransactionsOfKinds } from '../dataTools';
+import {
+  deleteAllAccounts,
+  deleteAllGoals,
+  deleteAllLoans,
+  deleteAllRecurring,
+  deleteTransactionsOfKinds,
+} from '../dataTools';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DataTools'>;
 
@@ -28,6 +35,7 @@ export function DataToolsScreen({ navigation }: Props) {
   const accounts = useAppSelector(selectAccounts);
   const rules = useAppSelector(selectRecurringRules);
   const loans = useAppSelector(selectLoans);
+  const goals = useAppSelector(selectGoals);
 
   const counts = {
     incomeTransfers: transactions.filter((item) => item.kind !== 'expense').length,
@@ -35,12 +43,14 @@ export function DataToolsScreen({ navigation }: Props) {
     accounts: accounts.length,
     rules: rules.length,
     loans: loans.length,
+    goals: goals.length,
   };
 
   const [wipeIncome, setWipeIncome] = useState(false);
   const [wipeAccounts, setWipeAccounts] = useState(false);
   const [wipeRules, setWipeRules] = useState(false);
   const [wipeLoans, setWipeLoans] = useState(false);
+  const [wipeGoals, setWipeGoals] = useState(false);
   const [wipeExpenses, setWipeExpenses] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -49,6 +59,7 @@ export function DataToolsScreen({ navigation }: Props) {
     wipeAccounts && `${counts.accounts} accounts`,
     wipeRules && `${counts.rules} recurring rules`,
     wipeLoans && `${counts.loans} loans`,
+    wipeGoals && `${counts.goals} goals`,
     wipeExpenses && `${counts.expenses} expenses`,
   ].filter((item): item is string => Boolean(item));
 
@@ -67,6 +78,7 @@ export function DataToolsScreen({ navigation }: Props) {
       // Rules first: a rule that outlives its account or loan would keep creating entries.
       if (wipeRules) await dispatch(deleteAllRecurring()).unwrap();
       if (wipeLoans) await dispatch(deleteAllLoans()).unwrap();
+      if (wipeGoals) await dispatch(deleteAllGoals()).unwrap();
       const kinds = [
         ...(wipeIncome ? (['income', 'transfer'] as const) : []),
         ...(wipeExpenses ? (['expense'] as const) : []),
@@ -101,8 +113,11 @@ export function DataToolsScreen({ navigation }: Props) {
           <Checkbox checked={wipeAccounts} onChange={setWipeAccounts} label={`Accounts (${counts.accounts})`} />
           <Checkbox checked={wipeRules} onChange={setWipeRules} label={`Recurring rules (${counts.rules})`} />
           <Checkbox checked={wipeLoans} onChange={setWipeLoans} label={`Loans (${counts.loans})`} />
+          <Checkbox checked={wipeGoals} onChange={setWipeGoals} label={`Savings goals (${counts.goals})`} />
         </View>
-        <Text style={styles.hint}>Entries that pointed at a removed account or loan keep their amounts and dates.</Text>
+        <Text style={styles.hint}>
+          Entries that pointed at a removed account, loan or goal keep their amounts and dates.
+        </Text>
       </Card>
 
       <Card title="Danger zone">

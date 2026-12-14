@@ -26,5 +26,6 @@ export function emiRuleFor(loan: Loan, today: string): RecurringInput {
     remindDaysBefore: 2,
     paused: false,
     loanId: loan.id,
+    goalId: null,
   };
 }

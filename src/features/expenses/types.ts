@@ -37,6 +37,14 @@ export type BuiltInCategory = (typeof EXPENSE_CATEGORIES)[number];
  */
 export type ExpenseCategory = BuiltInCategory | (string & {});
 
+/**
+ * Money that left the account but is still yours (lesson 21): savings and
+ * investments are SET ASIDE, not spent. They count against income like any
+ * outflow, but not against the living-expense budget, and not as "spending"
+ * on the dashboard. Loan payments are deliberately not here: an EMI is gone.
+ */
+export const SET_ASIDE_CATEGORIES: ReadonlySet<string> = new Set(['savings', 'investment']);
+
 // ---------------------------------------------------------------------------
 // Lesson 15: from "expenses" to "transactions".
 //
@@ -95,6 +103,8 @@ export interface TransactionInput {
   recurringId: string | null;
   /** set when this entry is a loan payment (lesson 19), so the loan balance can be derived */
   loanId: string | null;
+  /** set when this entry counts towards a savings goal (lesson 21) */
+  goalId: string | null;
 }
 
 /** What is stored in Firestore and in Redux: the input plus server-side fields. */

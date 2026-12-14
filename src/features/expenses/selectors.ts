@@ -23,8 +23,11 @@ import { createSelector } from '@reduxjs/toolkit';
 import type { RootState } from '@/app/store';
 import { datesOfMonth, formatMonthShort, monthsOfYear, shiftMonth } from '@/utils/format';
 import { getCategoryMeta, selectCategoryMetaMap, type CategoryMetaMap } from '@/features/categories/selectors';
+import { toCashFlow } from './cashFlow';
 import { selectExpenseItems } from './expensesSlice';
-import type { ExpenseCategory, Transaction } from './types';
+import { SET_ASIDE_CATEGORIES, type ExpenseCategory, type Transaction } from './types';
+
+export type { CashFlow } from './cashFlow';
 
 const byNewestFirst = (a: Transaction, b: Transaction) =>
   b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
@@ -35,6 +38,16 @@ export const selectAllTransactions = createSelector([selectExpenseItems], (items
 /** Spending only: what budgets, charts and category breakdowns are about. */
 export const selectAllExpenses = createSelector([selectAllTransactions], (items) =>
   items.filter((item) => item.kind === 'expense'),
+);
+
+/** Living expenses: spending that is gone. Budgets, the chart and "Out" use this (lesson 21). */
+export const selectAllSpending = createSelector([selectAllExpenses], (items) =>
+  items.filter((item) => !SET_ASIDE_CATEGORIES.has(item.category)),
+);
+
+/** Savings and investments: still yours. Shown apart from spending everywhere. */
+export const selectAllSetAside = createSelector([selectAllExpenses], (items) =>
+  items.filter((item) => SET_ASIDE_CATEGORIES.has(item.category)),
 );
 
 export const selectAllIncome = createSelector([selectAllTransactions], (items) =>
@@ -70,6 +83,22 @@ export const selectExpensesForYear = createSelector([selectAllExpenses, selectYe
   items.filter((item) => item.date.startsWith(year)),
 );
 
+export const selectSpendingForMonth = createSelector([selectAllSpending, selectMonthArg], (items, month) =>
+  items.filter((item) => item.date.startsWith(month)),
+);
+
+export const selectSpendingForYear = createSelector([selectAllSpending, selectYearArg], (items, year) =>
+  items.filter((item) => item.date.startsWith(year)),
+);
+
+export const selectSetAsideForMonth = createSelector([selectAllSetAside, selectMonthArg], (items, month) =>
+  items.filter((item) => item.date.startsWith(month)),
+);
+
+export const selectSetAsideForYear = createSelector([selectAllSetAside, selectYearArg], (items, year) =>
+  items.filter((item) => item.date.startsWith(year)),
+);
+
 export const selectIncomeForMonth = createSelector([selectAllIncome, selectMonthArg], (items, month) =>
   items.filter((item) => item.date.startsWith(month)),
 );
@@ -80,31 +109,24 @@ export const selectIncomeForYear = createSelector([selectAllIncome, selectYearAr
 
 const sumAmounts = (items: Transaction[]) => items.reduce((sum, item) => sum + item.amount, 0);
 
-export const selectMonthTotal = createSelector([selectExpensesForMonth], sumAmounts);
-export const selectYearTotal = createSelector([selectExpensesForYear], sumAmounts);
+// "Total" means LIVING spending since lesson 21; set-aside money has its own selectors.
+export const selectMonthTotal = createSelector([selectSpendingForMonth], sumAmounts);
+export const selectYearTotal = createSelector([selectSpendingForYear], sumAmounts);
+export const selectMonthSetAside = createSelector([selectSetAsideForMonth], sumAmounts);
+export const selectYearSetAside = createSelector([selectSetAsideForYear], sumAmounts);
 export const selectMonthIncome = createSelector([selectIncomeForMonth], sumAmounts);
 export const selectYearIncome = createSelector([selectIncomeForYear], sumAmounts);
 
 // ---------------------------------------------------------------------------
-// Cash flow: in, out, and what was left. The number people actually want.
+// Cash flow: in, out, set aside, and what was left. The numbers people want.
+// The arithmetic lives in cashFlow.ts (pure, tested); these only memoize it.
 // ---------------------------------------------------------------------------
 
-export interface CashFlow {
-  income: number;
-  spent: number;
-  /** income - spent; negative when the month ran on savings or credit */
-  net: number;
-  /** net / income as 0-100, or null when there was no income to measure against */
-  savingsRate: number | null;
-}
-
-function toCashFlow(income: number, spent: number): CashFlow {
-  const net = income - spent;
-  return { income, spent, net, savingsRate: income > 0 ? Math.round((net / income) * 100) : null };
-}
-
-export const selectMonthCashFlow = createSelector([selectMonthIncome, selectMonthTotal], toCashFlow);
-export const selectYearCashFlow = createSelector([selectYearIncome, selectYearTotal], toCashFlow);
+export const selectMonthCashFlow = createSelector(
+  [selectMonthIncome, selectMonthTotal, selectMonthSetAside],
+  toCashFlow,
+);
+export const selectYearCashFlow = createSelector([selectYearIncome, selectYearTotal, selectYearSetAside], toCashFlow);
 
 // ---------------------------------------------------------------------------
 // Category breakdown (month or year)
@@ -175,7 +197,7 @@ export interface TimePoint {
 }
 
 export const selectDailyTotalsForMonth = createSelector(
-  [selectExpensesForMonth, selectMonthArg],
+  [selectSpendingForMonth, selectMonthArg],
   (items, month): TimePoint[] => {
     const totals = new Map<string, number>();
     for (const item of items) totals.set(item.date, (totals.get(item.date) ?? 0) + item.amount);
@@ -188,7 +210,7 @@ export const selectDailyTotalsForMonth = createSelector(
 );
 
 export const selectMonthlyTotalsForYear = createSelector(
-  [selectExpensesForYear, selectYearArg],
+  [selectSpendingForYear, selectYearArg],
   (items, year): TimePoint[] => {
     const totals = new Map<string, number>();
     for (const item of items) {

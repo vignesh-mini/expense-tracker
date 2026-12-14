@@ -34,6 +34,7 @@ function payment(amount: number, date: string): Transaction {
     toAccountId: null,
     recurringId: null,
     loanId: 'l1',
+    goalId: null,
     createdAt: '',
     updatedAt: '',
   };

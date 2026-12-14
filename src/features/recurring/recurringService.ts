@@ -51,6 +51,7 @@ function toRule(snapshot: QueryDocumentSnapshot<DocumentData>): RecurringRule {
     remindDaysBefore: Number.isFinite(Number(data.remindDaysBefore)) ? Number(data.remindDaysBefore) : 1,
     paused: data.paused === true,
     loanId: typeof data.loanId === 'string' ? data.loanId : null,
+    goalId: typeof data.goalId === 'string' ? data.goalId : null,
     lastGeneratedDate: dateOrNull(data.lastGeneratedDate),
     lastReminderDate: dateOrNull(data.lastReminderDate),
     createdAt: text(data.createdAt),

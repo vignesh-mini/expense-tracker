@@ -95,7 +95,7 @@ function BudgetForm({ budget, onSaved }: { budget: Budget; onSaved: () => void }
       </Text>
 
       <TextField
-        label="Monthly cap (all spending)"
+        label="Monthly cap (living expenses)"
         value={monthlyLimit}
         onChangeText={(text) => setMonthlyLimit(sanitizeAmountInput(text))}
         keyboardType="decimal-pad"

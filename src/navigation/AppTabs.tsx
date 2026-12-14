@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAccountsLoader } from '@/features/accounts/useAccountsLoader';
 import { useBudgetAlerts } from '@/features/budgets/useBudgetAlerts';
 import { HomeScreen } from '@/features/home/screens/HomeScreen';
+import { useGoalsLoader } from '@/features/goals/useGoalsLoader';
 import { useLoansLoader } from '@/features/loans/useLoansLoader';
 import { useNotificationsSync } from '@/features/notifications/useNotificationsSync';
 import { useRecurringProcessor } from '@/features/recurring/useRecurringProcessor';
@@ -25,6 +26,7 @@ export function AppTabs() {
   useNotificationsSync();
   useRecurringProcessor();
   useLoansLoader();
+  useGoalsLoader();
 
   return (
     <Tabs.Navigator

@@ -54,6 +54,13 @@ export function SettingsScreen() {
         />
         <View style={styles.divider} />
         <MenuRow
+          icon="flag-outline"
+          title="Savings goals"
+          subtitle="A target, a date, and how much a month gets you there"
+          onPress={() => navigation.navigate('Goals')}
+        />
+        <View style={styles.divider} />
+        <MenuRow
           icon="wallet-outline"
           title="Monthly budget"
           subtitle={hasBudget ? 'Caps and alerts are on' : 'Not set'}

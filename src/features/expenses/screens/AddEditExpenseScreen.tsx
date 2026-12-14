@@ -12,6 +12,7 @@ import { TextField } from '@/components/TextField';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import { NewCategoryPanel } from '@/features/categories/components/NewCategoryPanel';
+import { GoalPicker } from '@/features/goals/components/GoalPicker';
 import { INCOME_OPTIONS, selectCategoryOptions } from '@/features/categories/selectors';
 import { selectLoanById } from '@/features/loans/selectors';
 import type { Loan } from '@/features/loans/types';
@@ -22,6 +23,7 @@ import { CategoryGrid } from '../components/CategoryGrid';
 import { addExpense, deleteExpense, selectExpensesMutating, updateExpense } from '../expensesSlice';
 import { selectExpenseById } from '../selectors';
 import {
+  SET_ASIDE_CATEGORIES,
   TRANSFER_CATEGORY,
   type ExpenseCategory,
   type Transaction,
@@ -125,9 +127,12 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const [toAccountId, setToAccountId] = useState<string | null>(existing?.toAccountId ?? null);
   const [date, setDate] = useState(seed && isValidISODate(seed.date) ? seed.date : todayISO());
   const [note, setNote] = useState(seed?.note ?? '');
+  // Lesson 21: which goal this money is for; only meaningful for set-aside entries and transfers.
+  const [goalId, setGoalId] = useState<string | null>(existing?.goalId ?? null);
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const copy = COPY[kind];
+  const isSetAside = (kind === 'expense' && SET_ASIDE_CATEGORIES.has(expenseCategory)) || kind === 'transfer';
 
   // The header title follows the kind; useLayoutEffect sets it before paint.
   useLayoutEffect(() => {
@@ -169,6 +174,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       // Editing keeps the link to the rule that made it; a hand-typed entry has none.
       recurringId: existing?.recurringId ?? null,
       loanId: existing?.loanId ?? loan?.id ?? null,
+      // The tag only makes sense on money set aside; switching to a plain expense drops it.
+      goalId: isSetAside ? goalId : null,
     };
   }
 
@@ -290,6 +297,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
           error={errors.toAccount}
         />
       ) : null}
+      {/* Lesson 21: savings, investments and transfers can count towards a goal. */}
+      {isSetAside ? <GoalPicker value={goalId} onChange={setGoalId} /> : null}
 
       {/* ----- Date: native picker + two shortcuts ----- */}
       <DateField label="Date" value={date} onChange={setDate} error={errors.date} />
@@ -326,6 +335,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
                 accountId,
                 toAccountId: kind === 'transfer' ? toAccountId : null,
                 note: note.trim(),
+                goalId: isSetAside ? goalId : null,
               },
             })
           }

@@ -56,6 +56,7 @@ function toTransaction(snapshot: QueryDocumentSnapshot<DocumentData>): Transacti
     toAccountId: typeof data.toAccountId === 'string' ? data.toAccountId : null,
     recurringId: typeof data.recurringId === 'string' ? data.recurringId : null,
     loanId: typeof data.loanId === 'string' ? data.loanId : null,
+    goalId: typeof data.goalId === 'string' ? data.goalId : null,
     title: String(data.title ?? ''),
     amount: Number(data.amount ?? 0),
     category: (data.category ?? 'other') as ExpenseCategory,

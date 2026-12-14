@@ -13,7 +13,13 @@ import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import { INCOME_OPTIONS, selectCategoryOptions } from '@/features/categories/selectors';
 import { CategoryGrid } from '@/features/expenses/components/CategoryGrid';
-import { TRANSFER_CATEGORY, type ExpenseCategory, type TransactionKind } from '@/features/expenses/types';
+import {
+  SET_ASIDE_CATEGORIES,
+  TRANSFER_CATEGORY,
+  type ExpenseCategory,
+  type TransactionKind,
+} from '@/features/expenses/types';
+import { GoalPicker } from '@/features/goals/components/GoalPicker';
 import { emiRuleFor } from '@/features/loans/emiRule';
 import { selectLoanById } from '@/features/loans/selectors';
 import type { RootStackParamList } from '@/navigation/types';
@@ -83,7 +89,10 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
   const [remindDaysBefore, setRemindDaysBefore] = useState(seed?.remindDaysBefore ?? 1);
   const [paused, setPaused] = useState(seed?.paused ?? false);
   const [note, setNote] = useState(seed?.note ?? '');
+  // Lesson 21: every entry the rule creates carries this goal tag.
+  const [goalId, setGoalId] = useState<string | null>(seed?.goalId ?? null);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const isSetAside = (kind === 'expense' && SET_ASIDE_CATEGORIES.has(expenseCategory)) || kind === 'transfer';
 
   function validate(): RecurringInput | null {
     const next: FieldErrors = {};
@@ -114,6 +123,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
       remindDaysBefore,
       paused,
       loanId,
+      goalId: isSetAside ? goalId : null,
     };
   }
 
@@ -201,6 +211,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
           error={errors.toAccount}
         />
       ) : null}
+      {isSetAside ? <GoalPicker value={goalId} onChange={setGoalId} /> : null}
 
       {/* ----- the schedule ----- */}
       <Text style={styles.label}>Repeats</Text>

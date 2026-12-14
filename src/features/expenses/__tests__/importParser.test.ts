@@ -70,6 +70,7 @@ function stored(overrides: Partial<Transaction>): Transaction {
     toAccountId: null,
     recurringId: null,
     loanId: null,
+    goalId: null,
     createdAt: '',
     updatedAt: '',
     ...overrides,

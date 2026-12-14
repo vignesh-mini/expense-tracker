@@ -7,6 +7,7 @@ rules_version = '2';
 //               users/{userId}/accounts/{accountId}     one document per account
 //               users/{userId}/recurring/{ruleId}       one document per recurring rule
 //               users/{userId}/loans/{loanId}           one document per loan
+//               users/{userId}/goals/{goalId}           one document per savings goal
 //               users/{userId}/settings/budget          one document, fixed id
 // Rule:         a signed-in user may only read/write documents under their OWN userId.
 service cloud.firestore {
@@ -32,6 +33,11 @@ service cloud.firestore {
 
     // Lesson 19: loans, one document each; payments are transactions with a loanId.
     match /users/{userId}/loans/{loanId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Lesson 21: savings goals, one document each; contributions are transactions with a goalId.
+    match /users/{userId}/goals/{goalId} {
       allow read, write: if isOwner(userId);
     }
 

@@ -80,7 +80,6 @@ Create an Expo account, run `npx eas-cli@latest build --profile preview --platfo
 - Biometric lock on launch with `expo-local-authentication`
 - Household sharing: a `households/{id}` collection with `members: [uid]` and rules that check membership
 - A line chart of the running total through the month, drawn with `Path` in react-native-svg
-- Treat Savings as money set aside, not spent: exclude it from the spending totals and budget lines, and show a "Saved this month" tile on the dashboard instead
 - A "Manage categories" screen under Settings: rename, re-icon and delete custom categories, reassigning their expenses to Other (or to a category the user picks) before deleting
 - Rename the `expenses` collection to `transactions` with a one-time in-app migration (copy, verify counts, switch the service, delete the old documents), then rename the folder and slice to match
 - "Reassign to another account" when deleting an account: a batch update over every transaction that names it

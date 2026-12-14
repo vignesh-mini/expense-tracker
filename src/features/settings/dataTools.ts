@@ -12,6 +12,7 @@ import type { RootState } from '@/app/store';
 import * as accountsService from '@/features/accounts/accountsService';
 import * as expensesService from '@/features/expenses/expensesService';
 import type { TransactionKind } from '@/features/expenses/types';
+import * as goalsService from '@/features/goals/goalsService';
 import * as loansService from '@/features/loans/loansService';
 import * as recurringService from '@/features/recurring/recurringService';
 import { toErrorMessage } from '@/services/firebaseErrors';
@@ -70,6 +71,21 @@ export const deleteAllLoans = createAsyncThunk<string[], void, ThunkConfig>(
       return await loansService.deleteLoans(
         requireUid(state),
         state.loans.items.map((item) => item.id),
+      );
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
+export const deleteAllGoals = createAsyncThunk<string[], void, ThunkConfig>(
+  'dataTools/deleteGoals',
+  async (_, { getState, rejectWithValue }) => {
+    try {
+      const state = getState();
+      return await goalsService.deleteGoals(
+        requireUid(state),
+        state.goals.items.map((item) => item.id),
       );
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));

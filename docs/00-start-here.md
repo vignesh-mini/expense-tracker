@@ -83,6 +83,7 @@ A bank analogy that holds up well: you never walk into the vault (state) yoursel
 | 18 Recurring and reminders | 60 min | Template + schedule, idempotent processing, scheduled notifications |
 | 19 Loans and debts | 45 min | Payments as tagged transactions, composing features, honest net worth |
 | 20 Data tools | 15 min | Starting over on purpose: batch deletes, one honest confirmation |
+| 21 Goals and set-aside | 45 min | Set-aside semantics in one pure function, goals as target + tag, derived progress |
 | 09 Exercises | ongoing | Make it yours |
 
 ## Run it now
