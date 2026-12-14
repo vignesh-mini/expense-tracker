@@ -450,9 +450,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   groupHeaderCollapsed: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceSheen,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.edgeHighlight,
     paddingHorizontal: spacing.md,
     marginBottom: 0,
   },

@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, typography } from '@/theme';
+import { Gradient } from './Gradient';
 
 interface CheckboxProps {
   checked: boolean;
@@ -24,9 +25,13 @@ export function Checkbox({ checked, onChange, label }: CheckboxProps) {
       accessibilityState={{ checked }}
       accessibilityLabel={label}
     >
-      <View style={[styles.box, checked && styles.boxChecked]}>
-        {checked ? <Ionicons name="checkmark" size={16} color={colors.white} /> : null}
-      </View>
+      {checked ? (
+        <Gradient style={styles.box}>
+          <Ionicons name="checkmark" size={16} color={colors.white} />
+        </Gradient>
+      ) : (
+        <View style={styles.box} />
+      )}
       <Text style={styles.label}>{label}</Text>
     </Pressable>
   );
@@ -39,10 +44,9 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: colors.textMuted,
+    borderColor: colors.edgeHighlight,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  boxChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
   label: { color: colors.text, fontSize: typography.small, fontWeight: '500' },
 });

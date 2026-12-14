@@ -298,7 +298,7 @@ function HeroStat({ label, value }: { label: string; value: number }) {
 function QuickAction({ icon, label, onPress }: { icon: IoniconName; label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={styles.action} accessibilityRole="button" accessibilityLabel={label}>
-      <IconTile icon={icon} color={colors.primaryLight} size={50} iconSize={24} />
+      <IconTile icon={icon} color={colors.primaryLight} tint={colors.primarySoft} size={52} iconSize={24} />
       <Text style={styles.actionLabel}>{label}</Text>
     </Pressable>
   );

@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
+import { Gradient } from '@/components/Gradient';
 import { colors, radius, spacing, typography } from '@/theme';
 import { selectGoals } from '../goalsSlice';
 
@@ -59,10 +60,21 @@ function Chip({ label, icon, selected, onPress, color, dashed }: ChipProps) {
       accessibilityState={{ selected }}
       accessibilityLabel={label}
     >
-      <Ionicons name={icon} size={16} color={selected ? colors.white : (color ?? colors.textMuted)} />
-      <Text style={[styles.chipText, selected && styles.chipTextSelected]} numberOfLines={1}>
-        {label}
-      </Text>
+      {selected ? (
+        <Gradient style={styles.chipFill}>
+          <Ionicons name={icon} size={16} color={colors.white} />
+          <Text style={[styles.chipText, styles.chipTextSelected]} numberOfLines={1}>
+            {label}
+          </Text>
+        </Gradient>
+      ) : (
+        <View style={styles.chipFill}>
+          <Ionicons name={icon} size={16} color={color ?? colors.textMuted} />
+          <Text style={styles.chipText} numberOfLines={1}>
+            {label}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -79,18 +91,21 @@ const styles = StyleSheet.create({
   },
   chips: { gap: spacing.sm, paddingVertical: 2 },
   chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
     borderRadius: radius.full,
+    overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     maxWidth: 200,
   },
-  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipFill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+  },
+  chipSelected: { borderColor: colors.primary },
   chipDashed: { borderStyle: 'dashed', borderColor: colors.textMuted, backgroundColor: 'transparent' },
   chipText: { fontSize: typography.small, fontWeight: '600', color: colors.text },
   chipTextSelected: { color: colors.white },

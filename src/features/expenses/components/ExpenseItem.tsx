@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
+import { Gradient } from '@/components/Gradient';
 import { IconTile } from '@/components/IconTile';
 import { getAccountName, selectAccountNameMap } from '@/features/accounts/selectors';
 import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
@@ -13,10 +14,16 @@ interface ExpenseItemProps {
   onPress: (id: string) => void;
 }
 
+/** "#D946EF" -> "#D946EF29": the category colour at 16% alpha, for the tile wash. */
+const wash = (hex: string) => (hex.length === 7 ? `${hex}29` : colors.primarySoft);
+
 /**
  * One row for any kind of transaction. Expenses look as they always did;
  * income is green with a "+"; a transfer shows "From → To" and a muted amount
  * because it is neither spent nor earned.
+ *
+ * Design refresh (lesson 26): the row is a sheened surface and the icon sits
+ * on a wash of its category colour, so a list scans by colour before by text.
  *
  * `memo` skips re-rendering this row when its props are unchanged. In a list
  * of 200 rows, editing ONE expense re-renders one row instead of 200.
@@ -40,42 +47,43 @@ export const ExpenseItem = memo(function ExpenseItem({ expense, onPress }: Expen
   return (
     <Pressable
       onPress={() => onPress(expense.id)}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.wrapper, pressed && styles.pressed]}
       accessibilityRole="button"
       accessibilityLabel={`${expense.title}, ${isIncome ? 'received' : isTransfer ? 'transferred' : 'spent'} ${formatCurrency(expense.amount)}`}
     >
-      {/* The raised tile from the design; the icon keeps its category colour so rows scan fast. */}
-      <IconTile icon={meta.icon} color={meta.color} size={44} iconSize={22} />
-      <View style={styles.body}>
-        <Text style={styles.title} numberOfLines={1}>
-          {expense.title}
+      <Gradient tone="surface" style={styles.row}>
+        <IconTile icon={meta.icon} color={meta.color} tint={wash(meta.color)} size={44} iconSize={22} />
+        <View style={styles.body}>
+          <Text style={styles.title} numberOfLines={1}>
+            {expense.title}
+          </Text>
+          <Text style={styles.meta} numberOfLines={1}>
+            {expense.recurringId ? '↻ ' : ''}
+            {expense.goalId ? '⚑ ' : ''}
+            {detail} · {formatDate(expense.date)}
+          </Text>
+        </View>
+        <Text style={[styles.amount, isIncome && styles.income, isTransfer && styles.transfer]}>
+          {isIncome ? '+' : ''}
+          {formatCurrency(expense.amount)}
         </Text>
-        <Text style={styles.meta} numberOfLines={1}>
-          {expense.recurringId ? '↻ ' : ''}
-          {expense.goalId ? '⚑ ' : ''}
-          {detail} - {formatDate(expense.date)}
-        </Text>
-      </View>
-      <Text style={[styles.amount, isIncome && styles.income, isTransfer && styles.transfer]}>
-        {isIncome ? '+' : ''}
-        {formatCurrency(expense.amount)}
-      </Text>
+      </Gradient>
     </Pressable>
   );
 });
 
 const styles = StyleSheet.create({
+  wrapper: { borderRadius: radius.lg },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.md,
-    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.edgeHighlight,
   },
-  pressed: { backgroundColor: colors.surfaceElevated },
   body: { flex: 1 },
   title: { fontSize: typography.body, fontWeight: '600', color: colors.text },
   meta: { fontSize: typography.small, color: colors.textMuted, marginTop: 2 },

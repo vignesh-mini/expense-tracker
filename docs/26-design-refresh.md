@@ -62,3 +62,14 @@ The rule that came out of it: **never change shadow or elevation props on an anc
 Tapping a field made the whole form jump by about 600px and settle too high. Burst screenshots and `adb shell uiautomator dump` told the story: on Android with SDK 58 the window **already resizes** for the keyboard (the ScrollView's bottom lands exactly on the keyboard's top with no help from us). `KeyboardAvoidingView behavior="padding"` then added the keyboard's height again, using a frame it had measured before the resize, so for one frame the viewport was shrunk twice; Android's native `ScrollView` scrolled the focused field into that tiny viewport, and when the padding corrected itself to zero the scroll offset stayed.
 
 Fix: `behavior={Platform.OS === 'ios' ? 'padding' : undefined}`. On Android the component is now a plain `View`, the window does the work, and the one `onLayout` reveal only runs when the field is still hidden. Lesson 12's "the keyboard must never hide the input" note described an earlier SDK; the device is the authority, so measure before adding keyboard workarounds.
+
+## Round two: the pieces inside the cards
+
+The same idea applied one level down, still without touching a screen's layout:
+
+- `IconTile` gained a `tint` prop: a translucent wash of one colour behind the icon. Transaction rows pass their category colour at 16% alpha, so a list scans by colour before by text; Home's quick actions use the accent tint.
+- `ExpenseItem` is a sheened surface with an edge highlight and a press shrink, like a button.
+- `StatTile`, `EmptyState`, the dialog card and the collapsed day headers took the sheen and the `edgeHighlight` border.
+- Selected chips in the account and goal pickers, and the checkbox tick, are the accent gradient.
+
+Count what changed: six components, zero screens. That is the whole argument for a design system in a small app.
