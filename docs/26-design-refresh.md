@@ -82,6 +82,6 @@ With the system in place, the per-screen changes were small and all about meanin
 - The transaction list's kind filter uses the same gradient chip as everywhere else; the add button has the glow.
 - Notification rows carry their tone (info / success / warning / danger) as the icon's wash.
 - The Dashboard's "Reports & export" is a small secondary button at the right instead of a full-width bar.
-- The amount card on the transaction form has the hero's decorative circle.
+- The amount card on the transaction form has the hero's decorative circle; the category grid sits on a sheened panel with every tile washed in its own colour, and the Today / Yesterday chips are gradient when selected.
 
 Rule of thumb from the three rounds: change tokens first, components second, screens last, and only with a screenshot in front of you.

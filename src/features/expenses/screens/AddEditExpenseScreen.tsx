@@ -5,6 +5,7 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { DateField } from '@/components/DateField';
 import { useDialog } from '@/components/dialog';
+import { Gradient } from '@/components/Gradient';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
@@ -380,7 +381,13 @@ function QuickDate({ label, selected, onPress }: { label: string; selected: bool
       accessibilityRole="button"
       accessibilityState={{ selected }}
     >
-      <Text style={[styles.quickDateText, selected && styles.quickDateTextSelected]}>{label}</Text>
+      {selected ? (
+        <Gradient style={styles.quickDateFill}>
+          <Text style={[styles.quickDateText, styles.quickDateTextSelected]}>{label}</Text>
+        </Gradient>
+      ) : (
+        <Text style={[styles.quickDateText, styles.quickDateFill]}>{label}</Text>
+      )}
     </Pressable>
   );
 }
@@ -448,16 +455,16 @@ const styles = StyleSheet.create({
   tileLabelSelected: { color: colors.white, fontWeight: '700' },
   quickDates: { flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.sm, marginBottom: spacing.md },
   quickDate: {
-    paddingVertical: spacing.xs + 1,
-    paddingHorizontal: spacing.md,
     borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: colors.primarySoft,
-    backgroundColor: colors.primarySoft,
+    borderColor: colors.edgeHighlight,
+    backgroundColor: colors.whiteFaint,
+    overflow: 'hidden',
   },
-  quickDateSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  quickDateText: { color: colors.primaryLight, fontSize: typography.small, fontWeight: '600' },
-  quickDateTextSelected: { color: colors.white },
+  quickDateSelected: { borderColor: colors.primary },
+  quickDateFill: { paddingVertical: spacing.xs + 1, paddingHorizontal: spacing.md },
+  quickDateText: { color: colors.textMuted, fontSize: typography.small, fontWeight: '600' },
+  quickDateTextSelected: { color: colors.white, fontWeight: '700' },
   noteInput: { minHeight: 80, textAlignVertical: 'top', paddingTop: spacing.sm },
   footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },
 });
