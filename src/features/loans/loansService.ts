@@ -14,6 +14,7 @@ import {
   orderBy,
   query,
   updateDoc,
+  writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
@@ -86,4 +87,13 @@ export async function updateLoan(uid: string, { id, changes }: LoanUpdate): Prom
 export async function deleteLoan(uid: string, id: string): Promise<string> {
   await deleteDoc(doc(loansCollection(uid), id));
   return id;
+}
+
+/** Deletes every given loan in one batch (Data tools). */
+export async function deleteLoans(uid: string, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return ids;
+  const batch = writeBatch(getDb());
+  for (const id of ids) batch.delete(doc(loansCollection(uid), id));
+  await batch.commit();
+  return ids;
 }

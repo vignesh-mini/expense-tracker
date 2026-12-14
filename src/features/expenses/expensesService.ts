@@ -146,3 +146,14 @@ export async function deleteExpense(uid: string, id: string): Promise<string> {
   await deleteDoc(doc(expensesCollection(uid), id));
   return id;
 }
+
+/** Deletes many documents in atomic batches of 400 (Data tools, lesson 20). Returns the ids removed. */
+export async function deleteExpenses(uid: string, ids: string[]): Promise<string[]> {
+  const CHUNK = 400;
+  for (let start = 0; start < ids.length; start += CHUNK) {
+    const batch = writeBatch(getDb());
+    for (const id of ids.slice(start, start + CHUNK)) batch.delete(doc(expensesCollection(uid), id));
+    await batch.commit();
+  }
+  return ids;
+}

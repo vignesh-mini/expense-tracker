@@ -106,3 +106,12 @@ export async function deleteRule(uid: string, id: string): Promise<string> {
   await deleteDoc(doc(recurringCollection(uid), id));
   return id;
 }
+
+/** Deletes every given rule in one batch (Data tools). */
+export async function deleteRules(uid: string, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return ids;
+  const batch = writeBatch(getDb());
+  for (const id of ids) batch.delete(doc(recurringCollection(uid), id));
+  await batch.commit();
+  return ids;
+}

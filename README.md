@@ -68,7 +68,8 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 17. [Quality tooling](docs/17-quality-tooling.md): what lint found, tests for the pure parts, the error boundary
 18. [Recurring and reminders](docs/18-recurring-and-reminders.md): templates plus schedules, idempotent processing, scheduled OS notifications
 19. [Loans and debts](docs/19-loans-and-debts.md): payments as tagged transactions, EMIs through recurring rules, honest net worth
-20. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+20. [Data tools](docs/20-data-tools.md): wiping parts of the ledger on purpose, batch deletes, one honest confirmation
+21. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Project map
 

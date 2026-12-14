@@ -1,0 +1,133 @@
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { Checkbox } from '@/components/Checkbox';
+import { useDialog } from '@/components/dialog';
+import { Screen } from '@/components/Screen';
+import { selectAccounts } from '@/features/accounts/accountsSlice';
+import { selectExpenseItems } from '@/features/expenses/expensesSlice';
+import { selectLoans } from '@/features/loans/loansSlice';
+import { selectRecurringRules } from '@/features/recurring/recurringSlice';
+import type { RootStackParamList } from '@/navigation/types';
+import { colors, spacing, typography } from '@/theme';
+import { deleteAllAccounts, deleteAllLoans, deleteAllRecurring, deleteTransactionsOfKinds } from '../dataTools';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'DataTools'>;
+
+/**
+ * Pick what to wipe, confirm once, done. Expenses are a separate, off-by-
+ * default tick because they are the data people least expect to lose.
+ */
+export function DataToolsScreen({ navigation }: Props) {
+  const dispatch = useAppDispatch();
+  const dialog = useDialog();
+  const transactions = useAppSelector(selectExpenseItems);
+  const accounts = useAppSelector(selectAccounts);
+  const rules = useAppSelector(selectRecurringRules);
+  const loans = useAppSelector(selectLoans);
+
+  const counts = {
+    incomeTransfers: transactions.filter((item) => item.kind !== 'expense').length,
+    expenses: transactions.filter((item) => item.kind === 'expense').length,
+    accounts: accounts.length,
+    rules: rules.length,
+    loans: loans.length,
+  };
+
+  const [wipeIncome, setWipeIncome] = useState(false);
+  const [wipeAccounts, setWipeAccounts] = useState(false);
+  const [wipeRules, setWipeRules] = useState(false);
+  const [wipeLoans, setWipeLoans] = useState(false);
+  const [wipeExpenses, setWipeExpenses] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const selected = [
+    wipeIncome && `${counts.incomeTransfers} income & transfer entries`,
+    wipeAccounts && `${counts.accounts} accounts`,
+    wipeRules && `${counts.rules} recurring rules`,
+    wipeLoans && `${counts.loans} loans`,
+    wipeExpenses && `${counts.expenses} expenses`,
+  ].filter((item): item is string => Boolean(item));
+
+  async function onDelete() {
+    const confirmed = await dialog.confirm({
+      title: 'Delete this data?',
+      message: `This removes ${selected.join(', ')} from your account. It cannot be undone.`,
+      confirmLabel: 'Delete',
+      destructive: true,
+      icon: 'trash-outline',
+    });
+    if (!confirmed) return;
+
+    setBusy(true);
+    try {
+      // Rules first: a rule that outlives its account or loan would keep creating entries.
+      if (wipeRules) await dispatch(deleteAllRecurring()).unwrap();
+      if (wipeLoans) await dispatch(deleteAllLoans()).unwrap();
+      const kinds = [
+        ...(wipeIncome ? (['income', 'transfer'] as const) : []),
+        ...(wipeExpenses ? (['expense'] as const) : []),
+      ];
+      if (kinds.length > 0) await dispatch(deleteTransactionsOfKinds([...kinds])).unwrap();
+      if (wipeAccounts) await dispatch(deleteAllAccounts()).unwrap();
+      await dialog.alert('Done', 'The selected data has been removed.', {
+        tone: 'success',
+        icon: 'checkmark-circle-outline',
+      });
+      navigation.goBack();
+    } catch (error) {
+      void dialog.alert('Could not delete everything', String(error), { tone: 'danger' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Screen scroll edges={['bottom']}>
+      <Text style={styles.intro}>
+        Start parts of your ledger over. Tick what to remove; everything else stays exactly as it is.
+      </Text>
+
+      <Card title="Remove">
+        <View style={styles.rows}>
+          <Checkbox
+            checked={wipeIncome}
+            onChange={setWipeIncome}
+            label={`Income & transfer entries (${counts.incomeTransfers})`}
+          />
+          <Checkbox checked={wipeAccounts} onChange={setWipeAccounts} label={`Accounts (${counts.accounts})`} />
+          <Checkbox checked={wipeRules} onChange={setWipeRules} label={`Recurring rules (${counts.rules})`} />
+          <Checkbox checked={wipeLoans} onChange={setWipeLoans} label={`Loans (${counts.loans})`} />
+        </View>
+        <Text style={styles.hint}>Entries that pointed at a removed account or loan keep their amounts and dates.</Text>
+      </Card>
+
+      <Card title="Danger zone">
+        <View style={styles.rows}>
+          <Checkbox checked={wipeExpenses} onChange={setWipeExpenses} label={`Expenses (${counts.expenses})`} />
+        </View>
+        <Text style={styles.hint}>Your spending history. Only tick this if you really want an empty ledger.</Text>
+      </Card>
+
+      <Button
+        title={
+          selected.length > 0 ? `Delete ${selected.length} ${selected.length === 1 ? 'group' : 'groups'}` : 'Delete'
+        }
+        variant="danger"
+        icon="trash-outline"
+        onPress={onDelete}
+        disabled={selected.length === 0}
+        loading={busy}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  intro: { fontSize: typography.body, color: colors.textMuted, marginBottom: spacing.lg },
+  rows: { gap: spacing.md },
+  hint: { fontSize: typography.small, color: colors.textMuted, marginTop: spacing.md },
+});

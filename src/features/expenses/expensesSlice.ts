@@ -5,6 +5,7 @@ import { requireUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
 import { processRecurring } from '@/features/recurring/recurringSlice';
+import { deleteTransactionsOfKinds } from '@/features/settings/dataTools';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import * as expensesService from './expensesService';
 import { planImport } from './importParser';
@@ -143,6 +144,10 @@ const expensesSlice = createSlice({
       // ----- cross-slice reaction: rules that came due created transactions (lesson 18) -----
       .addCase(processRecurring.fulfilled, (state, action) => {
         state.items.unshift(...action.payload.added);
+      })
+      .addCase(deleteTransactionsOfKinds.fulfilled, (state, action) => {
+        const removed = new Set(action.payload);
+        state.items = state.items.filter((item) => !removed.has(item.id));
       })
       // ----- cross-slice reaction: wipe cached data when the user signs out -----
       // One slice can listen to another slice's action. This is how we make

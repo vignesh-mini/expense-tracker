@@ -1,0 +1,78 @@
+/**
+ * Data tools (lesson 20): wipe PARTS of the ledger on purpose. Starting over
+ * is a real need (a wrong setup, a test run, a new financial year) and the
+ * alternative, deleting rows one by one, is how people give up on an app.
+ *
+ * One thunk per kind of data, each a batch delete, each reflected in its own
+ * slice. The screen composes them; nothing here knows about the UI.
+ */
+import { createAsyncThunk } from '@reduxjs/toolkit';
+import { requireUid } from '@/app/requireUid';
+import type { RootState } from '@/app/store';
+import * as accountsService from '@/features/accounts/accountsService';
+import * as expensesService from '@/features/expenses/expensesService';
+import type { TransactionKind } from '@/features/expenses/types';
+import * as loansService from '@/features/loans/loansService';
+import * as recurringService from '@/features/recurring/recurringService';
+import { toErrorMessage } from '@/services/firebaseErrors';
+
+type ThunkConfig = { state: RootState; rejectValue: string };
+
+/** Deletes every transaction of the given kinds; expenses survive unless 'expense' is listed. */
+export const deleteTransactionsOfKinds = createAsyncThunk<string[], TransactionKind[], ThunkConfig>(
+  'dataTools/deleteTransactions',
+  async (kinds, { getState, rejectWithValue }) => {
+    try {
+      const state = getState();
+      const ids = state.expenses.items.filter((item) => kinds.includes(item.kind)).map((item) => item.id);
+      return await expensesService.deleteExpenses(requireUid(state), ids);
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
+export const deleteAllAccounts = createAsyncThunk<string[], void, ThunkConfig>(
+  'dataTools/deleteAccounts',
+  async (_, { getState, rejectWithValue }) => {
+    try {
+      const state = getState();
+      return await accountsService.deleteAccounts(
+        requireUid(state),
+        state.accounts.items.map((item) => item.id),
+      );
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
+export const deleteAllRecurring = createAsyncThunk<string[], void, ThunkConfig>(
+  'dataTools/deleteRecurring',
+  async (_, { getState, rejectWithValue }) => {
+    try {
+      const state = getState();
+      return await recurringService.deleteRules(
+        requireUid(state),
+        state.recurring.items.map((item) => item.id),
+      );
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
+export const deleteAllLoans = createAsyncThunk<string[], void, ThunkConfig>(
+  'dataTools/deleteLoans',
+  async (_, { getState, rejectWithValue }) => {
+    try {
+      const state = getState();
+      return await loansService.deleteLoans(
+        requireUid(state),
+        state.loans.items.map((item) => item.id),
+      );
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);

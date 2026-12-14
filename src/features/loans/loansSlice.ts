@@ -2,6 +2,7 @@ import { createAsyncThunk, createSlice, isFulfilled, isPending, isRejected } fro
 import { requireUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
+import { deleteAllLoans } from '@/features/settings/dataTools';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import * as loansService from './loansService';
 import type { Loan, LoanInput } from './types';
@@ -91,6 +92,9 @@ const loansSlice = createSlice({
       })
       .addCase(deleteLoan.fulfilled, (state, action) => {
         state.items = state.items.filter((item) => item.id !== action.payload);
+      })
+      .addCase(deleteAllLoans.fulfilled, (state) => {
+        state.items = [];
       })
       .addCase(userChanged, (state, action) => (action.payload ? state : initialState))
       .addMatcher(isPending(addLoan, updateLoan, deleteLoan), (state) => {

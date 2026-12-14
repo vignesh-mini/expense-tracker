@@ -66,6 +66,13 @@ export function SettingsScreen() {
           subtitle="Paste a month of expenses from your notes app"
           onPress={() => navigation.navigate('ImportExpenses')}
         />
+        <View style={styles.divider} />
+        <MenuRow
+          icon="trash-outline"
+          title="Data tools"
+          subtitle="Remove income, accounts, rules or loans to start over"
+          onPress={() => navigation.navigate('DataTools')}
+        />
       </View>
 
       {/* Signing out triggers the auth listener, which swaps the navigator

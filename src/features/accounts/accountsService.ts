@@ -18,6 +18,7 @@ import {
   orderBy,
   query,
   updateDoc,
+  writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
@@ -78,4 +79,13 @@ export async function updateAccount(uid: string, { id, changes }: AccountUpdate)
 export async function deleteAccount(uid: string, id: string): Promise<string> {
   await deleteDoc(doc(accountsCollection(uid), id));
   return id;
+}
+
+/** Deletes every given account in one batch (Data tools). */
+export async function deleteAccounts(uid: string, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return ids;
+  const batch = writeBatch(getDb());
+  for (const id of ids) batch.delete(doc(accountsCollection(uid), id));
+  await batch.commit();
+  return ids;
 }

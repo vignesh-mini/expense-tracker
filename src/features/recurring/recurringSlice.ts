@@ -5,6 +5,7 @@ import { userChanged } from '@/features/auth/authSlice';
 import * as expensesService from '@/features/expenses/expensesService';
 import type { Transaction, TransactionInput } from '@/features/expenses/types';
 import { notificationAdded } from '@/features/notifications/notificationsSlice';
+import { deleteAllRecurring } from '@/features/settings/dataTools';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import { sendLocalNotification } from '@/services/notifications';
 import { formatCurrency } from '@/utils/format';
@@ -163,6 +164,9 @@ const recurringSlice = createSlice({
       })
       .addCase(deleteRecurring.fulfilled, (state, action) => {
         state.items = state.items.filter((item) => item.id !== action.payload);
+      })
+      .addCase(deleteAllRecurring.fulfilled, (state) => {
+        state.items = [];
       })
       .addCase(processRecurring.pending, (state) => {
         state.processing = true;
