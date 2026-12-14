@@ -63,3 +63,15 @@ The rule form is built from the transaction form's parts, not from the transacti
 2. Delete the `recurringId` check from `planProcessing`. Describe a sequence of events that now produces a duplicate rent entry.
 3. Why does the hook cancel *all* scheduled notifications instead of only the ones for the rule that changed?
 4. A yearly rule starts on 29 February 2028. When is its second due date?
+
+## Added in lesson 21: remind-only rules
+
+Some payments have no fixed date: a gold chit paid "some time this month", a hand loan instalment, the maid's salary. An automatic rule would enter them on the wrong day and the real payment would be a duplicate. A rule can now be **"Remind only: I enter it myself"** (`mode: 'manual'`, default `'auto'`, older documents without the field are automatic).
+
+What changes for a manual rule:
+
+- `planProcessing` creates nothing for it; the reminder still goes on the due day (or N days before), and is skipped when this period's entry already exists (`isEnteredForPeriod`).
+- Home's Upcoming card is about **this period's** due date (`currentDue`), which may already be past: the row says "this month · not entered yet" with an **Add** button until an entry appears, then "entered this month ✓". A period is the calendar month, the calendar year, or three days either side of a weekly due (`isSamePeriod`).
+- The Add button opens the transaction form prefilled from the rule's template (`AddEditExpense` with `ruleId`), dated today, and the saved entry carries `recurringId`, `loanId` and `goalId` exactly as an automatic entry would. That tag is how "entered" is detected, so a chit entry tagged this way also feeds its goal.
+
+All of it is pure maths in `schedule.ts` with tests; the slice, selector and screens only read the mode.

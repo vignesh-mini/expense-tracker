@@ -126,7 +126,10 @@ export const processRecurring = createAsyncThunk<ProcessResult, ProcessPlan, Thu
 
       for (const { rule, dueDate, daysUntil } of plan.reminders) {
         const title = `${rule.title} ${describeDue(daysUntil)}`;
-        const body = `${formatCurrency(rule.amount)} on ${dueDate}${rule.kind === 'income' ? ' (expected in)' : ''}`;
+        const body =
+          rule.mode === 'manual'
+            ? `${formatCurrency(rule.amount)} · enter it from Home when you pay`
+            : `${formatCurrency(rule.amount)} on ${dueDate}${rule.kind === 'income' ? ' (expected in)' : ''}`;
         dispatch(notificationAdded({ title, body, tone: 'info', icon: 'repeat-outline' }));
         void sendLocalNotification(title, body);
       }

@@ -7,7 +7,7 @@
  */
 import type { Transaction } from '@/features/expenses/types';
 import { daysInMonth, toISODate } from '@/utils/format';
-import type { RecurringRule } from './types';
+import type { RecurrenceFrequency, RecurringRule } from './types';
 
 /** Guards the loops below: a rule that somehow never reaches `through` must still terminate. */
 const MAX_OCCURRENCES = 1000;
@@ -113,14 +113,19 @@ export function planProcessing(rules: RecurringRule[], transactions: Transaction
   for (const rule of rules) {
     if (rule.paused) continue;
 
-    for (const dueDate of dueDatesThrough(rule, today)) {
-      if (!existing.has(`${rule.id}|${dueDate}`)) plan.creations.push({ rule, dueDate });
+    // Remind-only rules never create anything; the user enters the transaction by hand.
+    if (rule.mode !== 'manual') {
+      for (const dueDate of dueDatesThrough(rule, today)) {
+        if (!existing.has(`${rule.id}|${dueDate}`)) plan.creations.push({ rule, dueDate });
+      }
     }
 
     const next = nextDueOnOrAfter(rule, today);
     if (next) {
       const daysUntil = daysBetween(today, next);
-      if (daysUntil <= rule.remindDaysBefore && rule.lastReminderDate !== next) {
+      // No reminder for a remind-only rule whose entry for this period already exists.
+      const entered = rule.mode === 'manual' && isEnteredForPeriod(rule, transactions, next);
+      if (!entered && daysUntil <= rule.remindDaysBefore && rule.lastReminderDate !== next) {
         plan.reminders.push({ rule, dueDate: next, daysUntil });
       }
     }
@@ -132,4 +137,51 @@ export function describeDue(daysUntil: number): string {
   if (daysUntil <= 0) return 'due today';
   if (daysUntil === 1) return 'due tomorrow';
   return `due in ${daysUntil} days`;
+}
+
+/* ----- Remind-only rules (lesson 21 addendum) ----- */
+
+/**
+ * "Paid some time this month": the PERIOD of a due date is its calendar month
+ * (monthly), its calendar year (yearly), or three days either side (weekly).
+ * A transaction from the rule inside that period counts as this period's entry.
+ */
+export function isSamePeriod(frequency: RecurrenceFrequency, dueDate: string, date: string): boolean {
+  switch (frequency) {
+    case 'monthly':
+      return dueDate.slice(0, 7) === date.slice(0, 7);
+    case 'yearly':
+      return dueDate.slice(0, 4) === date.slice(0, 4);
+    case 'weekly':
+      return Math.abs(daysBetween(dueDate, date)) <= 3;
+  }
+}
+
+/** The latest due date on or before `date`, or null when the rule starts later. */
+export function lastDueOnOrBefore(rule: RecurringRule, date: string): string | null {
+  let last: string | null = null;
+  for (let n = 0; n < MAX_OCCURRENCES; n++) {
+    const due = occurrence(rule, n);
+    if (due > date) break;
+    if (rule.endDate && due > rule.endDate) break;
+    last = due;
+  }
+  return last;
+}
+
+/**
+ * The due date a remind-only rule is "about" today: this period's, even if its
+ * day has passed (the payment may still be pending), otherwise the next one.
+ * An automatic rule only ever looks forward; a manual one keeps the current
+ * period open until an entry appears.
+ */
+export function currentDue(rule: RecurringRule, today: string): string | null {
+  const last = lastDueOnOrBefore(rule, today);
+  if (last && isSamePeriod(rule.frequency, last, today)) return last;
+  return nextDueOnOrAfter(rule, today);
+}
+
+/** True when a transaction tagged with this rule exists in the due date's period. */
+export function isEnteredForPeriod(rule: RecurringRule, transactions: Transaction[], dueDate: string): boolean {
+  return transactions.some((item) => item.recurringId === rule.id && isSamePeriod(rule.frequency, dueDate, item.date));
 }

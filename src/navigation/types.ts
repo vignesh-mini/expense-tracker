@@ -23,9 +23,10 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<AppTabsParamList> | undefined;
   /**
    * No id = create a new transaction (of `kind`, default expense); id = edit
-   * that transaction. `loanId` pre-fills a payment towards that loan (lesson 19).
+   * that transaction. `loanId` pre-fills a payment towards that loan (lesson 19);
+   * `ruleId` pre-fills the entry of a remind-only rule (lesson 21).
    */
-  AddEditExpense: { expenseId?: string; kind?: TransactionKind; loanId?: string } | undefined;
+  AddEditExpense: { expenseId?: string; kind?: TransactionKind; loanId?: string; ruleId?: string } | undefined;
   /** Monthly caps per category (lesson 10). */
   Budget: undefined;
   /** Paste a month of notes and add them in one go (lesson 14). */

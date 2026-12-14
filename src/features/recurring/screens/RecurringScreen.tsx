@@ -85,7 +85,8 @@ function RuleRow({
           {rule.title}
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
-          {FREQUENCY_LABEL[rule.frequency]} · {status}
+          {FREQUENCY_LABEL[rule.frequency]}
+          {rule.mode === 'manual' ? ' · remind only' : ''} · {status}
         </Text>
       </View>
       <Text style={[styles.amount, rule.kind === 'income' && styles.income]}>

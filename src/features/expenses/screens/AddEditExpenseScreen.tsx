@@ -16,6 +16,8 @@ import { GoalPicker } from '@/features/goals/components/GoalPicker';
 import { INCOME_OPTIONS, selectCategoryOptions } from '@/features/categories/selectors';
 import { selectLoanById } from '@/features/loans/selectors';
 import type { Loan } from '@/features/loans/types';
+import { selectRecurringById } from '@/features/recurring/selectors';
+import type { RecurringRule } from '@/features/recurring/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { currencySymbol, daysAgoISO, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
@@ -54,6 +56,22 @@ function paymentSeed(loan: Loan) {
     toAccountId: null,
     date: todayISO(),
     note: '',
+    goalId: null,
+  } as const satisfies Partial<Transaction>;
+}
+
+/** Starting values for a remind-only rule's entry (lesson 21): the template, dated today. */
+function ruleSeed(rule: RecurringRule) {
+  return {
+    kind: rule.kind,
+    title: rule.title,
+    amount: rule.amount,
+    category: rule.category,
+    accountId: rule.accountId,
+    toAccountId: rule.toAccountId,
+    date: todayISO(),
+    note: rule.note,
+    goalId: rule.goalId,
   } as const satisfies Partial<Transaction>;
 }
 
@@ -105,30 +123,35 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   // A payment towards a loan: opened from the loan screen, or an existing payment being edited.
   const loanId = expenseId ? (existing?.loanId ?? null) : (route.params?.loanId ?? null);
   const loan = useAppSelector((state) => (loanId ? selectLoanById(state, loanId) : undefined));
-  const seed = existing ?? (loan ? paymentSeed(loan) : undefined);
+  // The entry of a remind-only rule (lesson 21): opened from Home's Upcoming card.
+  const ruleId = expenseId ? null : (route.params?.ruleId ?? null);
+  const rule = useAppSelector((state) => (ruleId ? selectRecurringById(state, ruleId) : undefined));
+  const seed = existing ?? (loan ? paymentSeed(loan) : rule ? ruleSeed(rule) : undefined);
   const categoryOptions = useAppSelector(selectCategoryOptions);
   const accounts = useAppSelector(selectAccounts);
   const dispatch = useAppDispatch();
   const dialog = useDialog();
 
-  const [kind, setKind] = useState<TransactionKind>(existing?.kind ?? route.params?.kind ?? 'expense');
+  const [kind, setKind] = useState<TransactionKind>(seed?.kind ?? route.params?.kind ?? 'expense');
   // Keep inputs as strings while typing; convert to numbers only on submit.
   const [title, setTitle] = useState(seed?.title ?? '');
   const [amount, setAmount] = useState(seed && seed.amount > 0 ? String(seed.amount) : '');
   // One category state per kind, so switching Expense -> Income -> Expense keeps the choice.
   const [expenseCategory, setExpenseCategory] = useState<ExpenseCategory>(
-    existing?.kind === 'expense' ? existing.category : 'food',
+    seed?.kind === 'expense' ? seed.category : 'food',
   );
   const [incomeCategory, setIncomeCategory] = useState<ExpenseCategory>(
-    existing?.kind === 'income' ? existing.category : 'salary',
+    seed?.kind === 'income' ? seed.category : 'salary',
   );
   // A new transaction defaults to the first account so most entries need no extra tap.
-  const [accountId, setAccountId] = useState<string | null>(existing ? existing.accountId : (accounts[0]?.id ?? null));
+  const [accountId, setAccountId] = useState<string | null>(
+    existing ? existing.accountId : (seed?.accountId ?? accounts[0]?.id ?? null),
+  );
   const [toAccountId, setToAccountId] = useState<string | null>(existing?.toAccountId ?? null);
   const [date, setDate] = useState(seed && isValidISODate(seed.date) ? seed.date : todayISO());
   const [note, setNote] = useState(seed?.note ?? '');
   // Lesson 21: which goal this money is for; only meaningful for set-aside entries and transfers.
-  const [goalId, setGoalId] = useState<string | null>(existing?.goalId ?? null);
+  const [goalId, setGoalId] = useState<string | null>(seed?.goalId ?? null);
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const copy = COPY[kind];
@@ -172,8 +195,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       accountId,
       toAccountId: kind === 'transfer' ? toAccountId : null,
       // Editing keeps the link to the rule that made it; a hand-typed entry has none.
-      recurringId: existing?.recurringId ?? null,
-      loanId: existing?.loanId ?? loan?.id ?? null,
+      recurringId: existing?.recurringId ?? rule?.id ?? null,
+      loanId: existing?.loanId ?? loan?.id ?? rule?.loanId ?? null,
       // The tag only makes sense on money set aside; switching to a plain expense drops it.
       goalId: isSetAside ? goalId : null,
     };
@@ -230,6 +253,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
           {loan.party ? ` (${loan.party})` : ''}
         </Text>
       ) : null}
+      {rule ? <Text style={styles.loanNote}>Entry for “{rule.title}” · pick the day you actually paid</Text> : null}
 
       {/* ----- Amount: the hero field ----- */}
       <PrimaryGradient style={[styles.amountCard, errors.amount ? styles.amountCardError : null]}>

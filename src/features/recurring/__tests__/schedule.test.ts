@@ -1,5 +1,13 @@
 import type { Transaction } from '@/features/expenses/types';
-import { addMonthsClamped, dueDatesThrough, nextDueOnOrAfter, occurrence, planProcessing } from '../schedule';
+import {
+  addMonthsClamped,
+  currentDue,
+  dueDatesThrough,
+  isSamePeriod,
+  nextDueOnOrAfter,
+  occurrence,
+  planProcessing,
+} from '../schedule';
 import type { RecurringRule } from '../types';
 
 function rule(overrides: Partial<RecurringRule>): RecurringRule {
@@ -17,6 +25,7 @@ function rule(overrides: Partial<RecurringRule>): RecurringRule {
     endDate: null,
     remindDaysBefore: 2,
     paused: false,
+    mode: 'auto',
     loanId: null,
     goalId: null,
     lastGeneratedDate: null,
@@ -92,5 +101,45 @@ describe('planProcessing', () => {
     expect(planProcessing([r], [], '2026-12-17').reminders).toEqual([]);
     expect(planProcessing([r], [], '2026-12-18').reminders).toMatchObject([{ dueDate: '2026-12-20', daysUntil: 2 }]);
     expect(planProcessing([{ ...r, lastReminderDate: '2026-12-20' }], [], '2026-12-19').reminders).toEqual([]);
+  });
+});
+
+describe('remind-only rules', () => {
+  const chit = rule({ id: 'chit', title: 'Gold chit', amount: 5000, mode: 'manual', startDate: '2026-12-05' });
+  const entered: Transaction = {
+    id: 't2',
+    kind: 'expense',
+    title: 'Gold chit',
+    amount: 5000,
+    category: 'savings',
+    date: '2027-01-19', // paid on the 19th, not the 5th: still January's entry
+    note: '',
+    accountId: null,
+    toAccountId: null,
+    recurringId: 'chit',
+    loanId: null,
+    goalId: null,
+    createdAt: '',
+    updatedAt: '',
+  };
+
+  it('isSamePeriod compares months, years, or a few days either side of a weekly due', () => {
+    expect(isSamePeriod('monthly', '2027-01-05', '2027-01-31')).toBe(true);
+    expect(isSamePeriod('monthly', '2027-01-05', '2027-02-01')).toBe(false);
+    expect(isSamePeriod('yearly', '2027-03-01', '2027-12-25')).toBe(true);
+    expect(isSamePeriod('weekly', '2027-01-05', '2027-01-08')).toBe(true);
+    expect(isSamePeriod('weekly', '2027-01-05', '2027-01-09')).toBe(false);
+  });
+
+  it('currentDue keeps this period open after its due day, then moves on', () => {
+    expect(currentDue(chit, '2026-12-03')).toBe('2026-12-05');
+    expect(currentDue(chit, '2026-12-14')).toBe('2026-12-05');
+    expect(currentDue(chit, '2027-01-01')).toBe('2027-01-05');
+  });
+
+  it('never creates transactions and skips the reminder once the period is entered', () => {
+    expect(planProcessing([chit], [], '2027-01-05').creations).toEqual([]);
+    expect(planProcessing([chit], [], '2027-01-05').reminders).toMatchObject([{ dueDate: '2027-01-05' }]);
+    expect(planProcessing([chit], [entered], '2027-01-05').reminders).toEqual([]);
   });
 });

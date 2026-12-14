@@ -25,6 +25,7 @@ export function emiRuleFor(loan: Loan, today: string): RecurringInput {
     endDate: loan.tenureMonths ? addMonthsClamped(startDate, loan.tenureMonths - 1) : null,
     remindDaysBefore: 2,
     paused: false,
+    mode: 'auto',
     loanId: loan.id,
     goalId: null,
   };

@@ -23,6 +23,7 @@ import { selectDebtTotals, selectTotalNetWorth, selectUpcomingLoanDues } from '@
 import { selectUnreadCount } from '@/features/notifications/notificationsSlice';
 import { describeDue } from '@/features/recurring/schedule';
 import { selectUpcomingDues } from '@/features/recurring/selectors';
+import { PERIOD_WORD } from '@/features/recurring/types';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { currentMonthKey, currentYearKey, formatCurrency, formatDate, formatMonth, todayISO } from '@/utils/format';
 
@@ -73,18 +74,30 @@ export function HomeScreen() {
     ...upcoming.map((due) => ({
       key: `rule-${due.rule.id}`,
       title: due.rule.title,
-      dueDate: due.dueDate,
+      // A remind-only rule (lesson 21) is about this period, not a date: its row
+      // keeps an Add button until the entry exists, then says so.
+      hint: due.manual
+        ? due.entered
+          ? `entered ${PERIOD_WORD[due.rule.frequency]} ✓`
+          : due.daysUntil < 0
+            ? `${PERIOD_WORD[due.rule.frequency]} · not entered yet`
+            : `${describeDue(due.daysUntil)} · enter it when you pay`
+        : `${describeDue(due.daysUntil)} · ${formatDate(due.dueDate)}`,
       daysUntil: due.daysUntil,
       amount: due.rule.amount,
       income: due.rule.kind === 'income',
+      entered: due.entered,
+      addRuleId: due.manual && !due.entered ? due.rule.id : null,
     })),
     ...loanDues.map((due) => ({
       key: `loan-${due.summary.loan.id}`,
       title: `${due.summary.loan.direction === 'owed' ? 'EMI' : 'Repayment'}: ${due.summary.loan.title}`,
-      dueDate: due.dueDate,
+      hint: `${describeDue(due.daysUntil)} · ${formatDate(due.dueDate)}`,
       daysUntil: due.daysUntil,
       amount: due.summary.loan.emi ?? due.summary.remaining,
       income: due.summary.loan.direction === 'lent',
+      entered: false,
+      addRuleId: null,
     })),
   ].sort((a, b) => a.daysUntil - b.daysUntil);
 
@@ -225,18 +238,27 @@ export function HomeScreen() {
         {upcomingAll.length === 0 ? (
           <Text style={styles.hint}>Nothing due in the next 7 days. Add rent, salary or EMIs as recurring rules.</Text>
         ) : (
-          upcomingAll.map(({ key, title, dueDate, daysUntil, amount, income }) => (
+          upcomingAll.map(({ key, title, hint, amount, income, entered, addRuleId }) => (
             <View key={key} style={styles.upcomingRow}>
               <View style={styles.summaryText}>
                 <Text style={styles.summaryLabel}>{title}</Text>
-                <Text style={styles.summaryHint}>
-                  {describeDue(daysUntil)} · {formatDate(dueDate)}
-                </Text>
+                <Text style={styles.summaryHint}>{hint}</Text>
               </View>
-              <Text style={[styles.summaryValue, income && { color: colors.success }]}>
+              <Text style={[styles.summaryValue, income && { color: colors.success }, entered && styles.summaryMuted]}>
                 {income ? '+' : ''}
                 {formatCurrency(amount)}
               </Text>
+              {addRuleId ? (
+                <Pressable
+                  onPress={() => navigation.navigate('AddEditExpense', { ruleId: addRuleId })}
+                  style={styles.addPill}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Add ${title}`}
+                >
+                  <Text style={styles.addPillText}>Add</Text>
+                </Pressable>
+              ) : null}
             </View>
           ))
         )}
@@ -374,6 +396,14 @@ const styles = StyleSheet.create({
   summaryLabel: { fontSize: typography.body, color: colors.text, fontWeight: '500' },
   summaryHint: { fontSize: 11, color: colors.textMuted, marginTop: 1 },
   summaryValue: { fontSize: typography.body, fontWeight: '700', color: colors.text },
+  summaryMuted: { color: colors.textMuted },
+  addPill: {
+    paddingVertical: spacing.xs + 1,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary,
+  },
+  addPillText: { color: colors.white, fontSize: typography.small, fontWeight: '700' },
   hint: { fontSize: typography.small, color: colors.textMuted },
   upcomingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs + 2 },
   recent: { gap: spacing.sm },

@@ -35,6 +35,7 @@ import {
   ruleFromPrefill,
   type RecurrenceFrequency,
   type RecurringInput,
+  type RuleMode,
 } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditRecurring'>;
@@ -88,6 +89,8 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
   const [endDate, setEndDate] = useState(seed?.endDate ?? addDays(todayISO(), 365));
   const [remindDaysBefore, setRemindDaysBefore] = useState(seed?.remindDaysBefore ?? 1);
   const [paused, setPaused] = useState(seed?.paused ?? false);
+  // Lesson 21 addendum: "remind only" for payments whose date varies (a chit, a hand loan).
+  const [mode, setMode] = useState<RuleMode>(seed?.mode ?? 'auto');
   const [note, setNote] = useState(seed?.note ?? '');
   // Lesson 21: every entry the rule creates carries this goal tag.
   const [goalId, setGoalId] = useState<string | null>(seed?.goalId ?? null);
@@ -122,6 +125,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
       endDate: hasEnd ? endDate : null,
       remindDaysBefore,
       paused,
+      mode,
       loanId,
       goalId: isSetAside ? goalId : null,
     };
@@ -219,10 +223,29 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
         <Segmented options={FREQUENCY_OPTIONS} value={frequency} onChange={setFrequency} />
       </View>
 
-      <DateField label="First due date" value={startDate} onChange={setStartDate} allowFuture />
+      <View style={styles.checkRow}>
+        <Checkbox
+          checked={mode === 'manual'}
+          onChange={(on) => setMode(on ? 'manual' : 'auto')}
+          label="Remind only: I enter it myself"
+        />
+      </View>
       <Text style={styles.hint}>
-        The first entry is created on this date. A date in the past is backfilled: every due date up to today is added
-        when you save.
+        {mode === 'manual'
+          ? 'For payments whose date varies (a chit, a hand loan). Nothing is entered for you: the app reminds you, and Home shows an Add button until you enter it.'
+          : 'The app enters the transaction for you on every due date.'}
+      </Text>
+
+      <DateField
+        label={mode === 'manual' ? 'Due day (for the reminder)' : 'First due date'}
+        value={startDate}
+        onChange={setStartDate}
+        allowFuture
+      />
+      <Text style={styles.hint}>
+        {mode === 'manual'
+          ? 'Only sets which day the reminder goes. No entries are created, past or future.'
+          : 'The first entry is created on this date. A date in the past is backfilled: every due date up to today is added when you save.'}
       </Text>
 
       <View style={styles.checkRow}>

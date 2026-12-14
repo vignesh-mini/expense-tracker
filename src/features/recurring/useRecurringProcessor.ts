@@ -77,7 +77,9 @@ export function useRecurringProcessor(): void {
         if (at.getTime() <= Date.now()) continue;
         await scheduleReminder(
           `${rule.title} due ${rule.remindDaysBefore === 0 ? 'today' : `on ${due}`}`,
-          formatCurrency(rule.amount),
+          rule.mode === 'manual'
+            ? `${formatCurrency(rule.amount)} · enter it when you pay`
+            : formatCurrency(rule.amount),
           at,
         );
       }

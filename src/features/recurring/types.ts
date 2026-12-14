@@ -15,6 +15,22 @@ export const FREQUENCY_LABEL: Record<RecurrenceFrequency, string> = {
   yearly: 'Yearly',
 };
 
+/**
+ * How a rule turns into transactions (lesson 21 addendum):
+ *   auto    the app enters the transaction on every due date (rent, salary, SIP)
+ *   manual  remind only: the user enters it by hand on whatever day they pay
+ *           (a chit, a hand loan, anything "some time this month")
+ */
+export const RULE_MODES = ['auto', 'manual'] as const;
+export type RuleMode = (typeof RULE_MODES)[number];
+
+/** "this month" and friends, for remind-only rows on Home. */
+export const PERIOD_WORD: Record<RecurrenceFrequency, string> = {
+  weekly: 'this week',
+  monthly: 'this month',
+  yearly: 'this year',
+};
+
 /** Days before the due date to remind; 0 = on the day. */
 export const REMIND_OPTIONS = [0, 1, 2, 3, 7] as const;
 
@@ -34,6 +50,7 @@ export interface RecurringInput {
   endDate: string | null;
   remindDaysBefore: number;
   paused: boolean;
+  mode: RuleMode;
   /** the loan this rule pays (lesson 19); its entries carry the same loanId */
   loanId: string | null;
   /** the savings goal this rule feeds (lesson 21); its entries carry the same goalId */
@@ -73,6 +90,7 @@ export function ruleFromPrefill(prefill: RecurringPrefill, today: string): Recur
     endDate: null,
     remindDaysBefore: 1,
     paused: false,
+    mode: 'auto',
     loanId: null,
     goalId: prefill.goalId ?? null,
   };
