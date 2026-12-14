@@ -116,3 +116,9 @@ Three details worth copying:
 ## Added later: the keyboard must never hide the input
 
 On Android the keyboard used to cover the field being typed in. Cause: since Expo SDK 54 every Android app is edge-to-edge, so the window no longer resizes when the keyboard opens (the old `adjustResize` behaviour). The fix lives in one place, `components/Screen.tsx`: `KeyboardAvoidingView` uses `behavior="padding"` on both platforms, so the screen shrinks by the keyboard height and the focused field scrolls into view. Because every screen renders inside `<Screen>`, all forms (login, sign up, add expense, budget, import) and the list search box got the fix at once. That is the payoff of a shared screen wrapper.
+
+## Added later: Settings as grouped, collapsible sections
+
+By lesson 25 Settings had eleven rows in one flat list. The redesign groups them the way most finance apps do: a compact profile card with a pill naming the ledger you are on (lesson 25), then **Money / Insights / Sharing / Data** sections, each a card with a tinted icon, a count and a chevron. Tapping the header folds the section; `LayoutAnimation.configureNext` in the handler animates the height change (on old-architecture Android it needs `setLayoutAnimationEnabledExperimental`, a no-op on the new one).
+
+Every row has a live status on the right ("2 · ₹21k", "3 rules", "Off", "Priya's household") read from the same selectors the feature screens use. The sections are plain data (`SettingsSection[]`) rendered by one loop, so adding a feature is one object literal, and the route type `SettingsRoute` is derived from `RootStackParamList` so a typo in a route name fails to compile.
