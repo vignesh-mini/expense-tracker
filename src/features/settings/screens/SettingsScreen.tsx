@@ -22,7 +22,8 @@ export function SettingsScreen() {
   const initial = (user?.displayName ?? user?.email ?? '?').charAt(0).toUpperCase();
 
   return (
-    <Screen edges={[]}>
+    // Lesson 25 added a row too many for one screen: scroll, with room for the floating tab bar.
+    <Screen scroll edges={[]}>
       <View style={styles.card}>
         <PrimaryGradient style={styles.avatar}>
           <Text style={styles.avatarText}>{initial}</Text>
