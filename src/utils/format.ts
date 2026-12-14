@@ -17,6 +17,21 @@ export function formatCurrency(amount: number, currency = 'INR', locale = 'en-IN
   }
 }
 
+/**
+ * Indian short form for tight rows: 115505 -> "₹1.16L", 2500000 -> "₹25L",
+ * 8000 -> "₹8,000" (whole rupees). Used where a full "₹23,84,495.00" would
+ * truncate, such as the goal progress line.
+ */
+export function formatCurrencyShort(amount: number): string {
+  const abs = Math.abs(amount);
+  const sign = amount < 0 ? '-' : '';
+  // "1.50" -> "1.5", "25.00" -> "25"; the dot is removed only together with trailing zeros.
+  const trim = (n: number) => n.toFixed(2).replace(/\.?0+$/, '');
+  if (abs >= 1_00_00_000) return `${sign}₹${trim(abs / 1_00_00_000)}Cr`;
+  if (abs >= 1_00_000) return `${sign}₹${trim(abs / 1_00_000)}L`;
+  return `${sign}₹${Math.round(abs).toLocaleString('en-IN')}`;
+}
+
 /** Date object -> "YYYY-MM-DD" in LOCAL time (we never want UTC shifting a day). */
 export function toISODate(date: Date): string {
   const y = date.getFullYear();

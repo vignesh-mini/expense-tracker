@@ -77,7 +77,7 @@ export function SettingsScreen() {
         <MenuRow
           icon="trash-outline"
           title="Data tools"
-          subtitle="Remove income, accounts, rules or loans to start over"
+          subtitle="Remove income, accounts, rules, loans or goals to start over"
           onPress={() => navigation.navigate('DataTools')}
         />
       </View>

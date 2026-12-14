@@ -1,4 +1,11 @@
-import { daysInMonth, formatRelativeTime, isValidISODate, sanitizeAmountInput, shiftMonth } from '../format';
+import {
+  daysInMonth,
+  formatCurrencyShort,
+  formatRelativeTime,
+  isValidISODate,
+  sanitizeAmountInput,
+  shiftMonth,
+} from '../format';
 
 describe('shiftMonth', () => {
   it('rolls the year over in both directions', () => {
@@ -39,5 +46,16 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime('2026-12-11T09:59:40', now)).toBe('just now');
     expect(formatRelativeTime('2026-12-11T09:45:00', now)).toBe('15 min ago');
     expect(formatRelativeTime('2026-12-11T07:00:00', now)).toBe('3 h ago');
+  });
+});
+
+describe('formatCurrencyShort', () => {
+  it('uses lakh and crore above a lakh and whole rupees below', () => {
+    expect(formatCurrencyShort(115505)).toBe('₹1.16L');
+    expect(formatCurrencyShort(2500000)).toBe('₹25L');
+    expect(formatCurrencyShort(2384495)).toBe('₹23.84L');
+    expect(formatCurrencyShort(15000000)).toBe('₹1.5Cr');
+    expect(formatCurrencyShort(8000)).toBe('₹8,000');
+    expect(formatCurrencyShort(-250000)).toBe('-₹2.5L');
   });
 });

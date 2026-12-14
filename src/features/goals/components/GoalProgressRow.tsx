@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { IconTile } from '@/components/IconTile';
 import { colors, radius, spacing, typography } from '@/theme';
-import { formatCurrency } from '@/utils/format';
+import { formatCurrencyShort } from '@/utils/format';
 import { describePace } from '../describe';
 import type { GoalSummary } from '../math';
 
@@ -35,7 +35,7 @@ export function GoalProgressRow({ summary, onPress, dim }: GoalProgressRowProps)
           <View style={[styles.fill, { width: `${summary.percent}%`, backgroundColor: goal.color }]} />
         </View>
         <Text style={styles.meta} numberOfLines={1}>
-          {formatCurrency(summary.saved)} of {formatCurrency(goal.targetAmount)} · {describePace(summary)}
+          {formatCurrencyShort(summary.saved)} of {formatCurrencyShort(goal.targetAmount)} · {describePace(summary)}
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
