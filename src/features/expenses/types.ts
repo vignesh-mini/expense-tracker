@@ -61,6 +61,8 @@ export const INCOME_CATEGORIES = [
   'freelance',
   'interest',
   'rental',
+  // employer/employee retirement contributions that never touch the bank (PF, NPS); track them into their own account
+  'provident_fund',
   'gift',
   'refund',
   // money a borrower paid back to me (lesson 19); return of capital, shown as income for simplicity

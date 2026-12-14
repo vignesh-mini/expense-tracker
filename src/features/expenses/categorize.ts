@@ -138,6 +138,7 @@ const RULES: readonly (readonly [BuiltInCategory, readonly string[]])[] = [
       'tax',
     ],
   ],
+  // (income titles are not classified: the notes importer only imports spending)
   ['health', ['hospital', 'doctor', 'tablet', 'medicine', 'pharmacy', 'clinic', 'scan', ' lab ', 'dental']],
   ['entertainment', ['movie', 'cinema', 'netflix', 'game', 'spotify', 'hotstar', 'prime', 'theatre']],
   [

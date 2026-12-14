@@ -53,6 +53,7 @@ export const INCOME_META: Record<IncomeCategory, CategoryMeta> = {
   freelance: { label: 'Freelance', icon: 'laptop-outline', color: '#4ADE80' },
   interest: { label: 'Interest', icon: 'analytics-outline', color: '#A3E635' },
   rental: { label: 'Rent received', icon: 'home-outline', color: '#86EFAC' },
+  provident_fund: { label: 'PF / retirement', icon: 'shield-checkmark-outline', color: '#FCD34D' },
   gift: { label: 'Gift', icon: 'gift-outline', color: '#F472B6' },
   refund: { label: 'Refund', icon: 'return-down-back-outline', color: '#60A5FA' },
   loan_repaid: { label: 'Loan repaid to me', icon: 'return-up-back-outline', color: '#5EEAD4' },
