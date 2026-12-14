@@ -132,6 +132,7 @@ export function parseExpenseNotes(text: string, options: ParseOptions = {}): Par
       accountId: null,
       toAccountId: null,
       recurringId: null,
+      loanId: null,
       title,
       amount: Math.round(amount * 100) / 100,
       category: guessCategory(title, options.customCategories),

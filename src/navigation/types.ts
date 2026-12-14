@@ -21,10 +21,10 @@ export type RootStackParamList = {
   // App group (rendered only while signed in)
   Tabs: NavigatorScreenParams<AppTabsParamList> | undefined;
   /**
-   * No id = create a new transaction (of `kind`, default expense);
-   * id = edit that transaction. The form can still switch kinds (lesson 15).
+   * No id = create a new transaction (of `kind`, default expense); id = edit
+   * that transaction. `loanId` pre-fills a payment towards that loan (lesson 19).
    */
-  AddEditExpense: { expenseId?: string; kind?: TransactionKind } | undefined;
+  AddEditExpense: { expenseId?: string; kind?: TransactionKind; loanId?: string } | undefined;
   /** Monthly caps per category (lesson 10). */
   Budget: undefined;
   /** Paste a month of notes and add them in one go (lesson 14). */
@@ -40,9 +40,13 @@ export type RootStackParamList = {
   AddEditAccount: { accountId?: string } | undefined;
   /** Lesson 16: the tray behind the bell on Home. */
   Notifications: undefined;
-  /** Lesson 18: rules that add transactions and remind you. */
+  /** Lesson 18: rules that add transactions and remind you. `loanId` pre-fills an EMI rule. */
   Recurring: undefined;
-  AddEditRecurring: { ruleId?: string } | undefined;
+  AddEditRecurring: { ruleId?: string; loanId?: string } | undefined;
+  /** Lesson 19: what I owe and what is owed to me. */
+  Loans: undefined;
+  LoanDetail: { loanId: string };
+  AddEditLoan: { loanId?: string } | undefined;
 };
 
 // Makes the plain `useNavigation()` hook aware of our routes everywhere,

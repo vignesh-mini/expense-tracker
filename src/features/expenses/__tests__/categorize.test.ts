@@ -7,7 +7,7 @@ describe('guessCategory', () => {
     ['Hotel tiffin', 'food'],
     ['Petrol bunk', 'petrol'],
     ['Parking', 'transport'],
-    ['Gold loan', 'bills'],
+    ['Gold loan', 'loan'],
     ['Tablet', 'health'],
     ['Fruits', 'fruits'],
     ['Monthly SIP', 'investment'],

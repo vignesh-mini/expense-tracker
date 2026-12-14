@@ -38,6 +38,7 @@ export const CATEGORY_META: Record<BuiltInCategory, CategoryMeta> = {
   savings: { label: 'Savings', icon: 'cash-outline', color: '#FACC15' },
   // Savings = money parked (FD, RD, chit); Investment = money put at risk (SIP, stocks, gold).
   investment: { label: 'Investment', icon: 'trending-up-outline', color: '#818CF8' },
+  loan: { label: 'Loan & EMI', icon: 'calculator-outline', color: '#D946EF' },
   other: { label: 'Other', icon: 'ellipsis-horizontal-circle-outline', color: '#94A3B8' },
 };
 
@@ -54,6 +55,7 @@ export const INCOME_META: Record<IncomeCategory, CategoryMeta> = {
   rental: { label: 'Rent received', icon: 'home-outline', color: '#86EFAC' },
   gift: { label: 'Gift', icon: 'gift-outline', color: '#F472B6' },
   refund: { label: 'Refund', icon: 'return-down-back-outline', color: '#60A5FA' },
+  loan_repaid: { label: 'Loan repaid to me', icon: 'return-up-back-outline', color: '#5EEAD4' },
   other_income: { label: 'Other income', icon: 'add-circle-outline', color: '#94A3B8' },
 };
 

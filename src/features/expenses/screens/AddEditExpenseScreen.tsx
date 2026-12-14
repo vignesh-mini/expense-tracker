@@ -13,13 +13,21 @@ import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import { NewCategoryPanel } from '@/features/categories/components/NewCategoryPanel';
 import { INCOME_OPTIONS, selectCategoryOptions } from '@/features/categories/selectors';
+import { selectLoanById } from '@/features/loans/selectors';
+import type { Loan } from '@/features/loans/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { currencySymbol, daysAgoISO, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
 import { CategoryGrid } from '../components/CategoryGrid';
 import { addExpense, deleteExpense, selectExpensesMutating, updateExpense } from '../expensesSlice';
 import { selectExpenseById } from '../selectors';
-import { TRANSFER_CATEGORY, type ExpenseCategory, type TransactionInput, type TransactionKind } from '../types';
+import {
+  TRANSFER_CATEGORY,
+  type ExpenseCategory,
+  type Transaction,
+  type TransactionInput,
+  type TransactionKind,
+} from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditExpense'>;
 
@@ -32,6 +40,21 @@ const KIND_OPTIONS = [
 ] as const;
 
 /** Every string that differs between the three kinds, in one table instead of scattered ternaries. */
+/** Starting values for a loan payment (lesson 19): the EMI, into the loan's account, filed as debt. */
+function paymentSeed(loan: Loan) {
+  const owed = loan.direction === 'owed';
+  return {
+    kind: owed ? 'expense' : 'income',
+    title: `${owed ? 'EMI' : 'Repayment'}: ${loan.title}`,
+    amount: loan.emi ?? 0,
+    category: owed ? 'loan' : 'loan_repaid',
+    accountId: loan.accountId,
+    toAccountId: null,
+    date: todayISO(),
+    note: '',
+  } as const satisfies Partial<Transaction>;
+}
+
 const COPY: Record<
   TransactionKind,
   { title: string; amountLabel: string; titlePlaceholder: string; accountLabel: string; save: string }
@@ -77,6 +100,10 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const expenseId = route.params?.expenseId;
   const existing = useAppSelector((state) => (expenseId ? selectExpenseById(state, expenseId) : undefined));
   const mutating = useAppSelector(selectExpensesMutating);
+  // A payment towards a loan: opened from the loan screen, or an existing payment being edited.
+  const loanId = expenseId ? (existing?.loanId ?? null) : (route.params?.loanId ?? null);
+  const loan = useAppSelector((state) => (loanId ? selectLoanById(state, loanId) : undefined));
+  const seed = existing ?? (loan ? paymentSeed(loan) : undefined);
   const categoryOptions = useAppSelector(selectCategoryOptions);
   const accounts = useAppSelector(selectAccounts);
   const dispatch = useAppDispatch();
@@ -84,8 +111,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
 
   const [kind, setKind] = useState<TransactionKind>(existing?.kind ?? route.params?.kind ?? 'expense');
   // Keep inputs as strings while typing; convert to numbers only on submit.
-  const [title, setTitle] = useState(existing?.title ?? '');
-  const [amount, setAmount] = useState(existing ? String(existing.amount) : '');
+  const [title, setTitle] = useState(seed?.title ?? '');
+  const [amount, setAmount] = useState(seed && seed.amount > 0 ? String(seed.amount) : '');
   // One category state per kind, so switching Expense -> Income -> Expense keeps the choice.
   const [expenseCategory, setExpenseCategory] = useState<ExpenseCategory>(
     existing?.kind === 'expense' ? existing.category : 'food',
@@ -96,8 +123,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   // A new transaction defaults to the first account so most entries need no extra tap.
   const [accountId, setAccountId] = useState<string | null>(existing ? existing.accountId : (accounts[0]?.id ?? null));
   const [toAccountId, setToAccountId] = useState<string | null>(existing?.toAccountId ?? null);
-  const [date, setDate] = useState(existing && isValidISODate(existing.date) ? existing.date : todayISO());
-  const [note, setNote] = useState(existing?.note ?? '');
+  const [date, setDate] = useState(seed && isValidISODate(seed.date) ? seed.date : todayISO());
+  const [note, setNote] = useState(seed?.note ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const copy = COPY[kind];
@@ -141,6 +168,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       toAccountId: kind === 'transfer' ? toAccountId : null,
       // Editing keeps the link to the rule that made it; a hand-typed entry has none.
       recurringId: existing?.recurringId ?? null,
+      loanId: existing?.loanId ?? loan?.id ?? null,
     };
   }
 
@@ -189,6 +217,12 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       <View style={styles.kindRow}>
         <Segmented options={KIND_OPTIONS} value={kind} onChange={setKind} />
       </View>
+      {loan ? (
+        <Text style={styles.loanNote}>
+          Payment towards {loan.title}
+          {loan.party ? ` (${loan.party})` : ''}
+        </Text>
+      ) : null}
 
       {/* ----- Amount: the hero field ----- */}
       <PrimaryGradient style={[styles.amountCard, errors.amount ? styles.amountCardError : null]}>
@@ -299,6 +333,14 @@ function QuickDate({ label, selected, onPress }: { label: string; selected: bool
 
 const styles = StyleSheet.create({
   kindRow: { alignItems: 'center', marginBottom: spacing.md },
+  loanNote: {
+    textAlign: 'center',
+    color: colors.primaryLight,
+    fontSize: typography.small,
+    fontWeight: '600',
+    marginTop: -spacing.sm,
+    marginBottom: spacing.md,
+  },
   amountCard: {
     alignItems: 'center',
     borderRadius: radius.xl,

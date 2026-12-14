@@ -17,6 +17,7 @@ function rule(overrides: Partial<RecurringRule>): RecurringRule {
     endDate: null,
     remindDaysBefore: 2,
     paused: false,
+    loanId: null,
     lastGeneratedDate: null,
     lastReminderDate: null,
     createdAt: '',
@@ -68,6 +69,7 @@ describe('planProcessing', () => {
     accountId: null,
     toAccountId: null,
     recurringId: 'r1',
+    loanId: null,
     createdAt: '',
     updatedAt: '',
   };

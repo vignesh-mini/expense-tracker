@@ -34,6 +34,8 @@ export interface RecurringInput {
   endDate: string | null;
   remindDaysBefore: number;
   paused: boolean;
+  /** the loan this rule pays (lesson 19); its entries carry the same loanId */
+  loanId: string | null;
 }
 
 export interface RecurringRule extends RecurringInput {

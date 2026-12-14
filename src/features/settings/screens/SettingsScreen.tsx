@@ -47,6 +47,13 @@ export function SettingsScreen() {
         />
         <View style={styles.divider} />
         <MenuRow
+          icon="calculator-outline"
+          title="Loans & debts"
+          subtitle="What you owe, what others owe you, EMIs"
+          onPress={() => navigation.navigate('Loans')}
+        />
+        <View style={styles.divider} />
+        <MenuRow
           icon="wallet-outline"
           title="Monthly budget"
           subtitle={hasBudget ? 'Caps and alerts are on' : 'Not set'}

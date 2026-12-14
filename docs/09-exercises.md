@@ -84,6 +84,8 @@ Create an Expo account, run `npx eas-cli@latest build --profile preview --platfo
 - A "Manage categories" screen under Settings: rename, re-icon and delete custom categories, reassigning their expenses to Other (or to a category the user picks) before deleting
 - Rename the `expenses` collection to `transactions` with a one-time in-app migration (copy, verify counts, switch the service, delete the old documents), then rename the folder and slice to match
 - "Reassign to another account" when deleting an account: a batch update over every transaction that names it
+- Amortisation for loans: split each EMI into interest and principal from the rate, and show the true remaining principal and total interest paid
+- Treat "Loan repaid to me" as return of capital: exclude it from income in the cash-flow selectors while keeping it in account balances
 
 ## How to know you have learned it
 

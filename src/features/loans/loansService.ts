@@ -1,0 +1,89 @@
+/**
+ * Firestore access for loans. The only file in this feature that imports
+ * from 'firebase/firestore'.
+ *
+ * Data model:  users/{uid}/loans/{loanId}      the terms
+ *              payments = transactions with `loanId` (users/{uid}/expenses)
+ */
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  orderBy,
+  query,
+  updateDoc,
+  type DocumentData,
+  type QueryDocumentSnapshot,
+} from 'firebase/firestore';
+import { getDb } from '@/services/firebase';
+import { LOAN_DIRECTIONS, LOAN_TYPES, type Loan, type LoanDirection, type LoanInput, type LoanType } from './types';
+
+function loansCollection(uid: string) {
+  return collection(getDb(), 'users', uid, 'loans');
+}
+
+const text = (value: unknown, fallback = '') => (typeof value === 'string' ? value : fallback);
+const numberOrNull = (value: unknown) => {
+  const n = Number(value);
+  return value === null || value === undefined || !Number.isFinite(n) ? null : n;
+};
+
+function toLoan(snapshot: QueryDocumentSnapshot<DocumentData>): Loan {
+  const data = snapshot.data();
+  return {
+    id: snapshot.id,
+    direction: (LOAN_DIRECTIONS as readonly string[]).includes(String(data.direction))
+      ? (data.direction as LoanDirection)
+      : 'owed',
+    type: (LOAN_TYPES as readonly string[]).includes(String(data.type)) ? (data.type as LoanType) : 'other',
+    party: text(data.party),
+    title: text(data.title, 'Loan'),
+    principal: Number(data.principal ?? 0),
+    interestRate: Number(data.interestRate ?? 0),
+    emi: numberOrNull(data.emi),
+    dueDay: numberOrNull(data.dueDay),
+    startDate: text(data.startDate, '2000-01-01'),
+    tenureMonths: numberOrNull(data.tenureMonths),
+    accountId: typeof data.accountId === 'string' ? data.accountId : null,
+    note: text(data.note),
+    closed: data.closed === true,
+    createdAt: text(data.createdAt),
+    updatedAt: text(data.updatedAt),
+  };
+}
+
+export async function fetchLoans(uid: string): Promise<Loan[]> {
+  const snapshot = await getDocs(query(loansCollection(uid), orderBy('createdAt', 'asc')));
+  return snapshot.docs.map(toLoan);
+}
+
+export async function addLoan(uid: string, input: LoanInput): Promise<Loan> {
+  const now = new Date().toISOString();
+  const data = { ...input, createdAt: now, updatedAt: now };
+  const ref = await addDoc(loansCollection(uid), data);
+  return { id: ref.id, ...data };
+}
+
+export interface LoanUpdate {
+  id: string;
+  changes: Partial<LoanInput>;
+}
+
+export interface LoanUpdateResult {
+  id: string;
+  changes: Partial<LoanInput> & { updatedAt: string };
+}
+
+export async function updateLoan(uid: string, { id, changes }: LoanUpdate): Promise<LoanUpdateResult> {
+  const patch = { ...changes, updatedAt: new Date().toISOString() };
+  await updateDoc(doc(loansCollection(uid), id), patch);
+  return { id, changes: patch };
+}
+
+/** Payments keep their loanId; they are history, and the detail screen simply disappears. */
+export async function deleteLoan(uid: string, id: string): Promise<string> {
+  await deleteDoc(doc(loansCollection(uid), id));
+  return id;
+}

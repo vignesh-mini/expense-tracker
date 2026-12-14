@@ -6,6 +6,7 @@ rules_version = '2';
 // Data layout:  users/{userId}/expenses/{expenseId}     one document per transaction (expense, income, transfer)
 //               users/{userId}/accounts/{accountId}     one document per account
 //               users/{userId}/recurring/{ruleId}       one document per recurring rule
+//               users/{userId}/loans/{loanId}           one document per loan
 //               users/{userId}/settings/budget          one document, fixed id
 // Rule:         a signed-in user may only read/write documents under their OWN userId.
 service cloud.firestore {
@@ -26,6 +27,11 @@ service cloud.firestore {
 
     // Lesson 18: recurring rules, one document each.
     match /users/{userId}/recurring/{ruleId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Lesson 19: loans, one document each; payments are transactions with a loanId.
+    match /users/{userId}/loans/{loanId} {
       allow read, write: if isOwner(userId);
     }
 

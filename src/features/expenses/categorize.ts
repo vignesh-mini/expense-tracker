@@ -109,6 +109,8 @@ const RULES: readonly (readonly [BuiltInCategory, readonly string[]])[] = [
       'burger',
     ],
   ],
+  // Debt words sit above bills: "loan" and "emi" used to land in bills.
+  ['loan', ['loan', ' emi', 'kadan', 'instalment', 'installment', 'repay']],
   // Fuel words moved here from `transport`; the rule must stay above it.
   ['petrol', ['petrol', 'diesel', 'fuel', 'bunk']],
   [

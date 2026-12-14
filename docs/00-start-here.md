@@ -81,6 +81,7 @@ A bank analogy that holds up well: you never walk into the vault (state) yoursel
 | 16 Home and notifications | 30 min | Composition-only screens, a device-local slice, prepare callbacks |
 | 17 Quality tooling | 30 min | What lint caught, pure-function tests, the error boundary |
 | 18 Recurring and reminders | 60 min | Template + schedule, idempotent processing, scheduled notifications |
+| 19 Loans and debts | 45 min | Payments as tagged transactions, composing features, honest net worth |
 | 09 Exercises | ongoing | Make it yours |
 
 ## Run it now

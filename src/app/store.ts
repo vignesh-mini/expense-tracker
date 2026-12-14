@@ -17,6 +17,7 @@ import authReducer from '@/features/auth/authSlice';
 import budgetReducer from '@/features/budgets/budgetSlice';
 import categoriesReducer from '@/features/categories/categoriesSlice';
 import expensesReducer from '@/features/expenses/expensesSlice';
+import loansReducer from '@/features/loans/loansSlice';
 import notificationsReducer from '@/features/notifications/notificationsSlice';
 import recurringReducer from '@/features/recurring/recurringSlice';
 
@@ -37,6 +38,8 @@ export const store = configureStore({
     notifications: notificationsReducer,
     //   state.recurring -> managed by recurringSlice (lesson 18)
     recurring: recurringReducer,
+    //   state.loans -> managed by loansSlice (lesson 19)
+    loans: loansReducer,
   },
 });
 

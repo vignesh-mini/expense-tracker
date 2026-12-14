@@ -14,6 +14,8 @@ import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import { INCOME_OPTIONS, selectCategoryOptions } from '@/features/categories/selectors';
 import { CategoryGrid } from '@/features/expenses/components/CategoryGrid';
 import { TRANSFER_CATEGORY, type ExpenseCategory, type TransactionKind } from '@/features/expenses/types';
+import { emiRuleFor } from '@/features/loans/emiRule';
+import { selectLoanById } from '@/features/loans/selectors';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, typography } from '@/theme';
 import { sanitizeAmountInput, todayISO } from '@/utils/format';
@@ -49,6 +51,10 @@ const FREQUENCY_OPTIONS = RECURRENCE_FREQUENCIES.map((key) => ({ key, label: FRE
 export function AddEditRecurringScreen({ route, navigation }: Props) {
   const ruleId = route.params?.ruleId;
   const existing = useAppSelector((state) => (ruleId ? selectRecurringById(state, ruleId) : undefined));
+  // Opened from a loan (lesson 19): the rule starts pre-filled as that loan's EMI.
+  const loanId = existing?.loanId ?? route.params?.loanId ?? null;
+  const loan = useAppSelector((state) => (loanId ? selectLoanById(state, loanId) : undefined));
+  const seed = existing ?? (loan ? emiRuleFor(loan, todayISO()) : undefined);
   const saving = useAppSelector(selectRecurringSaving);
   const categoryOptions = useAppSelector(selectCategoryOptions);
   const accounts = useAppSelector(selectAccounts);
@@ -56,8 +62,8 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
   const dialog = useDialog();
 
   const [kind, setKind] = useState<TransactionKind>(existing?.kind ?? 'expense');
-  const [title, setTitle] = useState(existing?.title ?? '');
-  const [amount, setAmount] = useState(existing ? String(existing.amount) : '');
+  const [title, setTitle] = useState(seed?.title ?? '');
+  const [amount, setAmount] = useState(seed ? String(seed.amount) : '');
   const [expenseCategory, setExpenseCategory] = useState<ExpenseCategory>(
     existing?.kind === 'expense' ? existing.category : 'bills',
   );
@@ -67,12 +73,12 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
   const [accountId, setAccountId] = useState<string | null>(existing ? existing.accountId : (accounts[0]?.id ?? null));
   const [toAccountId, setToAccountId] = useState<string | null>(existing?.toAccountId ?? null);
   const [frequency, setFrequency] = useState<RecurrenceFrequency>(existing?.frequency ?? 'monthly');
-  const [startDate, setStartDate] = useState(existing?.startDate ?? todayISO());
-  const [hasEnd, setHasEnd] = useState(Boolean(existing?.endDate));
-  const [endDate, setEndDate] = useState(existing?.endDate ?? addDays(todayISO(), 365));
-  const [remindDaysBefore, setRemindDaysBefore] = useState(existing?.remindDaysBefore ?? 1);
-  const [paused, setPaused] = useState(existing?.paused ?? false);
-  const [note, setNote] = useState(existing?.note ?? '');
+  const [startDate, setStartDate] = useState(seed?.startDate ?? todayISO());
+  const [hasEnd, setHasEnd] = useState(Boolean(seed?.endDate));
+  const [endDate, setEndDate] = useState(seed?.endDate ?? addDays(todayISO(), 365));
+  const [remindDaysBefore, setRemindDaysBefore] = useState(seed?.remindDaysBefore ?? 1);
+  const [paused, setPaused] = useState(seed?.paused ?? false);
+  const [note, setNote] = useState(seed?.note ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
 
   function validate(): RecurringInput | null {
@@ -103,6 +109,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
       endDate: hasEnd ? endDate : null,
       remindDaysBefore,
       paused,
+      loanId,
     };
   }
 

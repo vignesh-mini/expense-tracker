@@ -23,6 +23,7 @@ import {
   type CategoryTotal,
 } from '@/features/expenses/selectors';
 import type { TransactionKind } from '@/features/expenses/types';
+import { selectDebtTotals, selectTotalNetWorth, selectUpcomingLoanDues } from '@/features/loans/selectors';
 import { selectUnreadCount } from '@/features/notifications/notificationsSlice';
 import { describeDue } from '@/features/recurring/schedule';
 import { selectUpcomingDues } from '@/features/recurring/selectors';
@@ -72,6 +73,29 @@ export function HomeScreen() {
   const unread = useAppSelector(selectUnreadCount);
   const today = todayISO();
   const upcoming = useAppSelector((state) => selectUpcomingDues(state, today, 7));
+  const loanDues = useAppSelector((state) => selectUpcomingLoanDues(state, today, 7));
+  const debts = useAppSelector((state) => selectDebtTotals(state, today));
+  const totalNetWorth = useAppSelector((state) => selectTotalNetWorth(state, today));
+
+  // Rule dues and loan dues share one list; a loan with an EMI rule appears only as the rule.
+  const upcomingAll = [
+    ...upcoming.map((due) => ({
+      key: `rule-${due.rule.id}`,
+      title: due.rule.title,
+      dueDate: due.dueDate,
+      daysUntil: due.daysUntil,
+      amount: due.rule.amount,
+      income: due.rule.kind === 'income',
+    })),
+    ...loanDues.map((due) => ({
+      key: `loan-${due.summary.loan.id}`,
+      title: `${due.summary.loan.direction === 'owed' ? 'EMI' : 'Repayment'}: ${due.summary.loan.title}`,
+      dueDate: due.dueDate,
+      daysUntil: due.daysUntil,
+      amount: due.summary.loan.emi ?? due.summary.remaining,
+      income: due.summary.loan.direction === 'lent',
+    })),
+  ].sort((a, b) => a.daysUntil - b.daysUntil);
 
   const firstName = (user?.displayName ?? '').trim().split(' ')[0] || 'there';
   const setAsideMonth = sumSetAside(monthByCategory);
@@ -113,7 +137,7 @@ export function HomeScreen() {
       <PrimaryGradient style={styles.hero}>
         <Text style={styles.heroLabel}>Total balance</Text>
         <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>
-          {formatCurrency(netWorth)}
+          {formatCurrency(totalNetWorth)}
         </Text>
         {accountRows.length === 0 ? (
           <Pressable onPress={() => navigation.navigate('Accounts')} hitSlop={6}>
@@ -124,6 +148,12 @@ export function HomeScreen() {
             across {accountRows.length} {accountRows.length === 1 ? 'account' : 'accounts'}
           </Text>
         )}
+        {debts.openCount > 0 ? (
+          <Text style={styles.heroMeta}>
+            accounts {formatCurrency(netWorth)} · owe {formatCurrency(debts.owed)} · owed to you{' '}
+            {formatCurrency(debts.lent)}
+          </Text>
+        ) : null}
         <View style={styles.heroRow}>
           <HeroStat label="In this month" value={flow.income} />
           <HeroStat label="Out" value={flow.spent} />
@@ -159,23 +189,38 @@ export function HomeScreen() {
         />
       </Card>
 
+      <Card
+        title="Loans & debts"
+        action={{ label: debts.openCount > 0 ? 'Manage' : 'Add', onPress: () => navigation.navigate('Loans') }}
+      >
+        {debts.openCount === 0 ? (
+          <Text style={styles.hint}>Track EMIs, gold loans and hand loans, and money friends owe you.</Text>
+        ) : (
+          <>
+            <SummaryRow label="You owe" value={debts.owed} color={colors.danger} />
+            <SummaryRow label="Owed to you" value={debts.lent} color={colors.success} />
+            <SummaryRow label="Open loans" hint="see each one for its finish line" value={debts.openCount} plain />
+          </>
+        )}
+      </Card>
+
       <AccountsCard rows={accountRows} netWorth={netWorth} onManage={() => navigation.navigate('Accounts')} />
 
       <Card title="Upcoming" action={{ label: 'Manage', onPress: () => navigation.navigate('Recurring') }}>
-        {upcoming.length === 0 ? (
+        {upcomingAll.length === 0 ? (
           <Text style={styles.hint}>Nothing due in the next 7 days. Add rent, salary or EMIs as recurring rules.</Text>
         ) : (
-          upcoming.map(({ rule, dueDate, daysUntil }) => (
-            <View key={rule.id} style={styles.upcomingRow}>
+          upcomingAll.map(({ key, title, dueDate, daysUntil, amount, income }) => (
+            <View key={key} style={styles.upcomingRow}>
               <View style={styles.summaryText}>
-                <Text style={styles.summaryLabel}>{rule.title}</Text>
+                <Text style={styles.summaryLabel}>{title}</Text>
                 <Text style={styles.summaryHint}>
                   {describeDue(daysUntil)} · {formatDate(dueDate)}
                 </Text>
               </View>
-              <Text style={[styles.summaryValue, rule.kind === 'income' && { color: colors.success }]}>
-                {rule.kind === 'income' ? '+' : ''}
-                {formatCurrency(rule.amount)}
+              <Text style={[styles.summaryValue, income && { color: colors.success }]}>
+                {income ? '+' : ''}
+                {formatCurrency(amount)}
               </Text>
             </View>
           ))
@@ -220,14 +265,29 @@ function QuickAction({ icon, label, onPress }: { icon: IoniconName; label: strin
   );
 }
 
-function SummaryRow({ label, hint, value, color }: { label: string; hint?: string; value: number; color?: string }) {
+function SummaryRow({
+  label,
+  hint,
+  value,
+  color,
+  plain,
+}: {
+  label: string;
+  hint?: string;
+  value: number;
+  color?: string;
+  /** show the number as-is (a count), not as currency */
+  plain?: boolean;
+}) {
   return (
     <View style={styles.summaryRow}>
       <View style={styles.summaryText}>
         <Text style={styles.summaryLabel}>{label}</Text>
         {hint ? <Text style={styles.summaryHint}>{hint}</Text> : null}
       </View>
-      <Text style={[styles.summaryValue, color ? { color } : null]}>{formatCurrency(value)}</Text>
+      <Text style={[styles.summaryValue, color ? { color } : null]}>
+        {plain ? String(value) : formatCurrency(value)}
+      </Text>
     </View>
   );
 }

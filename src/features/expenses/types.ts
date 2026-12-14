@@ -22,6 +22,8 @@ export const EXPENSE_CATEGORIES = [
   'vegetables',
   'savings',
   'investment',
+  // EMIs and loan repayments (lesson 19); kept apart from bills so debt is visible on its own
+  'loan',
   'other',
 ] as const;
 
@@ -61,6 +63,8 @@ export const INCOME_CATEGORIES = [
   'rental',
   'gift',
   'refund',
+  // money a borrower paid back to me (lesson 19); return of capital, shown as income for simplicity
+  'loan_repaid',
   'other_income',
 ] as const;
 export type IncomeCategory = (typeof INCOME_CATEGORIES)[number];
@@ -87,6 +91,8 @@ export interface TransactionInput {
   toAccountId: string | null;
   /** set when a recurring rule created this entry (lesson 18); null when typed by hand */
   recurringId: string | null;
+  /** set when this entry is a loan payment (lesson 19), so the loan balance can be derived */
+  loanId: string | null;
 }
 
 /** What is stored in Firestore and in Redux: the input plus server-side fields. */

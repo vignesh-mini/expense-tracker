@@ -21,6 +21,7 @@ A learning project that builds a real, working expense tracker from scratch with
 - Income and transfers alongside expenses; accounts (cash, bank, card, wallet) with derived balances and net worth; cash flow with a savings rate on the dashboard
 - A Home tab with total balance, quick actions, savings and recent activity, plus a notification bell with an in-app tray
 - Recurring rules (rent, salary, EMIs, SIPs) that add their transactions on the due date, catch up after days offline, and remind you before, even with the app closed
+- Loans and debts in both directions: terms, derived balances from tagged payments, EMI rules, projected finish month, net worth that subtracts what you owe
 - Dashboard: month or year view, spending-by-day / by-month bar chart, daily average, top day, change versus last month, category breakdown
 - Monthly budget with per-category caps: progress bars, over-budget banners, and alerts (in-app dialog + local notification) the moment a cap is crossed
 - Dark navy theme with gradient accents and glassy controls, driven entirely by design tokens
@@ -66,7 +67,8 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 16. [Home tab and the notification tray](docs/16-home-and-notifications.md): a screen made of composition, a slice with no thunks, prepare callbacks
 17. [Quality tooling](docs/17-quality-tooling.md): what lint found, tests for the pure parts, the error boundary
 18. [Recurring and reminders](docs/18-recurring-and-reminders.md): templates plus schedules, idempotent processing, scheduled OS notifications
-19. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+19. [Loans and debts](docs/19-loans-and-debts.md): payments as tagged transactions, EMIs through recurring rules, honest net worth
+20. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Project map
 
@@ -86,6 +88,7 @@ src/
     dashboard/ screens/, components/              month / year view, charts, insights
     notifications/ types, notificationsService, notificationsSlice, useNotificationsSync, screens/
     recurring/ types, schedule (pure), recurringService, recurringSlice, selectors, useRecurringProcessor, screens/
+    loans/     types, math (pure), emiRule, loansService, loansSlice, selectors, useLoansLoader, screens/
     settings/  screens/
   navigation/ types.ts, AppTabs.tsx, FloatingTabBar.tsx, RootNavigator.tsx
   services/   firebase.ts (lazy init), firebaseErrors.ts, notifications.ts

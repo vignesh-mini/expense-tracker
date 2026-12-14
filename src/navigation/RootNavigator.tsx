@@ -15,6 +15,9 @@ import { AddEditAccountScreen } from '@/features/accounts/screens/AddEditAccount
 import { NotificationsScreen } from '@/features/notifications/screens/NotificationsScreen';
 import { AddEditRecurringScreen } from '@/features/recurring/screens/AddEditRecurringScreen';
 import { RecurringScreen } from '@/features/recurring/screens/RecurringScreen';
+import { AddEditLoanScreen } from '@/features/loans/screens/AddEditLoanScreen';
+import { LoanDetailScreen } from '@/features/loans/screens/LoanDetailScreen';
+import { LoansScreen } from '@/features/loans/screens/LoansScreen';
 import { AppTabs } from './AppTabs';
 import type { RootStackParamList } from './types';
 
@@ -82,6 +85,14 @@ export function RootNavigator() {
             name="AddEditRecurring"
             component={AddEditRecurringScreen}
             options={({ route }) => ({ title: route.params?.ruleId ? 'Edit rule' : 'New rule' })}
+          />
+          <Stack.Screen name="Loans" component={LoansScreen} options={{ title: 'Loans & debts' }} />
+          {/* The real title (the loan's name) is set by the screen itself via setOptions. */}
+          <Stack.Screen name="LoanDetail" component={LoanDetailScreen} options={{ title: 'Loan' }} />
+          <Stack.Screen
+            name="AddEditLoan"
+            component={AddEditLoanScreen}
+            options={({ route }) => ({ title: route.params?.loanId ? 'Edit loan' : 'New loan' })}
           />
           <Stack.Screen
             name="AddEditAccount"
