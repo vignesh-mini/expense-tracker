@@ -24,7 +24,8 @@
     "plugins": [
       "expo-notifications",
       "expo-font",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-sharing"
     ],
     "backgroundColor": "#222834",
     "extra": {

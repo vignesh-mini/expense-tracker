@@ -84,6 +84,7 @@ A bank analogy that holds up well: you never walk into the vault (state) yoursel
 | 19 Loans and debts | 45 min | Payments as tagged transactions, composing features, honest net worth |
 | 20 Data tools | 15 min | Starting over on purpose: batch deletes, one honest confirmation |
 | 21 Goals and set-aside | 45 min | Set-aside semantics in one pure function, goals as target + tag, derived progress |
+| 22 Reports and export | 45 min | Monthly flows and category trends as pure maths, a stacked chart, CSV via the share sheet |
 | 09 Exercises | ongoing | Make it yours |
 
 ## Run it now

@@ -16,6 +16,7 @@ import { Pressable, type GestureResponderEvent, type LayoutChangeEvent } from 'r
 import Svg, { G, Line, Rect, Text as SvgText } from 'react-native-svg';
 import { colors } from '@/theme';
 import { formatCompact } from '@/utils/format';
+import { niceCeil } from './scale';
 
 export interface BarChartPoint {
   key: string;
@@ -42,15 +43,6 @@ interface BarChartProps {
 
 const PAD = { top: 30, right: 8, bottom: 22, left: 40 };
 const GRID_STEPS = 2;
-
-/** 1234 -> 2000, 480 -> 500, 7 -> 10: a ceiling that gives round axis labels. */
-function niceCeil(value: number): number {
-  if (value <= 0) return 1;
-  const magnitude = 10 ** Math.floor(Math.log10(value));
-  const normalized = value / magnitude; // 1 .. 9.99
-  const nice = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
-  return nice * magnitude;
-}
 
 export function BarChart({
   data,

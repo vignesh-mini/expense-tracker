@@ -61,6 +61,13 @@ export function SettingsScreen() {
         />
         <View style={styles.divider} />
         <MenuRow
+          icon="trending-up-outline"
+          title="Reports & export"
+          subtitle="Month by month, category trends, CSV for Excel or Sheets"
+          onPress={() => navigation.navigate('Reports')}
+        />
+        <View style={styles.divider} />
+        <MenuRow
           icon="wallet-outline"
           title="Monthly budget"
           subtitle={hasBudget ? 'Caps and alerts are on' : 'Not set'}

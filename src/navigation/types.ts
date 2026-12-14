@@ -51,6 +51,8 @@ export type RootStackParamList = {
   AddEditLoan: { loanId?: string } | undefined;
   /** Lesson 20: wipe parts of the ledger on purpose. */
   DataTools: undefined;
+  /** Lesson 22: month-by-month cash flow, category trends, CSV export. */
+  Reports: undefined;
   /** Lesson 21: savings goals. */
   Goals: undefined;
   AddEditGoal: { goalId?: string } | undefined;

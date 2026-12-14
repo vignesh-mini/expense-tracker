@@ -21,6 +21,7 @@ import { LoansScreen } from '@/features/loans/screens/LoansScreen';
 import { DataToolsScreen } from '@/features/settings/screens/DataToolsScreen';
 import { AddEditGoalScreen } from '@/features/goals/screens/AddEditGoalScreen';
 import { GoalsScreen } from '@/features/goals/screens/GoalsScreen';
+import { ReportsScreen } from '@/features/reports/screens/ReportsScreen';
 import { AppTabs } from './AppTabs';
 import type { RootStackParamList } from './types';
 
@@ -99,6 +100,7 @@ export function RootNavigator() {
           />
           <Stack.Screen name="DataTools" component={DataToolsScreen} options={{ title: 'Data tools' }} />
           <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: 'Savings goals' }} />
+          <Stack.Screen name="Reports" component={ReportsScreen} options={{ title: 'Reports & export' }} />
           <Stack.Screen
             name="AddEditGoal"
             component={AddEditGoalScreen}
