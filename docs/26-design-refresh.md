@@ -56,3 +56,9 @@ Segmented controls and text fields follow the same idea: the selected segment is
 The first version of the focused-field glow applied `shadow.glow` to the field's wrapper the moment the input focused. On iOS that is fine. On Android, `shadow.glow` includes `elevation`, and adding elevation to a view group while its child `EditText` is taking focus makes the native view get rebuilt; the input loses focus before the keyboard opens, so nothing can be typed. Reproduced with `adb shell input tap` and `dumpsys input_method` (`mInputShown=false`), confirmed by removing the shadow.
 
 The rule that came out of it: **never change shadow or elevation props on an ancestor of a focused input in response to focus**. Borders and colours are safe. The glow is now `Platform.select({ ios: shadow.glow, default: {} })`, and the Android ring is the accent border alone.
+
+## A second pitfall from the same session: the keyboard "flicker" on Android
+
+Tapping a field made the whole form jump by about 600px and settle too high. Burst screenshots and `adb shell uiautomator dump` told the story: on Android with SDK 58 the window **already resizes** for the keyboard (the ScrollView's bottom lands exactly on the keyboard's top with no help from us). `KeyboardAvoidingView behavior="padding"` then added the keyboard's height again, using a frame it had measured before the resize, so for one frame the viewport was shrunk twice; Android's native `ScrollView` scrolled the focused field into that tiny viewport, and when the padding corrected itself to zero the scroll offset stayed.
+
+Fix: `behavior={Platform.OS === 'ios' ? 'padding' : undefined}`. On Android the component is now a plain `View`, the window does the work, and the one `onLayout` reveal only runs when the field is still hidden. Lesson 12's "the keyboard must never hide the input" note described an earlier SDK; the device is the authority, so measure before adding keyboard workarounds.

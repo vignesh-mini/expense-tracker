@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useRef, type ReactNode } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -55,13 +56,6 @@ export function Screen({ children, scroll = false, padded = true, edges = ['top'
     });
   }, []);
 
-  // Keyboard just opened: wait a beat for the shrunken layout, then reveal the field.
-  useEffect(() => {
-    if (!scroll) return;
-    const sub = Keyboard.addListener('keyboardDidShow', () => setTimeout(revealFocusedInput, 100));
-    return () => sub.remove();
-  }, [scroll, revealFocusedInput]);
-
   const content = scroll ? (
     <ScrollView
       ref={scrollRef}
@@ -69,9 +63,12 @@ export function Screen({ children, scroll = false, padded = true, edges = ['top'
         offsetY.current = event.nativeEvent.contentOffset.y;
       }}
       scrollEventThrottle={16}
-      // The viewport changes size when the keyboard (dis)appears; re-check the focused field then too.
+      // Android only (iOS adjusts its insets natively, below). onLayout fires AFTER the
+      // KeyboardAvoidingView has shrunk the viewport, the one moment a measurement is
+      // trustworthy. Exactly one reveal per layout: a second trigger (the old 100 ms timer)
+      // measured mid-animation and overshot, which showed as a two-step jump on device.
       onLayout={() => {
-        if (Keyboard.isVisible()) revealFocusedInput();
+        if (Platform.OS === 'android' && Keyboard.isVisible()) requestAnimationFrame(revealFocusedInput);
       }}
       contentContainerStyle={[padded && styles.padded, styles.scrollContent]}
       keyboardShouldPersistTaps="handled"
@@ -88,13 +85,13 @@ export function Screen({ children, scroll = false, padded = true, edges = ['top'
   return (
     <SafeAreaView style={styles.fill} edges={edges}>
       {/*
-        Shrink the screen by the keyboard's height on BOTH platforms. Android used to
-        resize the window itself (adjustResize), but Android 15+ / edge-to-edge apps
-        (forced since Expo SDK 54) draw behind the keyboard instead, so the window no
-        longer resizes and the keyboard covers the focused input. With 'padding' the
-        ScrollView gets shorter and the focused field scrolls into the visible part.
+        iOS only. Measured on device (lesson 26): on Android with Expo SDK 58 the window already
+        resizes for the keyboard (the ScrollView ends exactly at the keyboard's top with no help),
+        and adding 'padding' on top of that shrank the viewport TWICE for a frame, which made the
+        native ScrollView fling the focused field ~600px up and leave it there: the "flicker" on
+        every tap. With no behavior the KeyboardAvoidingView is a plain View on Android.
       */}
-      <KeyboardAvoidingView style={styles.fill} behavior="padding">
+      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {content}
       </KeyboardAvoidingView>
     </SafeAreaView>

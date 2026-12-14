@@ -113,7 +113,7 @@ Three details worth copying:
 4. The reference design used a geometric font. Which Expo module would you use, where would you load it, and what does the app show while it loads?
 5. Fire two `dialog.alert` calls in the same effect. What does the user see, and which line of `DialogProvider` makes that happen?
 
-## Added later: the keyboard must never hide the input
+## Added later: the keyboard must never hide the input (revised in lesson 26: on SDK 58 Android resizes the window itself, so the KeyboardAvoidingView is iOS-only and the reveal runs once per layout)
 
 On Android the keyboard used to cover the field being typed in. Cause: since Expo SDK 54 every Android app is edge-to-edge, so the window no longer resizes when the keyboard opens (the old `adjustResize` behaviour). The fix lives in one place, `components/Screen.tsx`: `KeyboardAvoidingView` uses `behavior="padding"` on both platforms, so the screen shrinks by the keyboard height and the focused field scrolls into view. Because every screen renders inside `<Screen>`, all forms (login, sign up, add expense, budget, import) and the list search box got the fix at once. That is the payoff of a shared screen wrapper.
 
