@@ -4,10 +4,12 @@ import type { ComponentProps } from 'react';
 import { useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
+import { selectHomeLoading } from '@/app/loadingSelectors';
 import { Card } from '@/components/Card';
 import { IconTile } from '@/components/IconTile';
 import { Gradient } from '@/components/Gradient';
 import { Screen } from '@/components/Screen';
+import { SkeletonCard, SkeletonHero, SkeletonRows } from '@/components/Skeleton';
 import { selectAccountBalances, selectNetWorth } from '@/features/accounts/selectors';
 import { selectAuthUser } from '@/features/auth/authSlice';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
@@ -101,6 +103,23 @@ export function HomeScreen() {
     (id: string) => navigation.navigate('AddEditExpense', { expenseId: id }),
     [navigation],
   );
+
+  // First load (lesson 26): the hero and cards in grey; the greeting is real because the user is.
+  const loading = useAppSelector(selectHomeLoading);
+  if (loading) {
+    return (
+      <Screen scroll edges={['top']}>
+        <Text style={styles.greeting}>
+          {greeting()}, {firstName}
+        </Text>
+        <Text style={[styles.subtitle, styles.skeletonSubtitle]}>{formatMonth(month)}</Text>
+        <SkeletonHero />
+        <SkeletonCard lines={3} />
+        <SkeletonCard lines={2} />
+        <SkeletonRows count={3} />
+      </Screen>
+    );
+  }
 
   return (
     // No navigator header on this tab: the greeting row is the header. Only the top edge needs protecting.
@@ -374,6 +393,7 @@ const styles = StyleSheet.create({
   headerText: { flex: 1 },
   greeting: { fontSize: typography.heading, fontWeight: '700', color: colors.text },
   subtitle: { fontSize: typography.small, color: colors.textMuted, marginTop: 2 },
+  skeletonSubtitle: { marginBottom: spacing.md },
   bell: {
     width: 44,
     height: 44,

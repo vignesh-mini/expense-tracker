@@ -2,10 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
+import { selectLoansLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
+import { SkeletonRows } from '@/components/Skeleton';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatCurrency, formatDate, todayISO } from '@/utils/format';
@@ -27,6 +29,16 @@ export function LoansScreen({ navigation }: Props) {
   const settled = summaries.filter((s) => s.loan.closed || s.remaining === 0);
 
   const openDetail = (id: string) => navigation.navigate('LoanDetail', { loanId: id });
+
+  // First load (lesson 26): the same layout in grey, so nothing jumps when the data lands.
+  const loading = useAppSelector(selectLoansLoading);
+  if (loading) {
+    return (
+      <Screen scroll edges={['bottom']}>
+        <SkeletonRows count={4} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen scroll edges={['bottom']}>

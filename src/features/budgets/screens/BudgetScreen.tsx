@@ -5,8 +5,8 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { useDialog } from '@/components/dialog';
 import { IconTile } from '@/components/IconTile';
-import { LoadingScreen } from '@/components/LoadingScreen';
 import { Screen } from '@/components/Screen';
+import { SkeletonForm } from '@/components/Skeleton';
 import { TextField } from '@/components/TextField';
 import { selectCategoryOptions, type CategoryOption } from '@/features/categories/selectors';
 import { selectMonthTotal, selectMonthTotalsByCategory } from '@/features/expenses/selectors';
@@ -47,8 +47,13 @@ export function BudgetScreen({ navigation }: Props) {
   const status = useAppSelector(selectBudgetStatus);
   const budget = useAppSelector(selectBudget);
 
+  // First load (lesson 26): the form in grey rather than a spinner on an empty page.
   if (status === 'idle' || status === 'loading') {
-    return <LoadingScreen message="Loading your budget..." />;
+    return (
+      <Screen scroll edges={['bottom']}>
+        <SkeletonForm fields={4} />
+      </Screen>
+    );
   }
   return <BudgetForm budget={budget} onSaved={() => navigation.goBack()} />;
 }

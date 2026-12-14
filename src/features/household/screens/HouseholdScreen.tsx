@@ -3,11 +3,13 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { selectHouseholdLoading } from '@/app/loadingSelectors';
 import { ledgerSwitched } from '@/app/ledgerActions';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { useDialog } from '@/components/dialog';
 import { Screen } from '@/components/Screen';
+import { SkeletonCard } from '@/components/Skeleton';
 import { TextField } from '@/components/TextField';
 import { selectAuthUser } from '@/features/auth/authSlice';
 import type { RootStackParamList } from '@/navigation/types';
@@ -86,6 +88,17 @@ export function HouseholdScreen(_props: Props) {
     } catch (error) {
       void dialog.alert('Could not rename', String(error), { tone: 'danger' });
     }
+  }
+
+  const loading = useAppSelector(selectHouseholdLoading);
+  if (loading) {
+    return (
+      <Screen scroll edges={['bottom']}>
+        <SkeletonCard lines={3} />
+        <SkeletonCard lines={4} />
+        <SkeletonCard lines={2} />
+      </Screen>
+    );
   }
 
   return (

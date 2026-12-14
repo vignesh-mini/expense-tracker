@@ -3,11 +3,13 @@ import { useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
+import { selectExpensesLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { BarChart, type BarChartPoint } from '@/components/charts/BarChart';
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
+import { SkeletonDashboard } from '@/components/Skeleton';
 import { selectAccountBalances, selectNetWorth } from '@/features/accounts/selectors';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
 import { BudgetProgressRow } from '@/features/budgets/components/BudgetProgressRow';
@@ -128,6 +130,16 @@ export function DashboardScreen() {
   // The row knows its category, the screen knows the period: together they are the params.
   const openCategory = (category: string) =>
     navigation.navigate('CategoryExpenses', { category, period: isMonth ? month : year });
+
+  // First load (lesson 26): grey cards in the real layout instead of a flash of zeros.
+  const loading = useAppSelector(selectExpensesLoading);
+  if (loading) {
+    return (
+      <Screen scroll edges={[]}>
+        <SkeletonDashboard />
+      </Screen>
+    );
+  }
 
   return (
     <Screen scroll edges={[]}>

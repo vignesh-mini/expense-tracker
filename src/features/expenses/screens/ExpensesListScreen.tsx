@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Gradient } from '@/components/Gradient';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
+import { SkeletonRows } from '@/components/Skeleton';
 import { Segmented } from '@/components/Segmented';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
 import { selectBudgetAlerts } from '@/features/budgets/selectors';
@@ -185,7 +186,7 @@ export function ExpensesListScreen() {
     [setGroupExpanded],
   );
 
-  const isFirstLoad = status === 'loading' && !hasAnyTransactions;
+  const isFirstLoad = (status === 'idle' || status === 'loading') && !hasAnyTransactions;
   const searching = query.trim().length > 0;
 
   return (
@@ -290,7 +291,12 @@ export function ExpensesListScreen() {
           </>
         }
         ListEmptyComponent={
-          isFirstLoad ? undefined : error ? (
+          isFirstLoad ? (
+            // First load (lesson 26): grey rows under the real header, so the list does not flash empty.
+            <View style={styles.skeleton}>
+              <SkeletonRows count={6} />
+            </View>
+          ) : error ? (
             <EmptyState icon="cloud-offline-outline" title="Could not load transactions" message={error} />
           ) : searching || kindFilter !== 'all' ? (
             <EmptyState
@@ -474,6 +480,7 @@ const styles = StyleSheet.create({
   groupAmounts: { alignItems: 'flex-end' },
   groupTotal: { fontSize: typography.small, fontWeight: '600', color: colors.text },
   groupIncome: { fontSize: 11, fontWeight: '600', color: colors.success },
+  skeleton: { paddingHorizontal: spacing.md },
   fab: {
     position: 'absolute',
     right: spacing.lg,

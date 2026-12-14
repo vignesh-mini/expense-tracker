@@ -2,11 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
+import { selectAccountsLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { IconTile } from '@/components/IconTile';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
+import { SkeletonHero, SkeletonRows } from '@/components/Skeleton';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { formatCurrency } from '@/utils/format';
@@ -19,6 +21,17 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Accounts'>;
 export function AccountsScreen({ navigation }: Props) {
   const rows = useAppSelector(selectAccountBalances);
   const netWorth = useAppSelector(selectNetWorth);
+
+  // First load (lesson 26): the same layout in grey, so nothing jumps when the data lands.
+  const loading = useAppSelector(selectAccountsLoading);
+  if (loading) {
+    return (
+      <Screen scroll edges={['bottom']}>
+        <SkeletonHero />
+        <SkeletonRows count={3} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen scroll edges={['bottom']}>

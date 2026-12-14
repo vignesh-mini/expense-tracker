@@ -2,12 +2,14 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
+import { selectExpensesLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { FlowChart } from '@/components/charts/FlowChart';
 import { useDialog } from '@/components/dialog';
 import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
+import { SkeletonDashboard } from '@/components/Skeleton';
 import { Segmented } from '@/components/Segmented';
 import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
 import { selectAllTransactions, selectTransactionsForMonth } from '@/features/expenses/selectors';
@@ -73,6 +75,16 @@ export function ReportsScreen(_props: Props) {
     } finally {
       setSharing(null);
     }
+  }
+
+  // First load (lesson 26): the same layout in grey, so nothing jumps when the data lands.
+  const loading = useAppSelector(selectExpensesLoading);
+  if (loading) {
+    return (
+      <Screen scroll edges={['bottom']}>
+        <SkeletonDashboard />
+      </Screen>
+    );
   }
 
   return (

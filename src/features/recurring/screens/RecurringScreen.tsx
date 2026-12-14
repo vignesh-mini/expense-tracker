@@ -2,10 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
+import { selectRecurringLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
+import { SkeletonRows } from '@/components/Skeleton';
 import { getCategoryMeta, selectCategoryMetaMap, type CategoryMetaMap } from '@/features/categories/selectors';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -27,6 +29,16 @@ export function RecurringScreen({ navigation }: Props) {
     const dueB = b.paused ? '9999' : (nextDueOnOrAfter(b, today) ?? '9998');
     return dueA.localeCompare(dueB);
   });
+
+  // First load (lesson 26): the same layout in grey, so nothing jumps when the data lands.
+  const loading = useAppSelector(selectRecurringLoading);
+  if (loading) {
+    return (
+      <Screen scroll edges={['bottom']}>
+        <SkeletonRows count={4} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen scroll edges={['bottom']}>

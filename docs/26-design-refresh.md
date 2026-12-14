@@ -98,3 +98,9 @@ The user brought a mock of a "premium finance" Add Expense screen. Matching it m
 - The amount hero is left-aligned with a big translucent wallet at the right.
 
 The mock's "View all" is the one behaviour, not just a look, that was added: the selected tile is never hidden behind it.
+
+## Round five: skeletons instead of flashes
+
+Every data screen used to render its real layout with zeros and "nothing yet" for the half second before the first snapshot. Now each one draws its own shape in grey (`src/components/Skeleton.tsx`: `SkeletonHero`, `SkeletonCard`, `SkeletonRows`, `SkeletonDashboard`, `SkeletonForm`), pulsing softly, until the slice is `cached` or `succeeded`. The rule "is this screen still waiting for its first data" lives in `src/app/loadingSelectors.ts`, one line per slice, so screens never retype the status check.
+
+Why a skeleton and not a spinner: a spinner says "wait", a skeleton says "here is where it will be". Nothing jumps when the data lands, and a cached ledger (lesson 23) never shows one at all, because `cached` is not waiting.

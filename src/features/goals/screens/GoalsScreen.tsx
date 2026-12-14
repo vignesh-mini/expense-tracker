@@ -1,9 +1,11 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
+import { selectGoalsLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
+import { SkeletonRows } from '@/components/Skeleton';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, typography } from '@/theme';
 import { todayISO } from '@/utils/format';
@@ -18,6 +20,16 @@ export function GoalsScreen({ navigation }: Props) {
   const open = summaries.filter((summary) => !summary.done);
   const done = summaries.filter((summary) => summary.done);
   const edit = (goalId: string) => navigation.navigate('AddEditGoal', { goalId });
+
+  // First load (lesson 26): the same layout in grey, so nothing jumps when the data lands.
+  const loading = useAppSelector(selectGoalsLoading);
+  if (loading) {
+    return (
+      <Screen scroll edges={['bottom']}>
+        <SkeletonRows count={3} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen scroll edges={['bottom']}>
