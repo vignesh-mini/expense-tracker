@@ -75,7 +75,7 @@ Create an Expo account, run `npx eas-cli@latest build --profile preview --platfo
 ## Stretch ideas
 
 - Receipt photo per expense with `expo-image-picker` + Firebase Storage
-- Recurring expenses (a `recurrence` field and a Cloud Function that materialises them monthly)
+- Recurring rules already materialise on the device (lesson 18); move the processing to a Cloud Function so entries appear even when no device opens the app
 - Export the month as CSV with `expo-file-system` + `expo-sharing`
 - Biometric lock on launch with `expo-local-authentication`
 - Household sharing: a `households/{id}` collection with `members: [uid]` and rules that check membership

@@ -40,6 +40,9 @@ export type RootStackParamList = {
   AddEditAccount: { accountId?: string } | undefined;
   /** Lesson 16: the tray behind the bell on Home. */
   Notifications: undefined;
+  /** Lesson 18: rules that add transactions and remind you. */
+  Recurring: undefined;
+  AddEditRecurring: { ruleId?: string } | undefined;
 };
 
 // Makes the plain `useNavigation()` hook aware of our routes everywhere,

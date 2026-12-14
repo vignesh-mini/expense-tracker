@@ -24,8 +24,10 @@ import {
 } from '@/features/expenses/selectors';
 import type { TransactionKind } from '@/features/expenses/types';
 import { selectUnreadCount } from '@/features/notifications/notificationsSlice';
+import { describeDue } from '@/features/recurring/schedule';
+import { selectUpcomingDues } from '@/features/recurring/selectors';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
-import { currentMonthKey, currentYearKey, formatCurrency, formatMonth } from '@/utils/format';
+import { currentMonthKey, currentYearKey, formatCurrency, formatDate, formatMonth, todayISO } from '@/utils/format';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -68,6 +70,8 @@ export function HomeScreen() {
   const recent = useAppSelector(selectRecentTransactions);
   const alerts = useAppSelector((state) => selectBudgetAlerts(state, month));
   const unread = useAppSelector(selectUnreadCount);
+  const today = todayISO();
+  const upcoming = useAppSelector((state) => selectUpcomingDues(state, today, 7));
 
   const firstName = (user?.displayName ?? '').trim().split(' ')[0] || 'there';
   const setAsideMonth = sumSetAside(monthByCategory);
@@ -156,6 +160,27 @@ export function HomeScreen() {
       </Card>
 
       <AccountsCard rows={accountRows} netWorth={netWorth} onManage={() => navigation.navigate('Accounts')} />
+
+      <Card title="Upcoming" action={{ label: 'Manage', onPress: () => navigation.navigate('Recurring') }}>
+        {upcoming.length === 0 ? (
+          <Text style={styles.hint}>Nothing due in the next 7 days. Add rent, salary or EMIs as recurring rules.</Text>
+        ) : (
+          upcoming.map(({ rule, dueDate, daysUntil }) => (
+            <View key={rule.id} style={styles.upcomingRow}>
+              <View style={styles.summaryText}>
+                <Text style={styles.summaryLabel}>{rule.title}</Text>
+                <Text style={styles.summaryHint}>
+                  {describeDue(daysUntil)} · {formatDate(dueDate)}
+                </Text>
+              </View>
+              <Text style={[styles.summaryValue, rule.kind === 'income' && { color: colors.success }]}>
+                {rule.kind === 'income' ? '+' : ''}
+                {formatCurrency(rule.amount)}
+              </Text>
+            </View>
+          ))
+        )}
+      </Card>
 
       <Card
         title="Recent"
@@ -275,5 +300,6 @@ const styles = StyleSheet.create({
   summaryHint: { fontSize: 11, color: colors.textMuted, marginTop: 1 },
   summaryValue: { fontSize: typography.body, fontWeight: '700', color: colors.text },
   hint: { fontSize: typography.small, color: colors.textMuted },
+  upcomingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs + 2 },
   recent: { gap: spacing.sm },
 });

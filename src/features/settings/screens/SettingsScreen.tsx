@@ -40,6 +40,13 @@ export function SettingsScreen() {
         />
         <View style={styles.divider} />
         <MenuRow
+          icon="repeat-outline"
+          title="Recurring & reminders"
+          subtitle="Rent, salary, EMIs: entered for you, with a heads-up"
+          onPress={() => navigation.navigate('Recurring')}
+        />
+        <View style={styles.divider} />
+        <MenuRow
           icon="wallet-outline"
           title="Monthly budget"
           subtitle={hasBudget ? 'Caps and alerts are on' : 'Not set'}

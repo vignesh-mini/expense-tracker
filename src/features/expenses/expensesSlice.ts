@@ -4,6 +4,7 @@ import { createAsyncThunk, createSlice, isFulfilled, isPending, isRejected } fro
 import { requireUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
+import { processRecurring } from '@/features/recurring/recurringSlice';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import * as expensesService from './expensesService';
 import { planImport } from './importParser';
@@ -138,6 +139,10 @@ const expensesSlice = createSlice({
       })
       .addCase(deleteExpense.fulfilled, (state, action) => {
         state.items = state.items.filter((item) => item.id !== action.payload);
+      })
+      // ----- cross-slice reaction: rules that came due created transactions (lesson 18) -----
+      .addCase(processRecurring.fulfilled, (state, action) => {
+        state.items.unshift(...action.payload.added);
       })
       // ----- cross-slice reaction: wipe cached data when the user signs out -----
       // One slice can listen to another slice's action. This is how we make

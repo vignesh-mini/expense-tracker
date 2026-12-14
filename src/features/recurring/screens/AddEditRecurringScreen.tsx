@@ -1,0 +1,275 @@
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { Button } from '@/components/Button';
+import { Checkbox } from '@/components/Checkbox';
+import { DateField } from '@/components/DateField';
+import { useDialog } from '@/components/dialog';
+import { Screen } from '@/components/Screen';
+import { Segmented } from '@/components/Segmented';
+import { TextField } from '@/components/TextField';
+import { selectAccounts } from '@/features/accounts/accountsSlice';
+import { AccountPicker } from '@/features/accounts/components/AccountPicker';
+import { INCOME_OPTIONS, selectCategoryOptions } from '@/features/categories/selectors';
+import { CategoryGrid } from '@/features/expenses/components/CategoryGrid';
+import { TRANSFER_CATEGORY, type ExpenseCategory, type TransactionKind } from '@/features/expenses/types';
+import type { RootStackParamList } from '@/navigation/types';
+import { colors, radius, spacing, typography } from '@/theme';
+import { sanitizeAmountInput, todayISO } from '@/utils/format';
+import { addRecurring, deleteRecurring, selectRecurringSaving, updateRecurring } from '../recurringSlice';
+import { addDays } from '../schedule';
+import { selectRecurringById } from '../selectors';
+import {
+  FREQUENCY_LABEL,
+  RECURRENCE_FREQUENCIES,
+  REMIND_OPTIONS,
+  type RecurrenceFrequency,
+  type RecurringInput,
+} from '../types';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'AddEditRecurring'>;
+
+type FieldErrors = Partial<Record<'title' | 'amount' | 'account' | 'toAccount' | 'endDate', string>>;
+
+const KIND_OPTIONS = [
+  { key: 'expense', label: 'Expense' },
+  { key: 'income', label: 'Income' },
+  { key: 'transfer', label: 'Transfer' },
+] as const;
+
+const FREQUENCY_OPTIONS = RECURRENCE_FREQUENCIES.map((key) => ({ key, label: FREQUENCY_LABEL[key] }));
+
+/**
+ * The rule form: the same template fields as a transaction (kind, amount,
+ * category, accounts) plus the schedule (frequency, start, optional end,
+ * reminder lead time). It reuses the transaction form's pieces rather than
+ * the whole screen, because a rule has no single date and no "today".
+ */
+export function AddEditRecurringScreen({ route, navigation }: Props) {
+  const ruleId = route.params?.ruleId;
+  const existing = useAppSelector((state) => (ruleId ? selectRecurringById(state, ruleId) : undefined));
+  const saving = useAppSelector(selectRecurringSaving);
+  const categoryOptions = useAppSelector(selectCategoryOptions);
+  const accounts = useAppSelector(selectAccounts);
+  const dispatch = useAppDispatch();
+  const dialog = useDialog();
+
+  const [kind, setKind] = useState<TransactionKind>(existing?.kind ?? 'expense');
+  const [title, setTitle] = useState(existing?.title ?? '');
+  const [amount, setAmount] = useState(existing ? String(existing.amount) : '');
+  const [expenseCategory, setExpenseCategory] = useState<ExpenseCategory>(
+    existing?.kind === 'expense' ? existing.category : 'bills',
+  );
+  const [incomeCategory, setIncomeCategory] = useState<ExpenseCategory>(
+    existing?.kind === 'income' ? existing.category : 'salary',
+  );
+  const [accountId, setAccountId] = useState<string | null>(existing ? existing.accountId : (accounts[0]?.id ?? null));
+  const [toAccountId, setToAccountId] = useState<string | null>(existing?.toAccountId ?? null);
+  const [frequency, setFrequency] = useState<RecurrenceFrequency>(existing?.frequency ?? 'monthly');
+  const [startDate, setStartDate] = useState(existing?.startDate ?? todayISO());
+  const [hasEnd, setHasEnd] = useState(Boolean(existing?.endDate));
+  const [endDate, setEndDate] = useState(existing?.endDate ?? addDays(todayISO(), 365));
+  const [remindDaysBefore, setRemindDaysBefore] = useState(existing?.remindDaysBefore ?? 1);
+  const [paused, setPaused] = useState(existing?.paused ?? false);
+  const [note, setNote] = useState(existing?.note ?? '');
+  const [errors, setErrors] = useState<FieldErrors>({});
+
+  function validate(): RecurringInput | null {
+    const next: FieldErrors = {};
+    const parsedAmount = Number(amount);
+    if (!title.trim()) next.title = 'Name the rule, e.g. Rent';
+    if (!amount.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0)
+      next.amount = 'Enter an amount greater than 0';
+    if (kind === 'transfer') {
+      if (!accountId) next.account = 'Pick the account the money leaves';
+      if (!toAccountId) next.toAccount = 'Pick the account the money enters';
+      else if (accountId === toAccountId) next.toAccount = 'Choose two different accounts';
+    }
+    if (hasEnd && endDate < startDate) next.endDate = 'The end date is before the start date';
+    setErrors(next);
+    if (Object.keys(next).length > 0) return null;
+
+    return {
+      kind,
+      title: title.trim(),
+      amount: Math.round(parsedAmount * 100) / 100,
+      category: kind === 'expense' ? expenseCategory : kind === 'income' ? incomeCategory : TRANSFER_CATEGORY,
+      note: note.trim(),
+      accountId,
+      toAccountId: kind === 'transfer' ? toAccountId : null,
+      frequency,
+      startDate,
+      endDate: hasEnd ? endDate : null,
+      remindDaysBefore,
+      paused,
+    };
+  }
+
+  async function onSave() {
+    const input = validate();
+    if (!input) return;
+    try {
+      if (ruleId) await dispatch(updateRecurring({ id: ruleId, changes: input })).unwrap();
+      else await dispatch(addRecurring(input)).unwrap();
+      navigation.goBack();
+    } catch (error) {
+      void dialog.alert('Could not save', String(error), { tone: 'danger' });
+    }
+  }
+
+  async function onDelete() {
+    if (!ruleId) return;
+    const confirmed = await dialog.confirm({
+      title: 'Delete this rule?',
+      message: 'Transactions it already created stay in your history.',
+      confirmLabel: 'Delete',
+      destructive: true,
+      icon: 'trash-outline',
+    });
+    if (!confirmed) return;
+    try {
+      await dispatch(deleteRecurring(ruleId)).unwrap();
+      navigation.goBack();
+    } catch (error) {
+      void dialog.alert('Could not delete', String(error), { tone: 'danger' });
+    }
+  }
+
+  return (
+    <Screen scroll edges={['bottom']}>
+      <View style={styles.centered}>
+        <Segmented options={KIND_OPTIONS} value={kind} onChange={setKind} />
+      </View>
+
+      <TextField
+        label="Title"
+        value={title}
+        onChangeText={setTitle}
+        error={errors.title}
+        placeholder={kind === 'income' ? 'Salary' : kind === 'transfer' ? 'Monthly SIP' : 'Rent'}
+        autoFocus={!ruleId}
+        returnKeyType="next"
+      />
+      <TextField
+        label="Amount (₹)"
+        value={amount}
+        onChangeText={(text) => setAmount(sanitizeAmountInput(text))}
+        error={errors.amount}
+        keyboardType="decimal-pad"
+        placeholder="0"
+      />
+
+      {kind === 'expense' ? (
+        <CategoryGrid
+          label="Category"
+          options={categoryOptions}
+          value={expenseCategory}
+          onChange={setExpenseCategory}
+        />
+      ) : null}
+      {kind === 'income' ? (
+        <CategoryGrid label="Source" options={INCOME_OPTIONS} value={incomeCategory} onChange={setIncomeCategory} />
+      ) : null}
+
+      <AccountPicker
+        label={kind === 'income' ? 'Received into' : kind === 'transfer' ? 'From' : 'Paid from'}
+        value={accountId}
+        onChange={setAccountId}
+        allowNone={kind !== 'transfer'}
+        exclude={kind === 'transfer' ? toAccountId : undefined}
+        error={errors.account}
+      />
+      {kind === 'transfer' ? (
+        <AccountPicker
+          label="To"
+          value={toAccountId}
+          onChange={setToAccountId}
+          allowNone={false}
+          exclude={accountId}
+          error={errors.toAccount}
+        />
+      ) : null}
+
+      {/* ----- the schedule ----- */}
+      <Text style={styles.label}>Repeats</Text>
+      <View style={styles.centeredLeft}>
+        <Segmented options={FREQUENCY_OPTIONS} value={frequency} onChange={setFrequency} />
+      </View>
+
+      <DateField label="First due date" value={startDate} onChange={setStartDate} allowFuture />
+      <Text style={styles.hint}>
+        The first entry is created on this date. A date in the past is backfilled: every due date up to today is added
+        when you save.
+      </Text>
+
+      <View style={styles.checkRow}>
+        <Checkbox checked={hasEnd} onChange={setHasEnd} label="Stops on a date" />
+      </View>
+      {hasEnd ? (
+        <DateField label="Last due date" value={endDate} onChange={setEndDate} error={errors.endDate} allowFuture />
+      ) : null}
+
+      <Text style={styles.label}>Remind me</Text>
+      <View style={styles.chips}>
+        {REMIND_OPTIONS.map((days) => {
+          const selected = days === remindDaysBefore;
+          return (
+            <Pressable
+              key={days}
+              onPress={() => setRemindDaysBefore(days)}
+              style={[styles.chip, selected && styles.chipSelected]}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+            >
+              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                {days === 0 ? 'On the day' : days === 1 ? '1 day before' : `${days} days before`}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {ruleId ? (
+        <View style={styles.checkRow}>
+          <Checkbox checked={paused} onChange={setPaused} label="Paused (no entries, no reminders)" />
+        </View>
+      ) : null}
+
+      <TextField label="Note (optional)" value={note} onChangeText={setNote} placeholder="Added to every entry" />
+
+      <View style={styles.footer}>
+        <Button title={ruleId ? 'Save changes' : 'Add rule'} onPress={onSave} loading={saving} />
+        {ruleId ? <Button title="Delete rule" variant="danger" onPress={onDelete} disabled={saving} /> : null}
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  centered: { alignItems: 'center', marginBottom: spacing.md },
+  centeredLeft: { alignItems: 'flex-start', marginBottom: spacing.md },
+  label: {
+    fontSize: typography.small,
+    fontWeight: '600',
+    color: colors.textMuted,
+    marginBottom: spacing.sm,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  hint: { fontSize: typography.small, color: colors.textMuted, marginTop: -spacing.sm, marginBottom: spacing.md },
+  checkRow: { marginBottom: spacing.md },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
+  chip: {
+    paddingVertical: spacing.xs + 1,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontSize: typography.small, fontWeight: '600', color: colors.textMuted },
+  chipTextSelected: { color: colors.white },
+  footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },
+});

@@ -85,6 +85,8 @@ export interface TransactionInput {
   accountId: string | null;
   /** transfers only: the receiving account */
   toAccountId: string | null;
+  /** set when a recurring rule created this entry (lesson 18); null when typed by hand */
+  recurringId: string | null;
 }
 
 /** What is stored in Firestore and in Redux: the input plus server-side fields. */

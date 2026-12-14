@@ -1,0 +1,107 @@
+/**
+ * Firestore access for recurring rules. The only file in this feature that
+ * imports from 'firebase/firestore'.
+ *
+ * Data model:  users/{uid}/recurring/{ruleId}
+ */
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  orderBy,
+  query,
+  updateDoc,
+  writeBatch,
+  type DocumentData,
+  type QueryDocumentSnapshot,
+} from 'firebase/firestore';
+import { TRANSACTION_KINDS, type ExpenseCategory, type TransactionKind } from '@/features/expenses/types';
+import { getDb } from '@/services/firebase';
+import { RECURRENCE_FREQUENCIES, type RecurrenceFrequency, type RecurringInput, type RecurringRule } from './types';
+
+function recurringCollection(uid: string) {
+  return collection(getDb(), 'users', uid, 'recurring');
+}
+
+const text = (value: unknown, fallback = '') => (typeof value === 'string' ? value : fallback);
+const dateOrNull = (value: unknown) => (typeof value === 'string' && value.length === 10 ? value : null);
+
+function toRule(snapshot: QueryDocumentSnapshot<DocumentData>): RecurringRule {
+  const data = snapshot.data();
+  const kind = (TRANSACTION_KINDS as readonly string[]).includes(String(data.kind))
+    ? (data.kind as TransactionKind)
+    : 'expense';
+  const frequency = (RECURRENCE_FREQUENCIES as readonly string[]).includes(String(data.frequency))
+    ? (data.frequency as RecurrenceFrequency)
+    : 'monthly';
+  return {
+    id: snapshot.id,
+    kind,
+    title: text(data.title),
+    amount: Number(data.amount ?? 0),
+    category: text(data.category, 'other') as ExpenseCategory,
+    note: text(data.note),
+    accountId: typeof data.accountId === 'string' ? data.accountId : null,
+    toAccountId: typeof data.toAccountId === 'string' ? data.toAccountId : null,
+    frequency,
+    startDate: dateOrNull(data.startDate) ?? '2000-01-01',
+    endDate: dateOrNull(data.endDate),
+    remindDaysBefore: Number.isFinite(Number(data.remindDaysBefore)) ? Number(data.remindDaysBefore) : 1,
+    paused: data.paused === true,
+    lastGeneratedDate: dateOrNull(data.lastGeneratedDate),
+    lastReminderDate: dateOrNull(data.lastReminderDate),
+    createdAt: text(data.createdAt),
+    updatedAt: text(data.updatedAt),
+  };
+}
+
+export async function fetchRules(uid: string): Promise<RecurringRule[]> {
+  const snapshot = await getDocs(query(recurringCollection(uid), orderBy('createdAt', 'asc')));
+  return snapshot.docs.map(toRule);
+}
+
+export async function addRule(uid: string, input: RecurringInput): Promise<RecurringRule> {
+  const now = new Date().toISOString();
+  const data = { ...input, lastGeneratedDate: null, lastReminderDate: null, createdAt: now, updatedAt: now };
+  const ref = await addDoc(recurringCollection(uid), data);
+  return { id: ref.id, ...data };
+}
+
+export interface RuleUpdate {
+  id: string;
+  changes: Partial<Omit<RecurringRule, 'id' | 'createdAt'>>;
+}
+
+export interface RuleUpdateResult {
+  id: string;
+  changes: RuleUpdate['changes'] & { updatedAt: string };
+}
+
+export async function updateRule(uid: string, { id, changes }: RuleUpdate): Promise<RuleUpdateResult> {
+  const patch = { ...changes, updatedAt: new Date().toISOString() };
+  await updateDoc(doc(recurringCollection(uid), id), patch);
+  return { id, changes: patch };
+}
+
+/** Bookkeeping after processing: several rules advance in one atomic batch. */
+export async function updateRules(uid: string, updates: RuleUpdate[]): Promise<RuleUpdateResult[]> {
+  if (updates.length === 0) return [];
+  const now = new Date().toISOString();
+  const batch = writeBatch(getDb());
+  const results: RuleUpdateResult[] = [];
+  for (const { id, changes } of updates) {
+    const patch = { ...changes, updatedAt: now };
+    batch.update(doc(recurringCollection(uid), id), patch);
+    results.push({ id, changes: patch });
+  }
+  await batch.commit();
+  return results;
+}
+
+/** Deleting a rule keeps the transactions it already created; they are real history. */
+export async function deleteRule(uid: string, id: string): Promise<string> {
+  await deleteDoc(doc(recurringCollection(uid), id));
+  return id;
+}

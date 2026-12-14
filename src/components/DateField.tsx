@@ -13,6 +13,8 @@ interface DateFieldProps {
   error?: string;
   /** latest selectable day; defaults to today because a future expense is almost always a typo */
   maximumDate?: Date;
+  /** lift the "no future dates" default, e.g. for a schedule's start date */
+  allowFuture?: boolean;
 }
 
 /**
@@ -31,7 +33,9 @@ interface DateFieldProps {
  *
  * Docs: node_modules/@react-native-community/datetimepicker/README.md
  */
-export function DateField({ label, value, onChange, error, maximumDate = new Date() }: DateFieldProps) {
+export function DateField({ label, value, onChange, error, maximumDate, allowFuture = false }: DateFieldProps) {
+  // Expenses are in the past; a recurring rule's start date is usually ahead.
+  const latest = allowFuture ? undefined : (maximumDate ?? new Date());
   const [open, setOpen] = useState(false); // iOS only; Android's dialog manages itself
 
   const parsed = new Date(`${value}T00:00:00`);
@@ -48,7 +52,7 @@ export function DateField({ label, value, onChange, error, maximumDate = new Dat
       DateTimePickerAndroid.open({
         value: dateValue,
         mode: 'date',
-        maximumDate,
+        maximumDate: latest,
         onValueChange: handleChange,
       });
     } else {
@@ -76,7 +80,7 @@ export function DateField({ label, value, onChange, error, maximumDate = new Dat
             value={dateValue}
             mode="date"
             display="inline"
-            maximumDate={maximumDate}
+            maximumDate={latest}
             onValueChange={handleChange}
             onDismiss={() => setOpen(false)}
             accentColor={colors.primary}

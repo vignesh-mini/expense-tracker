@@ -18,6 +18,7 @@ import budgetReducer from '@/features/budgets/budgetSlice';
 import categoriesReducer from '@/features/categories/categoriesSlice';
 import expensesReducer from '@/features/expenses/expensesSlice';
 import notificationsReducer from '@/features/notifications/notificationsSlice';
+import recurringReducer from '@/features/recurring/recurringSlice';
 
 export const store = configureStore({
   reducer: {
@@ -34,6 +35,8 @@ export const store = configureStore({
     accounts: accountsReducer,
     //   state.notifications -> managed by notificationsSlice (lesson 16, device-local)
     notifications: notificationsReducer,
+    //   state.recurring -> managed by recurringSlice (lesson 18)
+    recurring: recurringReducer,
   },
 });
 

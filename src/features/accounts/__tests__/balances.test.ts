@@ -17,6 +17,7 @@ function tx(overrides: Partial<Transaction>): Transaction {
     note: '',
     accountId: null,
     toAccountId: null,
+    recurringId: null,
     createdAt: '',
     updatedAt: '',
     ...overrides,

@@ -5,7 +5,6 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { DateField } from '@/components/DateField';
 import { useDialog } from '@/components/dialog';
-import { IconTile } from '@/components/IconTile';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
@@ -13,10 +12,11 @@ import { TextField } from '@/components/TextField';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import { NewCategoryPanel } from '@/features/categories/components/NewCategoryPanel';
-import { INCOME_OPTIONS, selectCategoryOptions, type CategoryOption } from '@/features/categories/selectors';
+import { INCOME_OPTIONS, selectCategoryOptions } from '@/features/categories/selectors';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { currencySymbol, daysAgoISO, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
+import { CategoryGrid } from '../components/CategoryGrid';
 import { addExpense, deleteExpense, selectExpensesMutating, updateExpense } from '../expensesSlice';
 import { selectExpenseById } from '../selectors';
 import { TRANSFER_CATEGORY, type ExpenseCategory, type TransactionInput, type TransactionKind } from '../types';
@@ -139,6 +139,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       note: note.trim(),
       accountId,
       toAccountId: kind === 'transfer' ? toAccountId : null,
+      // Editing keeps the link to the rule that made it; a hand-typed entry has none.
+      recurringId: existing?.recurringId ?? null,
     };
   }
 
@@ -278,47 +280,6 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
         {expenseId ? <Button title="Delete" variant="danger" onPress={onDelete} disabled={mutating} /> : null}
       </View>
     </Screen>
-  );
-}
-
-interface CategoryGridProps {
-  label: string;
-  options: CategoryOption[];
-  value: ExpenseCategory;
-  onChange: (id: ExpenseCategory) => void;
-}
-
-/** The tile grid, shared by the expense picker and the income-source picker. */
-function CategoryGrid({ label, options, value, onChange }: CategoryGridProps) {
-  return (
-    <>
-      <Text style={styles.label}>{label}</Text>
-      <View style={styles.grid}>
-        {options.map(({ id, meta }) => {
-          const selected = id === value;
-          return (
-            <Pressable
-              key={id}
-              onPress={() => onChange(id)}
-              style={styles.tile}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              accessibilityLabel={meta.label}
-            >
-              {/* Raised tile at rest, gradient tile when selected (the Figma icon style) */}
-              <IconTile icon={meta.icon} active={selected} color={meta.color} size={50} iconSize={24} />
-              <Text
-                style={[styles.tileLabel, selected && styles.tileLabelSelected]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {meta.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </>
   );
 }
 

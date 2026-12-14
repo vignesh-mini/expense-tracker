@@ -3,6 +3,7 @@ import { useAccountsLoader } from '@/features/accounts/useAccountsLoader';
 import { useBudgetAlerts } from '@/features/budgets/useBudgetAlerts';
 import { HomeScreen } from '@/features/home/screens/HomeScreen';
 import { useNotificationsSync } from '@/features/notifications/useNotificationsSync';
+import { useRecurringProcessor } from '@/features/recurring/useRecurringProcessor';
 import { useCategoriesLoader } from '@/features/categories/useCategoriesLoader';
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
 import { ExpensesListScreen } from '@/features/expenses/screens/ExpensesListScreen';
@@ -21,6 +22,7 @@ export function AppTabs() {
   useCategoriesLoader();
   useAccountsLoader();
   useNotificationsSync();
+  useRecurringProcessor();
 
   return (
     <Tabs.Navigator

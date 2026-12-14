@@ -131,6 +131,7 @@ export function parseExpenseNotes(text: string, options: ParseOptions = {}): Par
       kind: 'expense', // notes are spending; income and accounts are entered in the app
       accountId: null,
       toAccountId: null,
+      recurringId: null,
       title,
       amount: Math.round(amount * 100) / 100,
       category: guessCategory(title, options.customCategories),

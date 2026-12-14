@@ -51,6 +51,7 @@ export const ExpenseItem = memo(function ExpenseItem({ expense, onPress }: Expen
           {expense.title}
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
+          {expense.recurringId ? '↻ ' : ''}
           {detail} - {formatDate(expense.date)}
         </Text>
       </View>

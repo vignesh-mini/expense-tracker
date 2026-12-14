@@ -71,3 +71,34 @@ export async function sendLocalNotification(title: string, body: string): Promis
     console.warn('Could not show notification', error);
   }
 }
+
+/**
+ * Reminders for the future (lesson 18): the OS fires these even if the app
+ * is closed. A `date` trigger is one-shot; the recurring processor re-creates
+ * the whole set whenever rules change, so nothing here tracks ids.
+ */
+export async function scheduleReminder(title: string, body: string, at: Date): Promise<void> {
+  try {
+    const { granted } = await Notifications.getPermissionsAsync();
+    if (!granted) return;
+    await ensureChannel();
+    await Notifications.scheduleNotificationAsync({
+      content: { title, body },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: at,
+        ...(Platform.OS === 'android' ? { channelId: CHANNEL_ID } : {}),
+      },
+    });
+  } catch (error) {
+    console.warn('Could not schedule reminder', error);
+  }
+}
+
+export async function cancelAllReminders(): Promise<void> {
+  try {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+  } catch {
+    // nothing scheduled, or no permission: both fine
+  }
+}

@@ -68,6 +68,7 @@ function stored(overrides: Partial<Transaction>): Transaction {
     note: '',
     accountId: null,
     toAccountId: null,
+    recurringId: null,
     createdAt: '',
     updatedAt: '',
     ...overrides,

@@ -13,6 +13,8 @@ import { colors } from '@/theme';
 import { AccountsScreen } from '@/features/accounts/screens/AccountsScreen';
 import { AddEditAccountScreen } from '@/features/accounts/screens/AddEditAccountScreen';
 import { NotificationsScreen } from '@/features/notifications/screens/NotificationsScreen';
+import { AddEditRecurringScreen } from '@/features/recurring/screens/AddEditRecurringScreen';
+import { RecurringScreen } from '@/features/recurring/screens/RecurringScreen';
 import { AppTabs } from './AppTabs';
 import type { RootStackParamList } from './types';
 
@@ -75,6 +77,12 @@ export function RootNavigator() {
           <Stack.Screen name="CategoryExpenses" component={CategoryExpensesScreen} options={{ title: 'Expenses' }} />
           <Stack.Screen name="Accounts" component={AccountsScreen} options={{ title: 'Accounts' }} />
           <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notifications' }} />
+          <Stack.Screen name="Recurring" component={RecurringScreen} options={{ title: 'Recurring' }} />
+          <Stack.Screen
+            name="AddEditRecurring"
+            component={AddEditRecurringScreen}
+            options={({ route }) => ({ title: route.params?.ruleId ? 'Edit rule' : 'New rule' })}
+          />
           <Stack.Screen
             name="AddEditAccount"
             component={AddEditAccountScreen}
