@@ -157,3 +157,14 @@ export function currencySymbol(currency = 'INR', locale = 'en-IN'): string {
   }
   return FALLBACK_SYMBOLS[currency] ?? currency;
 }
+
+/** "2025-12-11T09:30:00Z" -> "just now" | "5 min ago" | "3 h ago" | "Yesterday" | "10 Dec 2025" */
+export function formatRelativeTime(iso: string, now = new Date()): string {
+  const then = new Date(iso);
+  const seconds = Math.round((now.getTime() - then.getTime()) / 1000);
+  if (!Number.isFinite(seconds) || seconds < 45) return 'just now';
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min ago`;
+  if (seconds < 86400) return `${Math.round(seconds / 3600)} h ago`;
+  if (toISODate(then) === daysAgoISO(1)) return 'Yesterday';
+  return formatDate(toISODate(then));
+}

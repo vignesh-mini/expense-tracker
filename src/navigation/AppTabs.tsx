@@ -1,6 +1,8 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAccountsLoader } from '@/features/accounts/useAccountsLoader';
 import { useBudgetAlerts } from '@/features/budgets/useBudgetAlerts';
+import { HomeScreen } from '@/features/home/screens/HomeScreen';
+import { useNotificationsSync } from '@/features/notifications/useNotificationsSync';
 import { useCategoriesLoader } from '@/features/categories/useCategoriesLoader';
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
 import { ExpensesListScreen } from '@/features/expenses/screens/ExpensesListScreen';
@@ -18,9 +20,11 @@ export function AppTabs() {
   useBudgetAlerts();
   useCategoriesLoader();
   useAccountsLoader();
+  useNotificationsSync();
 
   return (
     <Tabs.Navigator
+      initialRouteName="Home"
       // Replace the stock bar with our floating pill (see FloatingTabBar.tsx).
       tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
@@ -31,6 +35,8 @@ export function AppTabs() {
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
+      {/* Home draws its own greeting row, so the navigator header is off for it. */}
+      <Tabs.Screen name="Home" component={HomeScreen} options={{ title: 'Home', headerShown: false }} />
       <Tabs.Screen name="Expenses" component={ExpensesListScreen} options={{ title: 'Expenses' }} />
       <Tabs.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Dashboard' }} />
       <Tabs.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />

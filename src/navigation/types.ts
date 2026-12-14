@@ -7,6 +7,8 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { TransactionKind } from '@/features/expenses/types';
 
 export type AppTabsParamList = {
+  /** Lesson 16: the overview, first tab. */
+  Home: undefined;
   Expenses: undefined;
   Dashboard: undefined;
   Settings: undefined;
@@ -36,6 +38,8 @@ export type RootStackParamList = {
   /** Lesson 15: where the money is. */
   Accounts: undefined;
   AddEditAccount: { accountId?: string } | undefined;
+  /** Lesson 16: the tray behind the bell on Home. */
+  Notifications: undefined;
 };
 
 // Makes the plain `useNavigation()` hook aware of our routes everywhere,

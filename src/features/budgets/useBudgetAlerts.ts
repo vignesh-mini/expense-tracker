@@ -16,6 +16,7 @@ import { useEffect, useRef } from 'react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useDialog } from '@/components/dialog';
 import { selectExpensesStatus } from '@/features/expenses/expensesSlice';
+import { notificationAdded } from '@/features/notifications/notificationsSlice';
 import { sendLocalNotification } from '@/services/notifications';
 import { currentMonthKey, formatCurrency } from '@/utils/format';
 import { fetchBudget, selectBudgetStatus } from './budgetSlice';
@@ -67,5 +68,7 @@ export function useBudgetAlerts(): void {
     // so listing it as a dependency never re-runs this effect by itself.
     void dialog.alert(title, body, { tone: over ? 'danger' : 'warning', icon: 'wallet-outline' });
     void sendLocalNotification(title, body); // system tray, if permission was granted
-  }, [lines, budgetStatus, expensesStatus, dialog]);
+    // The in-app tray (lesson 16): what the bell on Home shows, kept on this device.
+    dispatch(notificationAdded({ title, body, tone: over ? 'danger' : 'warning', icon: 'wallet-outline' }));
+  }, [lines, budgetStatus, expensesStatus, dialog, dispatch]);
 }

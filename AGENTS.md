@@ -29,6 +29,7 @@ Run `npm run typecheck` before declaring any task done.
 - The UI is a single dark theme using the Figma palette (222834 / 242C3B / 353F54 / 37B6E9 / 4B4CED) via the tokens in `src/theme/index.ts` (semantic names; translucent tints as 8-digit hex). Never hard-code a colour in a screen. Gradients go through `src/components/PrimaryGradient.tsx` only; icons in boxes go through `src/components/IconTile.tsx`; the tab bar is the custom `src/navigation/FloatingTabBar.tsx`.
 - Charts are hand-drawn with `react-native-svg` in `src/components/charts/`; do not add a charting library.
 - `expo-notifications` is wrapped by `src/services/notifications.ts` (local notifications only; remote push needs a development build). Nothing else imports it.
+- In-app notifications (the bell on Home) are a device-local slice in `src/features/notifications/`; raise one with `dispatch(notificationAdded({ title, body, tone }))`. Budget alerts already do.
 - Alerts and confirmations go through `useDialog()` from `src/components/dialog/` (Promise-based `alert`, `confirm`, `show`; tones info/success/warning/danger). `DialogProvider` is mounted once in `App.tsx`. Never call `Alert.alert`.
 - Budgets live in `src/features/budgets/` (Firestore doc `users/{uid}/settings/budget`). Budget-vs-spending is derived in `budgets/selectors.ts`, never stored.
 - The notes importer is two pure modules, `expenses/importParser.ts` and `expenses/categorize.ts`; keep them free of Redux and Firebase so they stay testable. Bulk writes go through `upsertExpenses` (Firestore batch).

@@ -1,0 +1,114 @@
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useEffect, useLayoutEffect } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useDialog } from '@/components/dialog';
+import { EmptyState } from '@/components/EmptyState';
+import { IconTile } from '@/components/IconTile';
+import { Screen } from '@/components/Screen';
+import type { RootStackParamList } from '@/navigation/types';
+import { colors, radius, spacing, typography } from '@/theme';
+import { formatRelativeTime } from '@/utils/format';
+import { allNotificationsRead, notificationsCleared, selectNotifications } from '../notificationsSlice';
+import type { AppNotification, IoniconName, NotificationTone } from '../types';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
+
+const TONE_META: Record<NotificationTone, { icon: IoniconName; color: string }> = {
+  info: { icon: 'information-circle-outline', color: colors.primaryLight },
+  success: { icon: 'checkmark-circle-outline', color: colors.success },
+  warning: { icon: 'alert-circle-outline', color: colors.warning },
+  danger: { icon: 'close-circle-outline', color: colors.danger },
+};
+
+/** The tray behind the bell. Opening it marks everything read; the header has Clear. */
+export function NotificationsScreen({ navigation }: Props) {
+  const dispatch = useAppDispatch();
+  const dialog = useDialog();
+  const items = useAppSelector(selectNotifications);
+
+  // Opening the tray is the acknowledgement; the badge on the bell drops to zero.
+  useEffect(() => {
+    dispatch(allNotificationsRead());
+  }, [dispatch]);
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () =>
+        items.length > 0 ? (
+          <Pressable
+            onPress={async () => {
+              const confirmed = await dialog.confirm({
+                title: 'Clear all notifications?',
+                message: 'They are only stored on this phone.',
+                confirmLabel: 'Clear',
+                destructive: true,
+                icon: 'trash-outline',
+              });
+              if (confirmed) dispatch(notificationsCleared());
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text style={styles.clear}>Clear</Text>
+          </Pressable>
+        ) : null,
+    });
+  }, [navigation, items.length, dialog, dispatch]);
+
+  return (
+    <Screen edges={['bottom']} padded={false}>
+      <FlatList
+        data={items}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <NotificationRow item={item} />}
+        contentContainerStyle={styles.list}
+        ItemSeparatorComponent={Separator}
+        ListEmptyComponent={
+          <EmptyState
+            icon="notifications-off-outline"
+            title="Nothing yet"
+            message="Budget warnings and reminders will collect here."
+          />
+        }
+      />
+    </Screen>
+  );
+}
+
+function NotificationRow({ item }: { item: AppNotification }) {
+  const meta = TONE_META[item.tone];
+  return (
+    <View style={styles.row}>
+      <IconTile icon={item.icon ?? meta.icon} color={meta.color} size={44} iconSize={22} />
+      <View style={styles.body}>
+        <Text style={styles.title}>{item.title}</Text>
+        <Text style={styles.text}>{item.body}</Text>
+        <Text style={styles.time}>{formatRelativeTime(item.createdAt)}</Text>
+      </View>
+    </View>
+  );
+}
+
+function Separator() {
+  return <View style={styles.separator} />;
+}
+
+const styles = StyleSheet.create({
+  list: { padding: spacing.md, paddingBottom: spacing.xl, flexGrow: 1 },
+  separator: { height: spacing.sm },
+  clear: { color: colors.primaryLight, fontWeight: '600', fontSize: typography.body },
+  row: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    padding: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  body: { flex: 1 },
+  title: { fontSize: typography.body, fontWeight: '600', color: colors.text },
+  text: { fontSize: typography.small, color: colors.textMuted, marginTop: 2, lineHeight: 18 },
+  time: { fontSize: 11, color: colors.textMuted, marginTop: spacing.xs },
+});

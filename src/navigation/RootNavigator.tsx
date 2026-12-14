@@ -12,6 +12,7 @@ import { ImportExpensesScreen } from '@/features/expenses/screens/ImportExpenses
 import { colors } from '@/theme';
 import { AccountsScreen } from '@/features/accounts/screens/AccountsScreen';
 import { AddEditAccountScreen } from '@/features/accounts/screens/AddEditAccountScreen';
+import { NotificationsScreen } from '@/features/notifications/screens/NotificationsScreen';
 import { AppTabs } from './AppTabs';
 import type { RootStackParamList } from './types';
 
@@ -73,6 +74,7 @@ export function RootNavigator() {
           {/* The real title (the category's label) is set by the screen itself via setOptions. */}
           <Stack.Screen name="CategoryExpenses" component={CategoryExpensesScreen} options={{ title: 'Expenses' }} />
           <Stack.Screen name="Accounts" component={AccountsScreen} options={{ title: 'Accounts' }} />
+          <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notifications' }} />
           <Stack.Screen
             name="AddEditAccount"
             component={AddEditAccountScreen}

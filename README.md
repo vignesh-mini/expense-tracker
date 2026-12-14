@@ -19,6 +19,7 @@ A learning project that builds a real, working expense tracker from scratch with
 - Ten built-in categories plus your own: tap Other, name it, pick an icon, and it is saved to your account
 - Import a whole month from your notes app: paste "title -- amount" lines under day headers, preview the guessed categories, import in one batch; re-importing replaces instead of duplicating
 - Income and transfers alongside expenses; accounts (cash, bank, card, wallet) with derived balances and net worth; cash flow with a savings rate on the dashboard
+- A Home tab with total balance, quick actions, savings and recent activity, plus a notification bell with an in-app tray
 - Dashboard: month or year view, spending-by-day / by-month bar chart, daily average, top day, change versus last month, category breakdown
 - Monthly budget with per-category caps: progress bars, over-budget banners, and alerts (in-app dialog + local notification) the moment a cap is crossed
 - Dark navy theme with gradient accents and glassy controls, driven entirely by design tokens
@@ -59,7 +60,8 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 13. [Custom categories](docs/13-custom-categories.md): opening a closed union, a category registry, one-document storage
 14. [Import from notes](docs/14-import-from-notes.md): a pure parser, a keyword classifier, add-or-replace with batched writes
 15. [Income and accounts](docs/15-income-and-accounts.md): three transaction kinds, an additive schema change, derived balances, cash flow
-16. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+16. [Home tab and the notification tray](docs/16-home-and-notifications.md): a screen made of composition, a slice with no thunks, prepare callbacks
+17. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Project map
 
@@ -75,7 +77,9 @@ src/
     accounts/  types, accountsService, accountsSlice, selectors, useAccountsLoader, screens/, components/
     budgets/   types, budgetService, budgetSlice, selectors, useBudgetAlerts, screens/, components/
     categories/ types, categoriesService, categoriesSlice, selectors, useCategoriesLoader, components/
+    home/      screens/                            the overview tab (lesson 16)
     dashboard/ screens/, components/              month / year view, charts, insights
+    notifications/ types, notificationsService, notificationsSlice, useNotificationsSync, screens/
     settings/  screens/
   navigation/ types.ts, AppTabs.tsx, FloatingTabBar.tsx, RootNavigator.tsx
   services/   firebase.ts (lazy init), firebaseErrors.ts, notifications.ts

@@ -43,6 +43,9 @@ export const selectAllIncome = createSelector([selectAllTransactions], (items) =
   items.filter((item) => item.kind === 'income'),
 );
 
+/** The Home tab's "Recent" card: the newest few of any kind. */
+export const selectRecentTransactions = createSelector([selectAllTransactions], (items) => items.slice(0, 5));
+
 export const selectExpenseById = (state: RootState, id: string): Transaction | undefined =>
   selectExpenseItems(state).find((item) => item.id === id);
 

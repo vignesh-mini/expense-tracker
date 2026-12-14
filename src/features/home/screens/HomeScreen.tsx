@@ -1,0 +1,258 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useNavigation } from '@react-navigation/native';
+import type { ComponentProps } from 'react';
+import { useCallback, useEffect } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { Card } from '@/components/Card';
+import { IconTile } from '@/components/IconTile';
+import { PrimaryGradient } from '@/components/PrimaryGradient';
+import { Screen } from '@/components/Screen';
+import { selectAccountBalances, selectNetWorth } from '@/features/accounts/selectors';
+import { selectAuthUser } from '@/features/auth/authSlice';
+import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
+import { selectBudgetAlerts } from '@/features/budgets/selectors';
+import { AccountsCard } from '@/features/dashboard/components/AccountsCard';
+import { ExpenseItem } from '@/features/expenses/components/ExpenseItem';
+import { fetchExpenses, selectExpensesStatus } from '@/features/expenses/expensesSlice';
+import {
+  selectMonthCashFlow,
+  selectMonthTotalsByCategory,
+  selectRecentTransactions,
+  selectYearTotalsByCategory,
+  type CategoryTotal,
+} from '@/features/expenses/selectors';
+import type { TransactionKind } from '@/features/expenses/types';
+import { selectUnreadCount } from '@/features/notifications/notificationsSlice';
+import { colors, radius, shadow, spacing, typography } from '@/theme';
+import { currentMonthKey, currentYearKey, formatCurrency, formatMonth } from '@/utils/format';
+
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
+
+/** Categories that are money kept, not money gone. */
+const SET_ASIDE = new Set(['savings', 'investment']);
+const sumSetAside = (rows: CategoryTotal[]) =>
+  rows.filter((row) => SET_ASIDE.has(row.category)).reduce((sum, row) => sum + row.total, 0);
+
+function greeting(hour = new Date().getHours()): string {
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+/**
+ * The Home tab (lesson 16): the first screen after login, answering "how am
+ * I doing?" in one scroll. It contains no new data logic at all: every number
+ * comes from a selector that another screen already uses, and every card is
+ * a component the dashboard already had. A new screen that is only
+ * composition is the reward for keeping derivation in selectors.
+ */
+export function HomeScreen() {
+  const navigation = useNavigation();
+  const dispatch = useAppDispatch();
+  const status = useAppSelector(selectExpensesStatus);
+
+  // Tabs mount lazily and Home is first, so this is usually where the fetch starts.
+  useEffect(() => {
+    if (status === 'idle') dispatch(fetchExpenses());
+  }, [status, dispatch]);
+
+  const user = useAppSelector(selectAuthUser);
+  const month = currentMonthKey();
+  const year = currentYearKey();
+  const flow = useAppSelector((state) => selectMonthCashFlow(state, month));
+  const monthByCategory = useAppSelector((state) => selectMonthTotalsByCategory(state, month));
+  const yearByCategory = useAppSelector((state) => selectYearTotalsByCategory(state, year));
+  const accountRows = useAppSelector(selectAccountBalances);
+  const netWorth = useAppSelector(selectNetWorth);
+  const recent = useAppSelector(selectRecentTransactions);
+  const alerts = useAppSelector((state) => selectBudgetAlerts(state, month));
+  const unread = useAppSelector(selectUnreadCount);
+
+  const firstName = (user?.displayName ?? '').trim().split(' ')[0] || 'there';
+  const setAsideMonth = sumSetAside(monthByCategory);
+  const setAsideYear = sumSetAside(yearByCategory);
+
+  const addTransaction = (kind: TransactionKind) => navigation.navigate('AddEditExpense', { kind });
+  const openExpense = useCallback(
+    (id: string) => navigation.navigate('AddEditExpense', { expenseId: id }),
+    [navigation],
+  );
+
+  return (
+    // No navigator header on this tab: the greeting row is the header. Only the top edge needs protecting.
+    <Screen scroll edges={['top']}>
+      <View style={styles.header}>
+        <View style={styles.headerText}>
+          <Text style={styles.greeting} numberOfLines={1}>
+            {greeting()}, {firstName}
+          </Text>
+          <Text style={styles.subtitle}>{formatMonth(month)}</Text>
+        </View>
+        <Pressable
+          onPress={() => navigation.navigate('Notifications')}
+          style={({ pressed }) => [styles.bell, pressed && styles.bellPressed]}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+        >
+          <Ionicons name={unread > 0 ? 'notifications' : 'notifications-outline'} size={22} color={colors.text} />
+          {unread > 0 ? (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </View>
+
+      {/* ----- Total balance: net worth across accounts, with this month's flow underneath ----- */}
+      <PrimaryGradient style={styles.hero}>
+        <Text style={styles.heroLabel}>Total balance</Text>
+        <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>
+          {formatCurrency(netWorth)}
+        </Text>
+        {accountRows.length === 0 ? (
+          <Pressable onPress={() => navigation.navigate('Accounts')} hitSlop={6}>
+            <Text style={styles.heroLink}>Add your accounts to track balances →</Text>
+          </Pressable>
+        ) : (
+          <Text style={styles.heroMeta}>
+            across {accountRows.length} {accountRows.length === 1 ? 'account' : 'accounts'}
+          </Text>
+        )}
+        <View style={styles.heroRow}>
+          <HeroStat label="In this month" value={flow.income} />
+          <HeroStat label="Out" value={flow.spent} />
+          <HeroStat label={flow.net >= 0 ? 'Saved' : 'Over'} value={Math.abs(flow.net)} />
+        </View>
+      </PrimaryGradient>
+
+      <BudgetAlertBanner alerts={alerts} onPress={() => navigation.navigate('Budget')} />
+
+      {/* ----- Quick actions ----- */}
+      <View style={styles.actions}>
+        <QuickAction icon="remove-circle-outline" label="Expense" onPress={() => addTransaction('expense')} />
+        <QuickAction icon="add-circle-outline" label="Income" onPress={() => addTransaction('income')} />
+        <QuickAction icon="swap-horizontal-outline" label="Transfer" onPress={() => addTransaction('transfer')} />
+        <QuickAction icon="document-text-outline" label="Import" onPress={() => navigation.navigate('ImportExpenses')} />
+      </View>
+
+      <Card title="Savings & investments" action={{ label: 'Dashboard', onPress: () => navigation.navigate('Tabs', { screen: 'Dashboard' }) }}>
+        <SummaryRow label="Set aside this month" hint="Savings + Investment categories" value={setAsideMonth} />
+        <SummaryRow label="Set aside this year" value={setAsideYear} />
+        <SummaryRow
+          label={flow.net >= 0 ? 'Left from income this month' : 'Overspent this month'}
+          hint={flow.savingsRate !== null ? `${Math.abs(flow.savingsRate)}% of income` : 'no income recorded yet'}
+          value={Math.abs(flow.net)}
+          color={flow.net >= 0 ? colors.success : colors.danger}
+        />
+      </Card>
+
+      <AccountsCard rows={accountRows} netWorth={netWorth} onManage={() => navigation.navigate('Accounts')} />
+
+      <Card title="Recent" action={{ label: 'See all', onPress: () => navigation.navigate('Tabs', { screen: 'Expenses' }) }}>
+        {recent.length === 0 ? (
+          <Text style={styles.hint}>Nothing yet. Use the buttons above to add your first expense or income.</Text>
+        ) : (
+          <View style={styles.recent}>
+            {recent.map((item) => (
+              <ExpenseItem key={item.id} expense={item} onPress={openExpense} />
+            ))}
+          </View>
+        )}
+      </Card>
+    </Screen>
+  );
+}
+
+function HeroStat({ label, value }: { label: string; value: number }) {
+  return (
+    <View style={styles.heroStat}>
+      <Text style={styles.heroStatLabel}>{label}</Text>
+      <Text style={styles.heroStatValue} numberOfLines={1} adjustsFontSizeToFit>
+        {formatCurrency(value)}
+      </Text>
+    </View>
+  );
+}
+
+function QuickAction({ icon, label, onPress }: { icon: IoniconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={styles.action} accessibilityRole="button" accessibilityLabel={label}>
+      <IconTile icon={icon} color={colors.primaryLight} size={50} iconSize={24} />
+      <Text style={styles.actionLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function SummaryRow({ label, hint, value, color }: { label: string; hint?: string; value: number; color?: string }) {
+  return (
+    <View style={styles.summaryRow}>
+      <View style={styles.summaryText}>
+        <Text style={styles.summaryLabel}>{label}</Text>
+        {hint ? <Text style={styles.summaryHint}>{hint}</Text> : null}
+      </View>
+      <Text style={[styles.summaryValue, color ? { color } : null]}>{formatCurrency(value)}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md },
+  headerText: { flex: 1 },
+  greeting: { fontSize: typography.heading, fontWeight: '700', color: colors.text },
+  subtitle: { fontSize: typography.small, color: colors.textMuted, marginTop: 2 },
+  bell: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.edgeHighlight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow.raised,
+  },
+  bellPressed: { opacity: 0.8 },
+  badge: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.background,
+  },
+  badgeText: { color: colors.white, fontSize: 11, fontWeight: '700' },
+  hero: { borderRadius: radius.xl, padding: spacing.lg, marginBottom: spacing.md, ...shadow.glow },
+  heroLabel: { color: colors.onPrimaryMuted, fontSize: typography.small, textTransform: 'uppercase', letterSpacing: 1 },
+  heroValue: { color: colors.white, fontSize: 38, fontWeight: '700', marginTop: spacing.xs },
+  heroMeta: { color: colors.onPrimaryMuted, fontSize: typography.small, marginTop: 2 },
+  heroLink: { color: colors.white, fontSize: typography.small, fontWeight: '600', marginTop: 2, textDecorationLine: 'underline' },
+  heroRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: '#FFFFFF33',
+  },
+  heroStat: { flex: 1 },
+  heroStatLabel: { color: colors.onPrimaryMuted, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 },
+  heroStatValue: { color: colors.white, fontSize: typography.body, fontWeight: '700', marginTop: 2 },
+  actions: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.md, paddingHorizontal: spacing.xs },
+  action: { alignItems: 'center', gap: spacing.xs, width: 72 },
+  actionLabel: { fontSize: 11, fontWeight: '600', color: colors.textMuted },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs + 2 },
+  summaryText: { flex: 1 },
+  summaryLabel: { fontSize: typography.body, color: colors.text, fontWeight: '500' },
+  summaryHint: { fontSize: 11, color: colors.textMuted, marginTop: 1 },
+  summaryValue: { fontSize: typography.body, fontWeight: '700', color: colors.text },
+  hint: { fontSize: typography.small, color: colors.textMuted },
+  recent: { gap: spacing.sm },
+});

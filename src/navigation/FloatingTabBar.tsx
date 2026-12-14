@@ -10,6 +10,7 @@ import type { AppTabsParamList } from './types';
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 const TAB_ICONS: Record<keyof AppTabsParamList, { active: IoniconName; inactive: IoniconName }> = {
+  Home: { active: 'home', inactive: 'home-outline' },
   Expenses: { active: 'wallet', inactive: 'wallet-outline' },
   Dashboard: { active: 'stats-chart', inactive: 'stats-chart-outline' },
   Settings: { active: 'settings', inactive: 'settings-outline' },
