@@ -60,3 +60,13 @@ Nothing touches Firestore until the button. The preview shows the count of adds 
 2. Why does `planImport` consume matches with `shift()` instead of just checking `has()`?
 3. What happens if the batch commit fails halfway through a 1,000-row import? Which rows exist afterwards?
 4. The classifier maps "tablet" to health. A user buys an iPad. What is the cheapest fix that keeps the medicine case working?
+
+## Note added in lesson 21: which account paid?
+
+Notes never say. Before lesson 21 every imported entry carried `accountId: null`, so a bank account's derived balance ignored a whole month of spending and read far too high. The import screen now has an **Account** card (an `AccountPicker`, default: the first account) and stamps that id on every item at import time:
+
+```ts
+const items = result.items.map((item) => ({ ...item, accountId }));
+```
+
+The parser is untouched and still pure. One account for the whole batch is a deliberate simplification: people who keep notes usually pay from one account, and any exception is a single tap on the entry afterwards.

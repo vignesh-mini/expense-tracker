@@ -6,6 +6,8 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { useDialog } from '@/components/dialog';
 import { Screen } from '@/components/Screen';
+import { selectAccounts } from '@/features/accounts/accountsSlice';
+import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import { getCategoryMeta, selectCategoryMetaMap, selectCategoryOptions } from '@/features/categories/selectors';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -37,6 +39,10 @@ export function ImportExpensesScreen({ navigation }: Props) {
   const options = useAppSelector(selectCategoryOptions);
   const metaMap = useAppSelector(selectCategoryMetaMap);
   const [text, setText] = useState('');
+  // Lesson 21: notes never say which account paid, so the user picks one for the whole batch.
+  // The parser stays pure (accountId: null); the account is stamped on at import time.
+  const accounts = useAppSelector(selectAccounts);
+  const [accountId, setAccountId] = useState<string | null>(accounts[0]?.id ?? null);
 
   // Stable identity: recomputed only when the category list changes, so the
   // parse below does not rerun for unrelated renders.
@@ -49,7 +55,8 @@ export function ImportExpensesScreen({ navigation }: Props) {
 
   async function onImport() {
     try {
-      const outcome = await dispatch(importExpenses(result.items)).unwrap();
+      const items = result.items.map((item) => ({ ...item, accountId }));
+      const outcome = await dispatch(importExpenses(items)).unwrap();
       const where = result.month ? ` in ${formatMonth(result.month)}` : '';
       // alert() resolves when OK is tapped, so "then go back" is simply the next line.
       await dialog.alert('Imported', `${outcome.added.length} added, ${outcome.updated.length} replaced${where}.`, {
@@ -81,6 +88,10 @@ export function ImportExpensesScreen({ navigation }: Props) {
           textAlignVertical="top"
           accessibilityLabel="Notes to import"
         />
+      </Card>
+
+      <Card title="Account">
+        <AccountPicker label="Every imported entry is paid from" value={accountId} onChange={setAccountId} allowNone />
       </Card>
 
       {text.trim() ? (
