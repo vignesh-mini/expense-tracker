@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { colors, spacing } from '@/theme';
 
@@ -23,8 +23,47 @@ interface ScreenProps {
  * instead of repeating the same 4 wrappers in every file.
  */
 export function Screen({ children, scroll = false, padded = true, edges = ['top', 'bottom'] }: ScreenProps) {
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const offsetY = useRef(0);
+
+  /**
+   * Scroll the focused input into the visible part of the ScrollView.
+   * Android does NOT do this for us once the app is edge-to-edge, so we measure
+   * both rectangles in window coordinates and scroll by the difference.
+   */
+  const revealFocusedInput = useCallback(() => {
+    const input = TextInput.State.currentlyFocusedInput?.();
+    const scrollView = scrollRef.current;
+    if (!input || !scrollView) return;
+    scrollView.measureInWindow((_sx, sy, _sw, sh) => {
+      input.measureInWindow((_ix, iy, _iw, ih) => {
+        const margin = spacing.lg;
+        const hiddenBelow = iy + ih + margin - (sy + sh);
+        const hiddenAbove = sy + margin - iy;
+        if (hiddenBelow > 0) scrollView.scrollTo({ y: offsetY.current + hiddenBelow, animated: true });
+        else if (hiddenAbove > 0) scrollView.scrollTo({ y: Math.max(0, offsetY.current - hiddenAbove), animated: true });
+      });
+    });
+  }, []);
+
+  // Keyboard just opened: wait a beat for the shrunken layout, then reveal the field.
+  useEffect(() => {
+    if (!scroll) return;
+    const sub = Keyboard.addListener('keyboardDidShow', () => setTimeout(revealFocusedInput, 100));
+    return () => sub.remove();
+  }, [scroll, revealFocusedInput]);
+
   const content = scroll ? (
     <ScrollView
+      ref={scrollRef}
+      onScroll={(event) => {
+        offsetY.current = event.nativeEvent.contentOffset.y;
+      }}
+      scrollEventThrottle={16}
+      // The viewport changes size when the keyboard (dis)appears; re-check the focused field then too.
+      onLayout={() => {
+        if (Keyboard.isVisible()) revealFocusedInput();
+      }}
       contentContainerStyle={[padded && styles.padded, styles.scrollContent]}
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
