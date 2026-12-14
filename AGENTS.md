@@ -15,10 +15,12 @@ npx expo install <package>  # ALWAYS use instead of npm add — resolves SDK-com
 npm start                   # dev server (Expo Go)
 npm run start:clear         # dev server with cleared cache (required after editing .env)
 npm run typecheck           # tsc --noEmit
+npm run lint                # ESLint (Expo rules + Prettier); `npm run lint:fix` applies fixes
+npm test                    # Jest over the pure modules (parser, classifier, balances, helpers)
 npm run doctor              # expo-doctor
 ```
 
-Run `npm run typecheck` before declaring any task done.
+Run `npm run typecheck`, `npm run lint` and `npm test` before declaring any task done. Keep computation in pure modules (selectors memoize, functions compute) so it stays testable without mocks; never read a ref's `.current` during render, and reset state in event handlers rather than in effects.
 
 ## Architecture (see docs/ for the full lessons)
 

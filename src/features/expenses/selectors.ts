@@ -30,9 +30,7 @@ const byNewestFirst = (a: Transaction, b: Transaction) =>
   b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
 
 /** Every kind, newest first: what the list screen shows. */
-export const selectAllTransactions = createSelector([selectExpenseItems], (items) =>
-  [...items].sort(byNewestFirst),
-);
+export const selectAllTransactions = createSelector([selectExpenseItems], (items) => [...items].sort(byNewestFirst));
 
 /** Spending only: what budgets, charts and category breakdowns are about. */
 export const selectAllExpenses = createSelector([selectAllTransactions], (items) =>
@@ -59,43 +57,31 @@ export const selectExpenseById = (state: RootState, id: string): Transaction | u
 // Usage: useAppSelector((state) => selectExpensesForMonth(state, '2025-12'))
 const selectMonthArg = (_state: RootState, month: string) => month;
 const selectYearArg = (_state: RootState, year: string) => year;
-const selectDateArg = (_state: RootState, date: string) => date;
 
-export const selectTransactionsForMonth = createSelector(
-  [selectAllTransactions, selectMonthArg],
-  (items, month) => items.filter((item) => item.date.startsWith(month)),
+export const selectTransactionsForMonth = createSelector([selectAllTransactions, selectMonthArg], (items, month) =>
+  items.filter((item) => item.date.startsWith(month)),
 );
 
-export const selectExpensesForMonth = createSelector(
-  [selectAllExpenses, selectMonthArg],
-  (items, month) => items.filter((item) => item.date.startsWith(month)),
+export const selectExpensesForMonth = createSelector([selectAllExpenses, selectMonthArg], (items, month) =>
+  items.filter((item) => item.date.startsWith(month)),
 );
 
-export const selectExpensesForYear = createSelector(
-  [selectAllExpenses, selectYearArg],
-  (items, year) => items.filter((item) => item.date.startsWith(year)),
+export const selectExpensesForYear = createSelector([selectAllExpenses, selectYearArg], (items, year) =>
+  items.filter((item) => item.date.startsWith(year)),
 );
 
-export const selectExpensesForDate = createSelector(
-  [selectAllExpenses, selectDateArg],
-  (items, date) => items.filter((item) => item.date === date),
+export const selectIncomeForMonth = createSelector([selectAllIncome, selectMonthArg], (items, month) =>
+  items.filter((item) => item.date.startsWith(month)),
 );
 
-export const selectIncomeForMonth = createSelector(
-  [selectAllIncome, selectMonthArg],
-  (items, month) => items.filter((item) => item.date.startsWith(month)),
-);
-
-export const selectIncomeForYear = createSelector(
-  [selectAllIncome, selectYearArg],
-  (items, year) => items.filter((item) => item.date.startsWith(year)),
+export const selectIncomeForYear = createSelector([selectAllIncome, selectYearArg], (items, year) =>
+  items.filter((item) => item.date.startsWith(year)),
 );
 
 const sumAmounts = (items: Transaction[]) => items.reduce((sum, item) => sum + item.amount, 0);
 
 export const selectMonthTotal = createSelector([selectExpensesForMonth], sumAmounts);
 export const selectYearTotal = createSelector([selectExpensesForYear], sumAmounts);
-export const selectDateTotal = createSelector([selectExpensesForDate], sumAmounts);
 export const selectMonthIncome = createSelector([selectIncomeForMonth], sumAmounts);
 export const selectYearIncome = createSelector([selectIncomeForYear], sumAmounts);
 
@@ -304,20 +290,17 @@ export interface CategorySection {
   data: Transaction[];
 }
 
-export const selectMonthCategorySections = createSelector(
-  [selectTransactionsForMonth],
-  (items): CategorySection[] => {
-    const groups = new Map<string, CategorySection>();
-    for (const item of items) {
-      // `items` is newest-first, so each group's data stays newest-first too.
-      const group = groups.get(item.category);
-      if (group) {
-        group.data.push(item);
-        group.total += item.amount;
-      } else {
-        groups.set(item.category, { category: item.category, total: item.amount, data: [item] });
-      }
+export const selectMonthCategorySections = createSelector([selectTransactionsForMonth], (items): CategorySection[] => {
+  const groups = new Map<string, CategorySection>();
+  for (const item of items) {
+    // `items` is newest-first, so each group's data stays newest-first too.
+    const group = groups.get(item.category);
+    if (group) {
+      group.data.push(item);
+      group.total += item.amount;
+    } else {
+      groups.set(item.category, { category: item.category, total: item.amount, data: [item] });
     }
-    return [...groups.values()].sort((a, b) => b.total - a.total);
-  },
-);
+  }
+  return [...groups.values()].sort((a, b) => b.total - a.total);
+});

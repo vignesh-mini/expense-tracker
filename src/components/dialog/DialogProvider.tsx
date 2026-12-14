@@ -46,7 +46,13 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       async alert(title: string, message?: string, { okLabel = 'OK', ...rest }: AlertOptions = {}) {
         await show({ title, message, ...rest, actions: [{ label: okLabel }] });
       },
-      async confirm({ confirmLabel = 'Confirm', cancelLabel = 'Cancel', destructive = false, tone, ...rest }: ConfirmOptions) {
+      async confirm({
+        confirmLabel = 'Confirm',
+        cancelLabel = 'Cancel',
+        destructive = false,
+        tone,
+        ...rest
+      }: ConfirmOptions) {
         const index = await show({
           ...rest,
           tone: tone ?? (destructive ? 'danger' : 'info'),

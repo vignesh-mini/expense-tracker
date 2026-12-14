@@ -40,7 +40,11 @@ export function AccountsScreen({ navigation }: Props) {
         />
       ) : (
         rows.map((row) => (
-          <AccountRow key={row.account.id} row={row} onPress={() => navigation.navigate('AddEditAccount', { accountId: row.account.id })} />
+          <AccountRow
+            key={row.account.id}
+            row={row}
+            onPress={() => navigation.navigate('AddEditAccount', { accountId: row.account.id })}
+          />
         ))
       )}
 

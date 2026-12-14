@@ -109,7 +109,10 @@ export function DashboardScreen() {
   // by 31 on the 5th would make every month look cheap.
   const elapsed = isMonth ? elapsedDays(month, today) : elapsedMonths(year, thisMonth);
   const average = elapsed > 0 ? total / elapsed : 0;
-  const peak = series.reduce<TimePoint | null>((best, point) => (point.total > (best?.total ?? 0) ? point : best), null);
+  const peak = series.reduce<TimePoint | null>(
+    (best, point) => (point.total > (best?.total ?? 0) ? point : best),
+    null,
+  );
 
   const chartData: BarChartPoint[] = series.map((point) => ({
     key: point.key,
@@ -301,7 +304,12 @@ const styles = StyleSheet.create({
   comparison: { fontSize: typography.small, color: colors.textMuted, marginBottom: spacing.md, flexShrink: 1 },
   budgetIntro: { fontSize: typography.body, color: colors.textMuted, marginBottom: spacing.md },
   // Negative margin + equal padding: the pressed tint reaches the card edge without moving the content.
-  categoryRow: { marginBottom: spacing.xs, marginHorizontal: -spacing.sm, padding: spacing.sm, borderRadius: radius.md },
+  categoryRow: {
+    marginBottom: spacing.xs,
+    marginHorizontal: -spacing.sm,
+    padding: spacing.sm,
+    borderRadius: radius.md,
+  },
   categoryRowPressed: { backgroundColor: colors.surfaceElevated },
   categoryHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
   dot: { width: 10, height: 10, borderRadius: radius.full },

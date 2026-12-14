@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { Button } from '../Button';
@@ -53,8 +53,11 @@ export function DialogCard({
   ref,
 }: DialogCardProps) {
   const palette = TONE[tone];
-  // useRef, not useState: the Animated.Value must survive re-renders unchanged.
-  const progress = useRef(new Animated.Value(0)).current;
+  // A lazy useState initializer: the Animated.Value is created once and never
+  // replaced (the setter is never called). Reading a ref's .current during
+  // render is what the React Compiler rules forbid; state is the sanctioned way
+  // to keep one stable instance across renders.
+  const [progress] = useState(() => new Animated.Value(0));
   const closing = useRef(false);
 
   useEffect(() => {

@@ -11,6 +11,7 @@
  * Verified against https://docs.expo.dev/versions/v58.0.0/sdk/notifications/
  */
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 const CHANNEL_ID = 'budget-alerts';
@@ -34,7 +35,7 @@ async function ensureChannel(): Promise<void> {
   if (Platform.OS !== 'android' || channelReady) return;
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     name: 'Budget alerts',
-    importance: Notifications.AndroidImportance.HIGH,
+    importance: AndroidImportance.HIGH,
   });
   channelReady = true;
 }

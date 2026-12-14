@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
-import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { colors, spacing } from '@/theme';
 
@@ -41,7 +49,8 @@ export function Screen({ children, scroll = false, padded = true, edges = ['top'
         const hiddenBelow = iy + ih + margin - (sy + sh);
         const hiddenAbove = sy + margin - iy;
         if (hiddenBelow > 0) scrollView.scrollTo({ y: offsetY.current + hiddenBelow, animated: true });
-        else if (hiddenAbove > 0) scrollView.scrollTo({ y: Math.max(0, offsetY.current - hiddenAbove), animated: true });
+        else if (hiddenAbove > 0)
+          scrollView.scrollTo({ y: Math.max(0, offsetY.current - hiddenAbove), animated: true });
       });
     });
   }, []);

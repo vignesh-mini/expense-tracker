@@ -25,7 +25,13 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
-import { TRANSACTION_KINDS, type ExpenseCategory, type Transaction, type TransactionInput, type TransactionKind } from './types';
+import {
+  TRANSACTION_KINDS,
+  type ExpenseCategory,
+  type Transaction,
+  type TransactionInput,
+  type TransactionKind,
+} from './types';
 
 function expensesCollection(uid: string) {
   return collection(getDb(), 'users', uid, 'expenses');

@@ -38,6 +38,8 @@ Useful scripts:
 
 ```bash
 npm run typecheck   # TypeScript, zero errors expected
+npm run lint        # ESLint + Prettier (lint:fix applies fixes)
+npm test            # Jest unit tests for the pure modules
 npm run doctor      # expo-doctor dependency/config checks
 ```
 
@@ -61,7 +63,8 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 14. [Import from notes](docs/14-import-from-notes.md): a pure parser, a keyword classifier, add-or-replace with batched writes
 15. [Income and accounts](docs/15-income-and-accounts.md): three transaction kinds, an additive schema change, derived balances, cash flow
 16. [Home tab and the notification tray](docs/16-home-and-notifications.md): a screen made of composition, a slice with no thunks, prepare callbacks
-17. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+17. [Quality tooling](docs/17-quality-tooling.md): what lint found, tests for the pure parts, the error boundary
+18. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Project map
 

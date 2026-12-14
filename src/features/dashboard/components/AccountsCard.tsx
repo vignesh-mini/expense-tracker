@@ -18,8 +18,8 @@ export function AccountsCard({ rows, netWorth, onManage }: AccountsCardProps) {
     <Card title="Accounts" action={{ label: rows.length > 0 ? 'Manage' : 'Add', onPress: onManage }}>
       {rows.length === 0 ? (
         <Text style={styles.hint}>
-          Add Cash, your bank and any cards. Each transaction can then say where the money moved, and balances
-          work themselves out.
+          Add Cash, your bank and any cards. Each transaction can then say where the money moved, and balances work
+          themselves out.
         </Text>
       ) : (
         <>
@@ -52,7 +52,13 @@ export function AccountsCard({ rows, netWorth, onManage }: AccountsCardProps) {
 const styles = StyleSheet.create({
   hint: { fontSize: typography.small, color: colors.textMuted },
   netWorth: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: spacing.sm },
-  netWorthLabel: { fontSize: 11, fontWeight: '600', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  netWorthLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
   netWorthValue: { fontSize: typography.heading, fontWeight: '700', color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs + 2 },
   rowName: { flex: 1, fontSize: typography.body, color: colors.text, fontWeight: '500' },

@@ -47,7 +47,7 @@ Every time `useBudgetAlerts` fires, append `{ at, title, body }` to `users/{uid}
 ## Tier 3 · Engineering (half a day each)
 
 ### 10. Tests
-`npx expo install jest-expo jest @testing-library/react-native --dev`. Write:
+Jest is set up (lesson 17) with tests for the parser, classifier, balances and date helpers. Add the ones that need a store or a screen: `npx expo install @testing-library/react-native --dev`, then write:
 - `authSlice.test.ts`: `reducer(undefined, userChanged(null))` yields `status: 'signedOut'`.
 - `selectors.test.ts`: `selectMonthTotalsByCategory` percentages sum to ~100; `selectDailyTotalsForMonth` returns `daysInMonth` points.
 - `budgets/selectors.test.ts`: a line at exactly 80% is `'warning'`, at 100% is `'warning'`, at 100.01% is `'over'`.

@@ -35,7 +35,6 @@ const initialState: ExpensesState = {
 // can read the signed-in user's uid instead of every screen passing it in.
 type ThunkConfig = { state: RootState; rejectValue: string };
 
-
 export const fetchExpenses = createAsyncThunk<Transaction[], void, ThunkConfig>(
   'expenses/fetchAll',
   async (_, { getState, rejectWithValue }) => {

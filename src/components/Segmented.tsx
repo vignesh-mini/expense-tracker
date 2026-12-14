@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing, typography } from '@/theme';
 
 interface SegmentedProps<T extends string> {
-  options: ReadonlyArray<{ key: T; label: string }>;
+  options: readonly { key: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
 }

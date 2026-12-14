@@ -16,6 +16,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { store } from '@/app/store';
 import { DialogProvider } from '@/components/dialog';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SetupRequiredScreen } from '@/components/SetupRequiredScreen';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { isFirebaseConfigured } from '@/services/firebase';
@@ -53,9 +54,12 @@ export default function App() {
     <Provider store={store}>
       <SafeAreaProvider>
         <DialogProvider>
-          <NavigationContainer theme={navigationTheme}>
-            <RootNavigator />
-          </NavigationContainer>
+          {/* Catches render errors from any screen; see ErrorBoundary.tsx */}
+          <ErrorBoundary>
+            <NavigationContainer theme={navigationTheme}>
+              <RootNavigator />
+            </NavigationContainer>
+          </ErrorBoundary>
         </DialogProvider>
         {/* light = white icons, for a dark background */}
         <StatusBar style="light" />

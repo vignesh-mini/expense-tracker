@@ -134,10 +134,17 @@ export function HomeScreen() {
         <QuickAction icon="remove-circle-outline" label="Expense" onPress={() => addTransaction('expense')} />
         <QuickAction icon="add-circle-outline" label="Income" onPress={() => addTransaction('income')} />
         <QuickAction icon="swap-horizontal-outline" label="Transfer" onPress={() => addTransaction('transfer')} />
-        <QuickAction icon="document-text-outline" label="Import" onPress={() => navigation.navigate('ImportExpenses')} />
+        <QuickAction
+          icon="document-text-outline"
+          label="Import"
+          onPress={() => navigation.navigate('ImportExpenses')}
+        />
       </View>
 
-      <Card title="Savings & investments" action={{ label: 'Dashboard', onPress: () => navigation.navigate('Tabs', { screen: 'Dashboard' }) }}>
+      <Card
+        title="Savings & investments"
+        action={{ label: 'Dashboard', onPress: () => navigation.navigate('Tabs', { screen: 'Dashboard' }) }}
+      >
         <SummaryRow label="Set aside this month" hint="Savings + Investment categories" value={setAsideMonth} />
         <SummaryRow label="Set aside this year" value={setAsideYear} />
         <SummaryRow
@@ -150,7 +157,10 @@ export function HomeScreen() {
 
       <AccountsCard rows={accountRows} netWorth={netWorth} onManage={() => navigation.navigate('Accounts')} />
 
-      <Card title="Recent" action={{ label: 'See all', onPress: () => navigation.navigate('Tabs', { screen: 'Expenses' }) }}>
+      <Card
+        title="Recent"
+        action={{ label: 'See all', onPress: () => navigation.navigate('Tabs', { screen: 'Expenses' }) }}
+      >
         {recent.length === 0 ? (
           <Text style={styles.hint}>Nothing yet. Use the buttons above to add your first expense or income.</Text>
         ) : (
@@ -233,7 +243,13 @@ const styles = StyleSheet.create({
   heroLabel: { color: colors.onPrimaryMuted, fontSize: typography.small, textTransform: 'uppercase', letterSpacing: 1 },
   heroValue: { color: colors.white, fontSize: 38, fontWeight: '700', marginTop: spacing.xs },
   heroMeta: { color: colors.onPrimaryMuted, fontSize: typography.small, marginTop: 2 },
-  heroLink: { color: colors.white, fontSize: typography.small, fontWeight: '600', marginTop: 2, textDecorationLine: 'underline' },
+  heroLink: {
+    color: colors.white,
+    fontSize: typography.small,
+    fontWeight: '600',
+    marginTop: 2,
+    textDecorationLine: 'underline',
+  },
   heroRow: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -245,7 +261,12 @@ const styles = StyleSheet.create({
   heroStat: { flex: 1 },
   heroStatLabel: { color: colors.onPrimaryMuted, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 },
   heroStatValue: { color: colors.white, fontSize: typography.body, fontWeight: '700', marginTop: 2 },
-  actions: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.md, paddingHorizontal: spacing.xs },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.xs,
+  },
   action: { alignItems: 'center', gap: spacing.xs, width: 72 },
   actionLabel: { fontSize: 11, fontWeight: '600', color: colors.textMuted },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs + 2 },

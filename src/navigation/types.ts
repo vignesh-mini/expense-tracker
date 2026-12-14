@@ -46,6 +46,8 @@ export type RootStackParamList = {
 // without passing a generic each time.
 declare global {
   namespace ReactNavigation {
+    // An empty interface is the documented way to merge our routes into the library's type.
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type
     interface RootParamList extends RootStackParamList {}
   }
 }

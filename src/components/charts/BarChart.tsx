@@ -102,7 +102,14 @@ export function BarChart({
             const value = (maxValue / GRID_STEPS) * i;
             return (
               <G key={`grid-${i}`}>
-                <Line x1={PAD.left} x2={width - PAD.right} y1={y(value)} y2={y(value)} stroke={colors.border} strokeWidth={1} />
+                <Line
+                  x1={PAD.left}
+                  x2={width - PAD.right}
+                  y1={y(value)}
+                  y2={y(value)}
+                  stroke={colors.border}
+                  strokeWidth={1}
+                />
                 <SvgText x={PAD.left - 6} y={y(value) + 4} fontSize={10} fill={colors.textMuted} textAnchor="end">
                   {formatCompact(value)}
                 </SvgText>
@@ -156,7 +163,13 @@ export function BarChart({
                 strokeWidth={1}
                 strokeDasharray="4 3"
               />
-              <SvgText x={width - PAD.right} y={y(referenceValue) - 4} fontSize={10} fill={colors.textMuted} textAnchor="end">
+              <SvgText
+                x={width - PAD.right}
+                y={y(referenceValue) - 4}
+                fontSize={10}
+                fill={colors.textMuted}
+                textAnchor="end"
+              >
                 {`${referenceLabel} ${formatCompact(referenceValue)}`}
               </SvgText>
             </G>

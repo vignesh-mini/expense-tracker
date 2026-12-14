@@ -57,7 +57,6 @@ export function SettingsScreen() {
       {/* Signing out triggers the auth listener, which swaps the navigator
           back to the Login screen and wipes the expenses and budget slices. */}
       <Button title="Sign out" variant="secondary" onPress={() => dispatch(signOutUser())} loading={loading} />
-
     </Screen>
   );
 }
@@ -74,7 +73,11 @@ function MenuRow({
   onPress: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.rowPressed]} accessibilityRole="button">
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      accessibilityRole="button"
+    >
       <IconTile icon={icon} color={colors.primaryLight} size={40} iconSize={20} />
       <View style={styles.rowBody}>
         <Text style={styles.rowTitle}>{title}</Text>

@@ -55,9 +55,7 @@ export function useBudgetAlerts(): void {
     lastSeen.current = current;
     if (!previous) return; // first full picture: remember it, do not nag
 
-    const escalated = lines.filter(
-      (line) => SEVERITY[line.status] > SEVERITY[previous.get(line.key) ?? 'ok'],
-    );
+    const escalated = lines.filter((line) => SEVERITY[line.status] > SEVERITY[previous.get(line.key) ?? 'ok']);
     if (escalated.length === 0) return;
 
     const over = escalated.some((line) => line.status === 'over');

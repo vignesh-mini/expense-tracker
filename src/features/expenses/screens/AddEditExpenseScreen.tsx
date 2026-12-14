@@ -220,7 +220,12 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       {/* ----- Category: a grid of tiles, one tap each (expenses and income only) ----- */}
       {kind === 'expense' ? (
         <>
-          <CategoryGrid label="Category" options={categoryOptions} value={expenseCategory} onChange={setExpenseCategory} />
+          <CategoryGrid
+            label="Category"
+            options={categoryOptions}
+            value={expenseCategory}
+            onChange={setExpenseCategory}
+          />
           {/* "Other" doubles as the door to custom categories: name one and it is
               created, saved and selected in one step (lesson 13). */}
           {expenseCategory === 'other' ? <NewCategoryPanel onCreated={setExpenseCategory} /> : null}

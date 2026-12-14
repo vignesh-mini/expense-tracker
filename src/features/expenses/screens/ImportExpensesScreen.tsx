@@ -117,7 +117,9 @@ export function ImportExpensesScreen({ navigation }: Props) {
             );
           })}
 
-          <Text style={styles.footnote}>Categories are guesses. Tap any expense in the list afterwards to change it.</Text>
+          <Text style={styles.footnote}>
+            Categories are guesses. Tap any expense in the list afterwards to change it.
+          </Text>
         </Card>
       ) : null}
 

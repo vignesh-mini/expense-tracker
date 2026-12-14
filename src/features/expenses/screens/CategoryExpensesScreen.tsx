@@ -39,7 +39,8 @@ export function CategoryExpensesScreen({ navigation, route }: Props) {
   const sections = useAppSelector((state) => selectCategorySectionsInPeriod(state, period, category));
 
   // Cheap one-liners over at most a few dozen sections: no selector needed.
-  const total = sections.reduce((sum, section) => sum + section.total, 0);
+  // A category is all one kind, so one of these is always 0; adding them covers income sources too.
+  const total = sections.reduce((sum, section) => sum + section.total + section.income, 0);
   const count = sections.reduce((sum, section) => sum + section.data.length, 0);
 
   // useLayoutEffect, not useEffect: the title is set before the first frame
@@ -79,7 +80,7 @@ export function CategoryExpensesScreen({ navigation, route }: Props) {
                 {formatCurrency(total)}
               </Text>
               <Text style={styles.summaryMeta}>
-                {count} {count === 1 ? 'expense' : 'expenses'}
+                {count} {count === 1 ? 'entry' : 'entries'}
               </Text>
             </View>
           </View>
@@ -102,7 +103,7 @@ function DayHeader({ section }: { section: ExpenseSection }) {
   return (
     <View style={styles.dayHeader}>
       <Text style={styles.dayTitle}>{formatDayHeading(section.date)}</Text>
-      <Text style={styles.dayTotal}>{formatCurrency(section.total)}</Text>
+      <Text style={styles.dayTotal}>{formatCurrency(section.total + section.income)}</Text>
     </View>
   );
 }

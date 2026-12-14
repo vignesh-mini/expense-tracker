@@ -66,8 +66,7 @@ function BudgetForm({ budget, onSaved }: { budget: Budget; onSaved: () => void }
   const [monthlyLimit, setMonthlyLimit] = useState(budget.monthlyLimit ? String(budget.monthlyLimit) : '');
   const [limits, setLimits] = useState<LimitDraft>(() => toDraft(budget, options));
 
-  const spentFor = (category: ExpenseCategory) =>
-    spentByCategory.find((row) => row.category === category)?.total ?? 0;
+  const spentFor = (category: ExpenseCategory) => spentByCategory.find((row) => row.category === category)?.total ?? 0;
 
   async function onSave() {
     const next: Budget = { monthlyLimit: parseLimit(monthlyLimit), categoryLimits: {} };

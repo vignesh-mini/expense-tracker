@@ -79,6 +79,7 @@ A bank analogy that holds up well: you never walk into the vault (state) yoursel
 | 14 Import from notes | 45 min | Pure parser, keyword classifier, add-or-replace, batched writes |
 | 15 Income and accounts | 60 min | Transaction kinds, additive schema change, derived balances, cash flow |
 | 16 Home and notifications | 30 min | Composition-only screens, a device-local slice, prepare callbacks |
+| 17 Quality tooling | 30 min | What lint caught, pure-function tests, the error boundary |
 | 09 Exercises | ongoing | Make it yours |
 
 ## Run it now

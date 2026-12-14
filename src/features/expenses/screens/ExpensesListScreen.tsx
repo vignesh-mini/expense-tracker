@@ -36,7 +36,7 @@ const GROUP_OPTIONS = [
   { key: 'category', label: 'Categories' },
 ] as const;
 
-const KIND_FILTERS: ReadonlyArray<{ key: KindFilter; label: string }> = [
+const KIND_FILTERS: readonly { key: KindFilter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'expense', label: 'Spent' },
   { key: 'income', label: 'Income' },
@@ -106,14 +106,20 @@ export function ExpensesListScreen() {
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const [allMode, setAllMode] = useState<'expand' | 'collapse' | null>(null);
 
-  // A new month or a new grouping starts fresh.
-  useEffect(() => {
+  // Resetting view state is part of the EVENT that changes the month or the
+  // grouping, not an effect that reacts to it afterwards (that would render
+  // the stale state once, then render again). So the handlers do the resetting.
+  const changeMonth = (next: string) => {
+    setMonth(next);
+    setQuery('');
     setOverrides({});
     setAllMode(null);
-  }, [month, groupBy]);
-  useEffect(() => {
-    setQuery('');
-  }, [month]);
+  };
+  const changeGroupBy = (next: GroupBy) => {
+    setGroupBy(next);
+    setOverrides({});
+    setAllMode(null);
+  };
 
   // Fetch once when the screen first mounts for this user ('idle' resets on sign-out).
   useEffect(() => {
@@ -137,7 +143,11 @@ export function ExpensesListScreen() {
     // Normalise both groupings to the same shape; only the header differs.
     const source =
       groupBy === 'day'
-        ? daySections.map((section) => ({ key: section.date, title: formatDayHeading(section.date), data: section.data }))
+        ? daySections.map((section) => ({
+            key: section.date,
+            title: formatDayHeading(section.date),
+            data: section.data,
+          }))
         : categorySections.map((section) => {
             const meta = getCategoryMeta(metaMap, section.category);
             return { key: section.category, title: meta.label, data: section.data, icon: meta.icon, color: meta.color };
@@ -212,7 +222,11 @@ export function ExpensesListScreen() {
           <>
             <PrimaryGradient style={styles.summary}>
               <View style={styles.summaryRow}>
-                <NavArrow icon="chevron-back" label="Previous month" onPress={() => setMonth(shiftMonth(month, -1))} />
+                <NavArrow
+                  icon="chevron-back"
+                  label="Previous month"
+                  onPress={() => changeMonth(shiftMonth(month, -1))}
+                />
                 <View style={styles.summaryCenter}>
                   <Text style={styles.summaryLabel}>{formatMonth(month)}</Text>
                   <Text style={styles.summaryTotal} numberOfLines={1} adjustsFontSizeToFit>
@@ -224,10 +238,10 @@ export function ExpensesListScreen() {
                       : `spent · ${monthCount} ${monthCount === 1 ? 'transaction' : 'transactions'}`}
                   </Text>
                 </View>
-                <NavArrow icon="chevron-forward" label="Next month" onPress={() => setMonth(shiftMonth(month, 1))} />
+                <NavArrow icon="chevron-forward" label="Next month" onPress={() => changeMonth(shiftMonth(month, 1))} />
               </View>
               {!isCurrentMonth ? (
-                <Pressable onPress={() => setMonth(currentMonthKey())} hitSlop={8} style={styles.nowLink}>
+                <Pressable onPress={() => changeMonth(currentMonthKey())} hitSlop={8} style={styles.nowLink}>
                   <Text style={styles.nowLinkText}>Back to this month</Text>
                 </Pressable>
               ) : null}
@@ -238,7 +252,7 @@ export function ExpensesListScreen() {
             {monthCount > 0 ? (
               <>
                 <View style={styles.tools}>
-                  <Segmented options={GROUP_OPTIONS} value={groupBy} onChange={setGroupBy} />
+                  <Segmented options={GROUP_OPTIONS} value={groupBy} onChange={changeGroupBy} />
                   {!searching ? (
                     <Pressable onPress={toggleAll} hitSlop={8} style={styles.toggleAll} accessibilityRole="button">
                       <Text style={styles.toggleAllText}>{everythingOpen ? 'Collapse all' : 'Expand all'}</Text>
@@ -276,7 +290,9 @@ export function ExpensesListScreen() {
                         accessibilityRole="button"
                         accessibilityState={{ selected }}
                       >
-                        <Text style={[styles.kindChipText, selected && styles.kindChipTextSelected]}>{option.label}</Text>
+                        <Text style={[styles.kindChipText, selected && styles.kindChipTextSelected]}>
+                          {option.label}
+                        </Text>
                       </Pressable>
                     );
                   })}
@@ -289,12 +305,20 @@ export function ExpensesListScreen() {
           isFirstLoad ? undefined : error ? (
             <EmptyState icon="cloud-offline-outline" title="Could not load transactions" message={error} />
           ) : searching || kindFilter !== 'all' ? (
-            <EmptyState icon="search-outline" title="No matches" message={`Nothing in ${formatMonth(month)} matches this filter.`} />
+            <EmptyState
+              icon="search-outline"
+              title="No matches"
+              message={`Nothing in ${formatMonth(month)} matches this filter.`}
+            />
           ) : (
             <EmptyState
               icon="receipt-outline"
               title={`Nothing in ${formatMonth(month)}`}
-              message={isCurrentMonth ? 'Tap + to add an expense, income or transfer.' : 'Use the arrows to look at other months.'}
+              message={
+                isCurrentMonth
+                  ? 'Tap + to add an expense, income or transfer.'
+                  : 'Use the arrows to look at other months.'
+              }
             />
           )
         }
@@ -329,7 +353,11 @@ function GroupHeader({ section, onPress }: { section: ListSection; onPress: () =
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.groupHeader, !section.expanded && styles.groupHeaderCollapsed, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.groupHeader,
+        !section.expanded && styles.groupHeaderCollapsed,
+        pressed && styles.pressed,
+      ]}
       accessibilityRole="button"
       accessibilityState={{ expanded: section.expanded }}
       accessibilityLabel={`${section.title}, ${section.count} items, spent ${formatCurrency(section.total)}`}

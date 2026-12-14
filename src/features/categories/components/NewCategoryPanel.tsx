@@ -42,7 +42,7 @@ export function NewCategoryPanel({ onCreated }: NewCategoryPanelProps) {
 
   return (
     <View style={styles.panel}>
-      <Text style={styles.title}>Not quite "Other"? Create your own</Text>
+      <Text style={styles.title}>{'Not quite "Other"? Create your own'}</Text>
       <Text style={styles.hint}>It will sit next to the built-in categories from now on.</Text>
 
       <View style={styles.row}>

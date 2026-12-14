@@ -18,7 +18,7 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   'auth/network-request-failed': 'Network error. Check your connection and try again.',
   // Firestore
   'permission-denied': 'You do not have permission to do that. Check your Firestore rules.',
-  'unavailable': 'Firestore is unreachable right now. Check your connection.',
+  unavailable: 'Firestore is unreachable right now. Check your connection.',
   'not-found': 'That record no longer exists.',
 };
 

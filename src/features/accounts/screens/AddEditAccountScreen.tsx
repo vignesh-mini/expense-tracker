@@ -38,7 +38,7 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
     }
     setNameError(null);
     const magnitude = Number(opening) || 0;
-    return { name: name.trim(), type, openingBalance: Math.round(magnitude * 100) / 100 * (negative ? -1 : 1) };
+    return { name: name.trim(), type, openingBalance: (Math.round(magnitude * 100) / 100) * (negative ? -1 : 1) };
   }
 
   async function onSave() {
@@ -98,7 +98,11 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
               accessibilityLabel={meta.label}
             >
               <IconTile icon={meta.icon} active={selected} color={meta.color} size={50} iconSize={24} />
-              <Text style={[styles.tileLabel, selected && styles.tileLabelSelected]} numberOfLines={1} adjustsFontSizeToFit>
+              <Text
+                style={[styles.tileLabel, selected && styles.tileLabelSelected]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
                 {meta.label}
               </Text>
             </Pressable>

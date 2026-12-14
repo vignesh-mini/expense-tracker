@@ -55,7 +55,15 @@ export function PeriodHeader({ period, onPeriodChange, label, onPrev, onNext, sh
   );
 }
 
-function NavArrow({ icon, label, onPress }: { icon: 'chevron-back' | 'chevron-forward'; label: string; onPress: () => void }) {
+function NavArrow({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: 'chevron-back' | 'chevron-forward';
+  label: string;
+  onPress: () => void;
+}) {
   return (
     <Pressable
       onPress={onPress}

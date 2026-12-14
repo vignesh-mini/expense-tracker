@@ -155,7 +155,7 @@ export interface ImportPlan {
   adds: TransactionInput[];
   updates: { id: string; changes: TransactionInput }[];
   /** one entry per input item, in order, so a preview can tag each row */
-  kinds: Array<'add' | 'replace'>;
+  kinds: ('add' | 'replace')[];
 }
 
 export function planImport(items: TransactionInput[], existing: Transaction[]): ImportPlan {

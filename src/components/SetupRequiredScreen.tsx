@@ -18,8 +18,7 @@ export function SetupRequiredScreen() {
         <Text style={styles.step}>2. Paste the values from your Firebase web app config</Text>
         <Text style={styles.step}>3. Restart with: npm run start:clear</Text>
         <Text style={styles.hint}>
-          EXPO_PUBLIC_* variables are inlined at bundle time, so a restart with --clear is required after editing
-          .env.
+          EXPO_PUBLIC_* variables are inlined at bundle time, so a restart with --clear is required after editing .env.
         </Text>
       </ScrollView>
     </SafeAreaView>

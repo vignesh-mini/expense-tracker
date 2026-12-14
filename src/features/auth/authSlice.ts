@@ -83,16 +83,13 @@ export const requestPasswordReset = createAsyncThunk<string, string, ThunkConfig
   },
 );
 
-export const signOutUser = createAsyncThunk<void, void, ThunkConfig>(
-  'auth/signOut',
-  async (_, { rejectWithValue }) => {
-    try {
-      await authService.signOutUser();
-    } catch (error) {
-      return rejectWithValue(toErrorMessage(error));
-    }
-  },
-);
+export const signOutUser = createAsyncThunk<void, void, ThunkConfig>('auth/signOut', async (_, { rejectWithValue }) => {
+  try {
+    await authService.signOutUser();
+  } catch (error) {
+    return rejectWithValue(toErrorMessage(error));
+  }
+});
 
 const authSlice = createSlice({
   name: 'auth',
