@@ -10,7 +10,7 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
+  onSnapshot,
   orderBy,
   query,
   updateDoc,
@@ -44,9 +44,17 @@ function toGoal(snapshot: QueryDocumentSnapshot<DocumentData>): Goal {
   };
 }
 
-export async function fetchGoals(uid: string): Promise<Goal[]> {
-  const snapshot = await getDocs(query(goalsCollection(uid), orderBy('createdAt', 'asc')));
-  return snapshot.docs.map(toGoal);
+/** Live list (lesson 23); see expensesService.subscribeExpenses for the idea. */
+export function subscribeGoals(
+  uid: string,
+  onData: (items: Goal[]) => void,
+  onError: (error: unknown) => void,
+): () => void {
+  return onSnapshot(
+    query(goalsCollection(uid), orderBy('createdAt', 'asc')),
+    (snapshot) => onData(snapshot.docs.map(toGoal)),
+    onError,
+  );
 }
 
 export async function addGoal(uid: string, input: GoalInput): Promise<Goal> {

@@ -14,7 +14,7 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
+  onSnapshot,
   orderBy,
   query,
   updateDoc,
@@ -43,10 +43,17 @@ function toAccount(snapshot: QueryDocumentSnapshot<DocumentData>): Account {
   };
 }
 
-export async function fetchAccounts(uid: string): Promise<Account[]> {
-  // Creation order is the natural order for a handful of accounts.
-  const snapshot = await getDocs(query(accountsCollection(uid), orderBy('createdAt', 'asc')));
-  return snapshot.docs.map(toAccount);
+/** Live list (lesson 23); see expensesService.subscribeExpenses for the idea. */
+export function subscribeAccounts(
+  uid: string,
+  onData: (items: Account[]) => void,
+  onError: (error: unknown) => void,
+): () => void {
+  return onSnapshot(
+    query(accountsCollection(uid), orderBy('createdAt', 'asc')),
+    (snapshot) => onData(snapshot.docs.map(toAccount)),
+    onError,
+  );
 }
 
 export async function addAccount(uid: string, input: AccountInput): Promise<Account> {

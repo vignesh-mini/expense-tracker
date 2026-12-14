@@ -1,11 +1,17 @@
-import { createAsyncThunk, createSlice, isFulfilled, isPending, isRejected } from '@reduxjs/toolkit';
+import {
+  createAsyncThunk,
+  createSlice,
+  isFulfilled,
+  isPending,
+  isRejected,
+  type PayloadAction,
+} from '@reduxjs/toolkit';
+import { cacheRestored } from '@/app/cacheActions';
 // `import type` is erased at compile time, so this does NOT create a runtime
 // circular dependency even though store.ts imports this file.
 import { requireUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
-import { processRecurring } from '@/features/recurring/recurringSlice';
-import { deleteTransactionsOfKinds } from '@/features/settings/dataTools';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import * as expensesService from './expensesService';
 import { planImport } from './importParser';
@@ -14,12 +20,16 @@ import type { Transaction, TransactionInput } from './types';
 /**
  * A status enum beats separate `loading` + `loaded` booleans: it is impossible
  * to be in the nonsense state { loading: true, loaded: true }.
+ *
+ * 'cached' (lesson 23) means the list came from the offline cache and the
+ * first live snapshot is still on its way: fine to display, not fine to act
+ * on (the recurring processor waits for 'succeeded').
  */
-type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed';
+type RequestStatus = 'idle' | 'loading' | 'cached' | 'succeeded' | 'failed';
 
 interface ExpensesState {
   items: Transaction[];
-  /** lifecycle of the LIST fetch */
+  /** lifecycle of the live subscription */
   status: RequestStatus;
   error: string | null;
   /** true while an add / update / delete is in flight */
@@ -37,17 +47,12 @@ const initialState: ExpensesState = {
 // can read the signed-in user's uid instead of every screen passing it in.
 type ThunkConfig = { state: RootState; rejectValue: string };
 
-export const fetchExpenses = createAsyncThunk<Transaction[], void, ThunkConfig>(
-  'expenses/fetchAll',
-  async (_, { getState, rejectWithValue }) => {
-    try {
-      return await expensesService.fetchExpenses(requireUid(getState()));
-    } catch (error) {
-      return rejectWithValue(toErrorMessage(error));
-    }
-  },
-);
-
+/**
+ * Write thunks (lesson 07). Since lesson 23 they no longer patch `items`:
+ * the live snapshot does, immediately for local writes (latency compensation)
+ * and again when the server confirms. The thunks only report success or
+ * failure, which is what the form's spinner and error dialog need.
+ */
 export const addExpense = createAsyncThunk<Transaction, TransactionInput, ThunkConfig>(
   'expenses/add',
   async (input, { getState, rejectWithValue }) => {
@@ -107,47 +112,30 @@ const expensesSlice = createSlice({
     clearExpensesError(state) {
       state.error = null;
     },
+    // ----- live data (lesson 23): the snapshot is the ONLY writer of `items` -----
+    liveStarted(state) {
+      // Cached rows stay visible; only a truly empty list shows a spinner.
+      if (state.status === 'idle') state.status = 'loading';
+      state.error = null;
+    },
+    liveReceived(state, action: PayloadAction<Transaction[]>) {
+      state.status = 'succeeded';
+      state.items = action.payload;
+    },
+    liveFailed(state, action: PayloadAction<string>) {
+      state.status = 'failed';
+      state.error = action.payload;
+    },
   },
   extraReducers: (builder) => {
     builder
-      // ----- list fetch lifecycle -----
-      .addCase(fetchExpenses.pending, (state) => {
-        state.status = 'loading';
-        state.error = null;
-      })
-      .addCase(fetchExpenses.fulfilled, (state, action) => {
-        state.status = 'succeeded';
-        state.items = action.payload;
-      })
-      .addCase(fetchExpenses.rejected, (state, action) => {
-        state.status = 'failed';
-        state.error = action.payload ?? 'Could not load expenses.';
-      })
-      // ----- mutations: update the cached list so no refetch is needed -----
-      .addCase(addExpense.fulfilled, (state, action) => {
-        state.items.unshift(action.payload); // Immer makes this "mutation" safe
-      })
-      .addCase(importExpenses.fulfilled, (state, action) => {
-        state.items.unshift(...action.payload.added);
-        for (const { id, changes } of action.payload.updated) {
-          const existing = state.items.find((item) => item.id === id);
-          if (existing) Object.assign(existing, changes);
+      // ----- offline cache (lesson 23): disk is older than the network, so it only
+      // fills in while the first snapshot is still on its way -----
+      .addCase(cacheRestored, (state, action) => {
+        if (state.status === 'idle' || state.status === 'loading') {
+          state.items = action.payload.expenses;
+          state.status = 'cached';
         }
-      })
-      .addCase(updateExpense.fulfilled, (state, action) => {
-        const existing = state.items.find((item) => item.id === action.payload.id);
-        if (existing) Object.assign(existing, action.payload.changes);
-      })
-      .addCase(deleteExpense.fulfilled, (state, action) => {
-        state.items = state.items.filter((item) => item.id !== action.payload);
-      })
-      // ----- cross-slice reaction: rules that came due created transactions (lesson 18) -----
-      .addCase(processRecurring.fulfilled, (state, action) => {
-        state.items.unshift(...action.payload.added);
-      })
-      .addCase(deleteTransactionsOfKinds.fulfilled, (state, action) => {
-        const removed = new Set(action.payload);
-        state.items = state.items.filter((item) => !removed.has(item.id));
       })
       // ----- cross-slice reaction: wipe cached data when the user signs out -----
       // One slice can listen to another slice's action. This is how we make
@@ -178,6 +166,12 @@ const expensesSlice = createSlice({
 });
 
 export const { clearExpensesError } = expensesSlice.actions;
+/** The trio useLiveData needs; see useExpensesLoader. */
+export const expensesLive = {
+  started: expensesSlice.actions.liveStarted,
+  received: expensesSlice.actions.liveReceived,
+  failed: expensesSlice.actions.liveFailed,
+};
 export const { selectExpenseItems, selectExpensesStatus, selectExpensesError, selectExpensesMutating } =
   expensesSlice.selectors;
 

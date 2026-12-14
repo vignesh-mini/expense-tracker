@@ -10,7 +10,7 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
+  onSnapshot,
   orderBy,
   query,
   updateDoc,
@@ -55,9 +55,17 @@ function toLoan(snapshot: QueryDocumentSnapshot<DocumentData>): Loan {
   };
 }
 
-export async function fetchLoans(uid: string): Promise<Loan[]> {
-  const snapshot = await getDocs(query(loansCollection(uid), orderBy('createdAt', 'asc')));
-  return snapshot.docs.map(toLoan);
+/** Live list (lesson 23); see expensesService.subscribeExpenses for the idea. */
+export function subscribeLoans(
+  uid: string,
+  onData: (items: Loan[]) => void,
+  onError: (error: unknown) => void,
+): () => void {
+  return onSnapshot(
+    query(loansCollection(uid), orderBy('createdAt', 'asc')),
+    (snapshot) => onData(snapshot.docs.map(toLoan)),
+    onError,
+  );
 }
 
 export async function addLoan(uid: string, input: LoanInput): Promise<Loan> {

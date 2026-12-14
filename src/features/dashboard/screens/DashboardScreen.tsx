@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { BarChart, type BarChartPoint } from '@/components/charts/BarChart';
@@ -13,7 +13,6 @@ import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBann
 import { BudgetProgressRow } from '@/features/budgets/components/BudgetProgressRow';
 import { selectBudgetAlerts, selectBudgetLines, selectHasBudget } from '@/features/budgets/selectors';
 import type { BudgetStatus } from '@/features/budgets/types';
-import { fetchExpenses, selectExpensesStatus } from '@/features/expenses/expensesSlice';
 import {
   selectDailyTotalsForMonth,
   selectMonthCashFlow,
@@ -59,14 +58,6 @@ import { StatTile } from '../components/StatTile';
  */
 export function DashboardScreen() {
   const navigation = useNavigation();
-  const dispatch = useAppDispatch();
-  const status = useAppSelector(selectExpensesStatus);
-
-  // Tabs mount lazily, so if the user lands here first we still load data.
-  useEffect(() => {
-    if (status === 'idle') dispatch(fetchExpenses());
-  }, [status, dispatch]);
-
   const [period, setPeriod] = useState<Period>('month');
   const [month, setMonth] = useState(currentMonthKey);
   const [year, setYear] = useState(currentYearKey);

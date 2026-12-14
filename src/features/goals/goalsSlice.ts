@@ -1,13 +1,20 @@
-import { createAsyncThunk, createSlice, isFulfilled, isPending, isRejected } from '@reduxjs/toolkit';
+import {
+  createAsyncThunk,
+  createSlice,
+  isFulfilled,
+  isPending,
+  isRejected,
+  type PayloadAction,
+} from '@reduxjs/toolkit';
+import { cacheRestored } from '@/app/cacheActions';
 import { requireUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
-import { deleteAllGoals } from '@/features/settings/dataTools';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import * as goalsService from './goalsService';
 import type { Goal, GoalInput } from './types';
 
-type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed';
+type RequestStatus = 'idle' | 'loading' | 'cached' | 'succeeded' | 'failed';
 
 interface GoalsState {
   items: Goal[];
@@ -19,17 +26,6 @@ interface GoalsState {
 const initialState: GoalsState = { items: [], status: 'idle', error: null, saving: false };
 
 type ThunkConfig = { state: RootState; rejectValue: string };
-
-export const fetchGoals = createAsyncThunk<Goal[], void, ThunkConfig>(
-  'goals/fetch',
-  async (_, { getState, rejectWithValue }) => {
-    try {
-      return await goalsService.fetchGoals(requireUid(getState()));
-    } catch (error) {
-      return rejectWithValue(toErrorMessage(error));
-    }
-  },
-);
 
 export const addGoal = createAsyncThunk<Goal, GoalInput, ThunkConfig>(
   'goals/add',
@@ -67,34 +63,27 @@ export const deleteGoal = createAsyncThunk<string, string, ThunkConfig>(
 const goalsSlice = createSlice({
   name: 'goals',
   initialState,
-  reducers: {},
+  reducers: {
+    liveStarted(state) {
+      if (state.status === 'idle') state.status = 'loading';
+      state.error = null;
+    },
+    liveReceived(state, action: PayloadAction<Goal[]>) {
+      state.status = 'succeeded';
+      state.items = action.payload;
+    },
+    liveFailed(state, action: PayloadAction<string>) {
+      state.status = 'failed';
+      state.error = action.payload;
+    },
+  },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchGoals.pending, (state) => {
-        state.status = 'loading';
-        state.error = null;
-      })
-      .addCase(fetchGoals.fulfilled, (state, action) => {
-        state.status = 'succeeded';
-        state.items = action.payload;
-      })
-      .addCase(fetchGoals.rejected, (state, action) => {
-        state.status = 'failed';
-        state.error = action.payload ?? 'Could not load your goals.';
-      })
-      .addCase(addGoal.fulfilled, (state, action) => {
-        state.items.push(action.payload);
-      })
-      .addCase(updateGoal.fulfilled, (state, action) => {
-        const existing = state.items.find((item) => item.id === action.payload.id);
-        if (existing) Object.assign(existing, action.payload.changes);
-      })
-      .addCase(deleteGoal.fulfilled, (state, action) => {
-        state.items = state.items.filter((item) => item.id !== action.payload);
-      })
-      // Data tools (lesson 20) wipe goals in one go; the slice just reflects it.
-      .addCase(deleteAllGoals.fulfilled, (state) => {
-        state.items = [];
+      .addCase(cacheRestored, (state, action) => {
+        if (state.status === 'idle' || state.status === 'loading') {
+          state.items = action.payload.goals;
+          state.status = 'cached';
+        }
       })
       .addCase(userChanged, (state, action) => (action.payload ? state : initialState))
       .addMatcher(isPending(addGoal, updateGoal, deleteGoal), (state) => {
@@ -116,6 +105,11 @@ const goalsSlice = createSlice({
   },
 });
 
+export const goalsLive = {
+  started: goalsSlice.actions.liveStarted,
+  received: goalsSlice.actions.liveReceived,
+  failed: goalsSlice.actions.liveFailed,
+};
 export const { selectGoals, selectGoalsStatus, selectGoalsSaving } = goalsSlice.selectors;
 
 export default goalsSlice.reducer;

@@ -1,11 +1,18 @@
-import { createAsyncThunk, createSlice, isFulfilled, isPending, isRejected } from '@reduxjs/toolkit';
+import {
+  createAsyncThunk,
+  createSlice,
+  isFulfilled,
+  isPending,
+  isRejected,
+  type PayloadAction,
+} from '@reduxjs/toolkit';
+import { cacheRestored } from '@/app/cacheActions';
 import { requireUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
 import * as expensesService from '@/features/expenses/expensesService';
 import type { Transaction, TransactionInput } from '@/features/expenses/types';
 import { notificationAdded } from '@/features/notifications/notificationsSlice';
-import { deleteAllRecurring } from '@/features/settings/dataTools';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import { sendLocalNotification } from '@/services/notifications';
 import { formatCurrency } from '@/utils/format';
@@ -13,7 +20,7 @@ import * as recurringService from './recurringService';
 import { describeDue, type ProcessPlan } from './schedule';
 import type { RecurringInput, RecurringRule } from './types';
 
-type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed';
+type RequestStatus = 'idle' | 'loading' | 'cached' | 'succeeded' | 'failed';
 
 interface RecurringState {
   items: RecurringRule[];
@@ -27,17 +34,6 @@ interface RecurringState {
 const initialState: RecurringState = { items: [], status: 'idle', error: null, saving: false, processing: false };
 
 type ThunkConfig = { state: RootState; rejectValue: string };
-
-export const fetchRecurring = createAsyncThunk<RecurringRule[], void, ThunkConfig>(
-  'recurring/fetch',
-  async (_, { getState, rejectWithValue }) => {
-    try {
-      return await recurringService.fetchRules(requireUid(getState()));
-    } catch (error) {
-      return rejectWithValue(toErrorMessage(error));
-    }
-  },
-);
 
 export const addRecurring = createAsyncThunk<RecurringRule, RecurringInput, ThunkConfig>(
   'recurring/add',
@@ -144,37 +140,34 @@ export const processRecurring = createAsyncThunk<ProcessResult, ProcessPlan, Thu
 const recurringSlice = createSlice({
   name: 'recurring',
   initialState,
-  reducers: {},
+  reducers: {
+    // Lesson 23: the rules list is written only by the live snapshot and the offline cache.
+    liveStarted(state) {
+      if (state.status === 'idle') state.status = 'loading';
+      state.error = null;
+    },
+    liveReceived(state, action: PayloadAction<RecurringRule[]>) {
+      state.status = 'succeeded';
+      state.items = action.payload;
+    },
+    liveFailed(state, action: PayloadAction<string>) {
+      state.status = 'failed';
+      state.error = action.payload;
+    },
+  },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchRecurring.pending, (state) => {
-        state.status = 'loading';
-        state.error = null;
-      })
-      .addCase(fetchRecurring.fulfilled, (state, action) => {
-        state.status = 'succeeded';
-        state.items = action.payload;
-      })
-      .addCase(fetchRecurring.rejected, (state, action) => {
-        state.status = 'failed';
-        state.error = action.payload ?? 'Could not load recurring rules.';
-      })
-      .addCase(addRecurring.fulfilled, (state, action) => {
-        state.items.push(action.payload);
-      })
-      .addCase(updateRecurring.fulfilled, (state, action) => {
-        const existing = state.items.find((item) => item.id === action.payload.id);
-        if (existing) Object.assign(existing, action.payload.changes);
-      })
-      .addCase(deleteRecurring.fulfilled, (state, action) => {
-        state.items = state.items.filter((item) => item.id !== action.payload);
-      })
-      .addCase(deleteAllRecurring.fulfilled, (state) => {
-        state.items = [];
+      .addCase(cacheRestored, (state, action) => {
+        if (state.status === 'idle' || state.status === 'loading') {
+          state.items = action.payload.recurring;
+          state.status = 'cached';
+        }
       })
       .addCase(processRecurring.pending, (state) => {
         state.processing = true;
       })
+      // The bookkeeping normally arrives through the live snapshot first; applying it
+      // here as well costs nothing and keeps the plan quiet even if that snapshot lags.
       .addCase(processRecurring.fulfilled, (state, action) => {
         state.processing = false;
         for (const { id, changes } of action.payload.ruleUpdates) {
@@ -217,3 +210,9 @@ export const {
 } = recurringSlice.selectors;
 
 export default recurringSlice.reducer;
+
+export const recurringLive = {
+  started: recurringSlice.actions.liveStarted,
+  received: recurringSlice.actions.liveReceived,
+  failed: recurringSlice.actions.liveFailed,
+};

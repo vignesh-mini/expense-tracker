@@ -1,13 +1,8 @@
-import { useEffect } from 'react';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { fetchAccounts, selectAccountsStatus } from './accountsSlice';
+import { useLiveData } from '@/app/useLiveData';
+import { accountsLive } from './accountsSlice';
+import { subscribeAccounts } from './accountsService';
 
-/** Loads the user's accounts once per session; mounted in AppTabs next to the other loaders. */
+/** Keeps the accounts list live for the signed-in user (lesson 23); mounted in AppTabs. */
 export function useAccountsLoader(): void {
-  const dispatch = useAppDispatch();
-  const status = useAppSelector(selectAccountsStatus);
-
-  useEffect(() => {
-    if (status === 'idle') dispatch(fetchAccounts());
-  }, [status, dispatch]);
+  useLiveData(subscribeAccounts, accountsLive);
 }

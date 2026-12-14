@@ -55,7 +55,7 @@ The three Firestore write functions, and when each one fits:
 
 `saveBudget` uses `setDoc` *without* `{ merge: true }` on purpose. The form always sends the complete budget, so a category cap the user cleared really disappears. With merge, the old `food: 6000` would survive a save that omitted it.
 
-`fetchBudget` calls `getDoc`, which does **not** throw for a missing document. `snapshot.data()` is simply `undefined`, and `toBudget` turns that into `EMPTY_BUDGET`. A new user never hits an error path.
+`subscribeBudget` (a one-shot `getDoc` until lesson 23) does **not** fail for a missing document. `snapshot.data()` is simply `undefined`, and `toBudget` turns that into `EMPTY_BUDGET`. A new user never hits an error path.
 
 ## The slice is a copy of expensesSlice, on purpose
 

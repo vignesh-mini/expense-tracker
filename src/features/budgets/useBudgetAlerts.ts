@@ -14,12 +14,14 @@
  */
 import { useEffect, useRef } from 'react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useLiveData } from '@/app/useLiveData';
 import { useDialog } from '@/components/dialog';
 import { selectExpensesStatus } from '@/features/expenses/expensesSlice';
 import { notificationAdded } from '@/features/notifications/notificationsSlice';
 import { sendLocalNotification } from '@/services/notifications';
 import { currentMonthKey, formatCurrency } from '@/utils/format';
-import { fetchBudget, selectBudgetStatus } from './budgetSlice';
+import * as budgetService from './budgetService';
+import { budgetLive, selectBudgetStatus } from './budgetSlice';
 import { selectBudgetLines } from './selectors';
 import type { BudgetKey, BudgetLine, BudgetStatus } from './types';
 
@@ -41,9 +43,8 @@ export function useBudgetAlerts(): void {
   // useRef, not useState: remembering the last statuses must NOT cause a re-render.
   const lastSeen = useRef<Map<BudgetKey, BudgetStatus> | null>(null);
 
-  useEffect(() => {
-    if (budgetStatus === 'idle') dispatch(fetchBudget());
-  }, [budgetStatus, dispatch]);
+  // Lesson 23: the budget document is watched live, so a cap edited on another phone alerts here too.
+  useLiveData(budgetService.subscribeBudget, budgetLive);
 
   useEffect(() => {
     // Both halves of the comparison must be loaded, otherwise "spent 0 of cap"

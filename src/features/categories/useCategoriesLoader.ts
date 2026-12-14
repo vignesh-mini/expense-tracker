@@ -1,13 +1,8 @@
-import { useEffect } from 'react';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { fetchCustomCategories, selectCategoriesStatus } from './categoriesSlice';
+import { useLiveData } from '@/app/useLiveData';
+import { subscribeCustomCategories } from './categoriesService';
+import { categoriesLive } from './categoriesSlice';
 
-/** Loads the user's custom categories once per session; mounted in AppTabs next to useBudgetAlerts. */
+/** Keeps the custom categories document live for the signed-in user (lesson 23); mounted in AppTabs. */
 export function useCategoriesLoader(): void {
-  const dispatch = useAppDispatch();
-  const status = useAppSelector(selectCategoriesStatus);
-
-  useEffect(() => {
-    if (status === 'idle') dispatch(fetchCustomCategories());
-  }, [status, dispatch]);
+  useLiveData(subscribeCustomCategories, categoriesLive);
 }

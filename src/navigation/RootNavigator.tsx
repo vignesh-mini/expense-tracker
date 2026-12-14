@@ -1,5 +1,8 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
+import { useOfflineCache } from '@/app/useOfflineCache';
+import { ConnectivityBanner } from '@/components/ConnectivityBanner';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { selectAuthStatus } from '@/features/auth/authSlice';
 import { LoginScreen } from '@/features/auth/screens/LoginScreen';
@@ -37,6 +40,8 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
  */
 export function RootNavigator() {
   useAuthListener();
+  // Lesson 23: restore the offline cache for the signed-in user and keep it written.
+  useOfflineCache();
   const status = useAppSelector(selectAuthStatus);
 
   // Firebase has not restored the session yet: show a splash instead of
@@ -46,73 +51,77 @@ export function RootNavigator() {
   }
 
   return (
-    <Stack.Navigator
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.text,
-        headerTitleStyle: { fontWeight: '700' },
-        headerShadowVisible: false,
-        contentStyle: { backgroundColor: colors.background },
-      }}
-    >
-      {status === 'signedOut' ? (
-        <Stack.Group screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="Login" component={LoginScreen} />
-          <Stack.Screen name="SignUp" component={SignUpScreen} />
-        </Stack.Group>
-      ) : (
-        <Stack.Group>
-          <Stack.Screen name="Tabs" component={AppTabs} options={{ headerShown: false }} />
-          <Stack.Screen
-            name="AddEditExpense"
-            component={AddEditExpenseScreen}
-            // Options can be a function of the route, so the same screen gets
-            // a different title for "add" vs "edit".
-            options={({ route }) => ({
-              presentation: 'modal',
-              // The form refines this with setOptions once the user picks a kind.
-              title: route.params?.expenseId ? 'Edit transaction' : 'Add expense',
-            })}
-          />
-          <Stack.Screen name="Budget" component={BudgetScreen} options={{ title: 'Monthly budget' }} />
-          <Stack.Screen
-            name="ImportExpenses"
-            component={ImportExpensesScreen}
-            options={{ title: 'Import from notes' }}
-          />
-          {/* The real title (the category's label) is set by the screen itself via setOptions. */}
-          <Stack.Screen name="CategoryExpenses" component={CategoryExpensesScreen} options={{ title: 'Expenses' }} />
-          <Stack.Screen name="Accounts" component={AccountsScreen} options={{ title: 'Accounts' }} />
-          <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notifications' }} />
-          <Stack.Screen name="Recurring" component={RecurringScreen} options={{ title: 'Recurring' }} />
-          <Stack.Screen
-            name="AddEditRecurring"
-            component={AddEditRecurringScreen}
-            options={({ route }) => ({ title: route.params?.ruleId ? 'Edit rule' : 'New rule' })}
-          />
-          <Stack.Screen name="Loans" component={LoansScreen} options={{ title: 'Loans & debts' }} />
-          {/* The real title (the loan's name) is set by the screen itself via setOptions. */}
-          <Stack.Screen name="LoanDetail" component={LoanDetailScreen} options={{ title: 'Loan' }} />
-          <Stack.Screen
-            name="AddEditLoan"
-            component={AddEditLoanScreen}
-            options={({ route }) => ({ title: route.params?.loanId ? 'Edit loan' : 'New loan' })}
-          />
-          <Stack.Screen name="DataTools" component={DataToolsScreen} options={{ title: 'Data tools' }} />
-          <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: 'Savings goals' }} />
-          <Stack.Screen name="Reports" component={ReportsScreen} options={{ title: 'Reports & export' }} />
-          <Stack.Screen
-            name="AddEditGoal"
-            component={AddEditGoalScreen}
-            options={({ route }) => ({ title: route.params?.goalId ? 'Edit goal' : 'New goal' })}
-          />
-          <Stack.Screen
-            name="AddEditAccount"
-            component={AddEditAccountScreen}
-            options={({ route }) => ({ title: route.params?.accountId ? 'Edit account' : 'Add account' })}
-          />
-        </Stack.Group>
-      )}
-    </Stack.Navigator>
+    // A plain View so the offline strip can sit above every screen, including tab screens.
+    <View style={{ flex: 1 }}>
+      <ConnectivityBanner />
+      <Stack.Navigator
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.background },
+          headerTintColor: colors.text,
+          headerTitleStyle: { fontWeight: '700' },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
+        {status === 'signedOut' ? (
+          <Stack.Group screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="Login" component={LoginScreen} />
+            <Stack.Screen name="SignUp" component={SignUpScreen} />
+          </Stack.Group>
+        ) : (
+          <Stack.Group>
+            <Stack.Screen name="Tabs" component={AppTabs} options={{ headerShown: false }} />
+            <Stack.Screen
+              name="AddEditExpense"
+              component={AddEditExpenseScreen}
+              // Options can be a function of the route, so the same screen gets
+              // a different title for "add" vs "edit".
+              options={({ route }) => ({
+                presentation: 'modal',
+                // The form refines this with setOptions once the user picks a kind.
+                title: route.params?.expenseId ? 'Edit transaction' : 'Add expense',
+              })}
+            />
+            <Stack.Screen name="Budget" component={BudgetScreen} options={{ title: 'Monthly budget' }} />
+            <Stack.Screen
+              name="ImportExpenses"
+              component={ImportExpensesScreen}
+              options={{ title: 'Import from notes' }}
+            />
+            {/* The real title (the category's label) is set by the screen itself via setOptions. */}
+            <Stack.Screen name="CategoryExpenses" component={CategoryExpensesScreen} options={{ title: 'Expenses' }} />
+            <Stack.Screen name="Accounts" component={AccountsScreen} options={{ title: 'Accounts' }} />
+            <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notifications' }} />
+            <Stack.Screen name="Recurring" component={RecurringScreen} options={{ title: 'Recurring' }} />
+            <Stack.Screen
+              name="AddEditRecurring"
+              component={AddEditRecurringScreen}
+              options={({ route }) => ({ title: route.params?.ruleId ? 'Edit rule' : 'New rule' })}
+            />
+            <Stack.Screen name="Loans" component={LoansScreen} options={{ title: 'Loans & debts' }} />
+            {/* The real title (the loan's name) is set by the screen itself via setOptions. */}
+            <Stack.Screen name="LoanDetail" component={LoanDetailScreen} options={{ title: 'Loan' }} />
+            <Stack.Screen
+              name="AddEditLoan"
+              component={AddEditLoanScreen}
+              options={({ route }) => ({ title: route.params?.loanId ? 'Edit loan' : 'New loan' })}
+            />
+            <Stack.Screen name="DataTools" component={DataToolsScreen} options={{ title: 'Data tools' }} />
+            <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: 'Savings goals' }} />
+            <Stack.Screen name="Reports" component={ReportsScreen} options={{ title: 'Reports & export' }} />
+            <Stack.Screen
+              name="AddEditGoal"
+              component={AddEditGoalScreen}
+              options={({ route }) => ({ title: route.params?.goalId ? 'Edit goal' : 'New goal' })}
+            />
+            <Stack.Screen
+              name="AddEditAccount"
+              component={AddEditAccountScreen}
+              options={({ route }) => ({ title: route.params?.accountId ? 'Edit account' : 'Add account' })}
+            />
+          </Stack.Group>
+        )}
+      </Stack.Navigator>
+    </View>
   );
 }

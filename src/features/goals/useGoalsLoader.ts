@@ -1,13 +1,8 @@
-import { useEffect } from 'react';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { fetchGoals, selectGoalsStatus } from './goalsSlice';
+import { useLiveData } from '@/app/useLiveData';
+import { subscribeGoals } from './goalsService';
+import { goalsLive } from './goalsSlice';
 
-/** Loads the user's goals once per session; mounted in AppTabs with the other loaders. */
+/** Keeps the goals list live for the signed-in user (lesson 23); mounted in AppTabs. */
 export function useGoalsLoader(): void {
-  const dispatch = useAppDispatch();
-  const status = useAppSelector(selectGoalsStatus);
-
-  useEffect(() => {
-    if (status === 'idle') dispatch(fetchGoals());
-  }, [status, dispatch]);
+  useLiveData(subscribeGoals, goalsLive);
 }

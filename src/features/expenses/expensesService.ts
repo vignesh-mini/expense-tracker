@@ -16,7 +16,7 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
+  onSnapshot,
   orderBy,
   query,
   updateDoc,
@@ -67,10 +67,26 @@ function toTransaction(snapshot: QueryDocumentSnapshot<DocumentData>): Transacti
   };
 }
 
-export async function fetchExpenses(uid: string): Promise<Transaction[]> {
+export type Unsubscribe = () => void;
+
+/**
+ * Live list (lesson 23). `onSnapshot` calls `onData` now with the current
+ * documents and again after EVERY change, from this device or another one.
+ * A local write shows up at once (latency compensation) and is confirmed by
+ * a second snapshot once the server has it. The returned function stops
+ * listening; useLiveData calls it on unmount and on sign-out.
+ */
+export function subscribeExpenses(
+  uid: string,
+  onData: (items: Transaction[]) => void,
+  onError: (error: unknown) => void,
+): Unsubscribe {
   // orderBy on a single field uses Firestore's automatic index, no setup needed.
-  const snapshot = await getDocs(query(expensesCollection(uid), orderBy('date', 'desc')));
-  return snapshot.docs.map(toTransaction);
+  return onSnapshot(
+    query(expensesCollection(uid), orderBy('date', 'desc')),
+    (snapshot) => onData(snapshot.docs.map(toTransaction)),
+    onError,
+  );
 }
 
 export async function addExpense(uid: string, input: TransactionInput): Promise<Transaction> {

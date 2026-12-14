@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { ComponentProps } from 'react';
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useAppSelector } from '@/app/hooks';
 import { Card } from '@/components/Card';
 import { IconTile } from '@/components/IconTile';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
@@ -14,7 +14,6 @@ import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBann
 import { selectBudgetAlerts } from '@/features/budgets/selectors';
 import { AccountsCard } from '@/features/dashboard/components/AccountsCard';
 import { ExpenseItem } from '@/features/expenses/components/ExpenseItem';
-import { fetchExpenses, selectExpensesStatus } from '@/features/expenses/expensesSlice';
 import { selectMonthCashFlow, selectRecentTransactions, selectYearCashFlow } from '@/features/expenses/selectors';
 import type { TransactionKind } from '@/features/expenses/types';
 import { GoalProgressRow } from '@/features/goals/components/GoalProgressRow';
@@ -44,14 +43,6 @@ function greeting(hour = new Date().getHours()): string {
  */
 export function HomeScreen() {
   const navigation = useNavigation();
-  const dispatch = useAppDispatch();
-  const status = useAppSelector(selectExpensesStatus);
-
-  // Tabs mount lazily and Home is first, so this is usually where the fetch starts.
-  useEffect(() => {
-    if (status === 'idle') dispatch(fetchExpenses());
-  }, [status, dispatch]);
-
   const user = useAppSelector(selectAuthUser);
   const month = currentMonthKey();
   const year = currentYearKey();

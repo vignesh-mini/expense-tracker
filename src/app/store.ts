@@ -50,3 +50,5 @@ export const store = configureStore({
 // never drift out of sync when you add a new slice.
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;
+/** The store itself, for code that subscribes to it outside React (the offline cache, lesson 23). */
+export type AppStore = typeof store;

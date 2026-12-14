@@ -1,13 +1,20 @@
-import { createAsyncThunk, createSlice, isFulfilled, isPending, isRejected } from '@reduxjs/toolkit';
+import {
+  createAsyncThunk,
+  createSlice,
+  isFulfilled,
+  isPending,
+  isRejected,
+  type PayloadAction,
+} from '@reduxjs/toolkit';
+import { cacheRestored } from '@/app/cacheActions';
 import { requireUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
-import { deleteAllAccounts } from '@/features/settings/dataTools';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import * as accountsService from './accountsService';
 import type { Account, AccountInput } from './types';
 
-type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed';
+type RequestStatus = 'idle' | 'loading' | 'cached' | 'succeeded' | 'failed';
 
 interface AccountsState {
   items: Account[];
@@ -19,17 +26,6 @@ interface AccountsState {
 const initialState: AccountsState = { items: [], status: 'idle', error: null, saving: false };
 
 type ThunkConfig = { state: RootState; rejectValue: string };
-
-export const fetchAccounts = createAsyncThunk<Account[], void, ThunkConfig>(
-  'accounts/fetch',
-  async (_, { getState, rejectWithValue }) => {
-    try {
-      return await accountsService.fetchAccounts(requireUid(getState()));
-    } catch (error) {
-      return rejectWithValue(toErrorMessage(error));
-    }
-  },
-);
 
 export const addAccount = createAsyncThunk<Account, AccountInput, ThunkConfig>(
   'accounts/add',
@@ -65,37 +61,36 @@ export const deleteAccount = createAsyncThunk<string, string, ThunkConfig>(
   },
 );
 
-/** The fourth slice built on the same template as expenses; compare them side by side. */
+/**
+ * The fourth slice built on the same template as expenses; compare them side
+ * by side. Since lesson 23 the list is written only by the live snapshot
+ * (liveReceived) and the offline cache (cacheRestored); write thunks just
+ * drive the `saving` flag.
+ */
 const accountsSlice = createSlice({
   name: 'accounts',
   initialState,
-  reducers: {},
+  reducers: {
+    liveStarted(state) {
+      if (state.status === 'idle') state.status = 'loading';
+      state.error = null;
+    },
+    liveReceived(state, action: PayloadAction<Account[]>) {
+      state.status = 'succeeded';
+      state.items = action.payload;
+    },
+    liveFailed(state, action: PayloadAction<string>) {
+      state.status = 'failed';
+      state.error = action.payload;
+    },
+  },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchAccounts.pending, (state) => {
-        state.status = 'loading';
-        state.error = null;
-      })
-      .addCase(fetchAccounts.fulfilled, (state, action) => {
-        state.status = 'succeeded';
-        state.items = action.payload;
-      })
-      .addCase(fetchAccounts.rejected, (state, action) => {
-        state.status = 'failed';
-        state.error = action.payload ?? 'Could not load your accounts.';
-      })
-      .addCase(addAccount.fulfilled, (state, action) => {
-        state.items.push(action.payload);
-      })
-      .addCase(updateAccount.fulfilled, (state, action) => {
-        const existing = state.items.find((item) => item.id === action.payload.id);
-        if (existing) Object.assign(existing, action.payload.changes);
-      })
-      .addCase(deleteAccount.fulfilled, (state, action) => {
-        state.items = state.items.filter((item) => item.id !== action.payload);
-      })
-      .addCase(deleteAllAccounts.fulfilled, (state) => {
-        state.items = [];
+      .addCase(cacheRestored, (state, action) => {
+        if (state.status === 'idle' || state.status === 'loading') {
+          state.items = action.payload.accounts;
+          state.status = 'cached';
+        }
       })
       .addCase(userChanged, (state, action) => (action.payload ? state : initialState))
       .addMatcher(isPending(addAccount, updateAccount, deleteAccount), (state) => {
@@ -118,6 +113,11 @@ const accountsSlice = createSlice({
   },
 });
 
+export const accountsLive = {
+  started: accountsSlice.actions.liveStarted,
+  received: accountsSlice.actions.liveReceived,
+  failed: accountsSlice.actions.liveFailed,
+};
 export const { selectAccounts, selectAccountsStatus, selectAccountsSaving, selectAccountsError } =
   accountsSlice.selectors;
 

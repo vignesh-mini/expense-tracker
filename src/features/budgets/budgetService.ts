@@ -8,7 +8,7 @@
  * Compare with expenses, where Firestore generates the ids and we list the
  * whole collection. Both patterns are common; pick by how many you expect.
  */
-import { doc, getDoc, setDoc, type DocumentData } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc, type DocumentData } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
 import { EMPTY_BUDGET, type Budget } from './types';
 
@@ -38,10 +38,13 @@ function toBudget(data: DocumentData | undefined): Budget {
   };
 }
 
-export async function fetchBudget(uid: string): Promise<Budget> {
-  // getDoc does not throw for a missing document; `data()` is simply undefined.
-  const snapshot = await getDoc(budgetDoc(uid));
-  return toBudget(snapshot.data());
+/** Live document (lesson 23): a missing document reads as the empty budget, not an error. */
+export function subscribeBudget(
+  uid: string,
+  onData: (budget: Budget) => void,
+  onError: (error: unknown) => void,
+): () => void {
+  return onSnapshot(budgetDoc(uid), (snapshot) => onData(toBudget(snapshot.data())), onError);
 }
 
 export async function saveBudget(uid: string, budget: Budget): Promise<Budget> {

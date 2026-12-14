@@ -20,9 +20,9 @@ Add `currency: 'INR' | 'USD' | 'EUR'` to a new `settings` slice with a `currency
 
 ## Tier 2 · Real features (1-3 h each)
 
-### 4. Real-time updates with `onSnapshot`
-Add `subscribeToExpenses(uid, cb)` to the service (sketch in lesson 07). Add an `expensesReceived(items)` reducer. Create `useExpensesListener()` modelled on `useAuthListener`, mount it in `AppTabs`. Remove the `items` updates from the add/update/delete `fulfilled` cases and the `fetchExpenses` effect. Open the Firestore console and edit a document: the app updates live, and `useBudgetAlerts` fires without any change to it.
-*Reinforces: push vs pull, listener hooks, reducer simplification.*
+### 4. Pending-write indicator
+Lesson 23 made every list live. Go one step further: pass `{ includeMetadataChanges: true }` to one `onSnapshot`, read `snapshot.metadata.hasPendingWrites`, keep it in the slice, and show a small "syncing" dot on Home while it is true.
+*Reinforces: snapshot metadata, latency compensation, slice state that is not data.*
 
 ### 5. Optimistic updates
 For `deleteExpense`: remove the item in `pending`, and put it back in `rejected` (store a copy via `meta.arg` or a temporary `removed` map). Turn off Wi-Fi and delete to watch the rollback.

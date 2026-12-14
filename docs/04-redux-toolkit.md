@@ -86,6 +86,8 @@ Two rules Immer imposes:
 
 Reducers must be pure, so where does the network call go? Into a thunk.
 
+> The `fetchExpenses` thunk below is the lesson-04 version. Since lesson 23 the list arrives through a live `onSnapshot` subscription instead (see `useLiveData`); the write thunks (`addExpense` and friends) still look exactly like this.
+
 ```ts
 export const fetchExpenses = createAsyncThunk<Expense[], void, ThunkConfig>(
   'expenses/fetchAll',

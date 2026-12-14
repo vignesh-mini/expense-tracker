@@ -1,4 +1,5 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { cacheRestored } from '@/app/cacheActions';
 import { requireUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
@@ -7,7 +8,7 @@ import { toErrorMessage } from '@/services/firebaseErrors';
 import * as categoriesService from './categoriesService';
 import { CATEGORY_COLOR_CHOICES, type CustomCategory, type NewCategoryInput } from './types';
 
-type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed';
+type RequestStatus = 'idle' | 'loading' | 'cached' | 'succeeded' | 'failed';
 
 interface CategoriesState {
   items: CustomCategory[];
@@ -19,17 +20,6 @@ interface CategoriesState {
 const initialState: CategoriesState = { items: [], status: 'idle', error: null, saving: false };
 
 type ThunkConfig = { state: RootState; rejectValue: string };
-
-export const fetchCustomCategories = createAsyncThunk<CustomCategory[], void, ThunkConfig>(
-  'categories/fetch',
-  async (_, { getState, rejectWithValue }) => {
-    try {
-      return await categoriesService.fetchCustomCategories(requireUid(getState()));
-    } catch (error) {
-      return rejectWithValue(toErrorMessage(error));
-    }
-  },
-);
 
 /**
  * Validation that needs STATE (is the name taken?) belongs in the thunk, not
@@ -71,28 +61,36 @@ export const addCustomCategory = createAsyncThunk<CustomCategory, NewCategoryInp
 const categoriesSlice = createSlice({
   name: 'categories',
   initialState,
-  reducers: {},
+  reducers: {
+    // Lesson 23: the single categories document is watched live; the write
+    // thunk no longer pushes, the snapshot after its setDoc does.
+    liveStarted(state) {
+      if (state.status === 'idle') state.status = 'loading';
+      state.error = null;
+    },
+    liveReceived(state, action: PayloadAction<CustomCategory[]>) {
+      state.status = 'succeeded';
+      state.items = action.payload;
+    },
+    liveFailed(state, action: PayloadAction<string>) {
+      state.status = 'failed';
+      state.error = action.payload;
+    },
+  },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchCustomCategories.pending, (state) => {
-        state.status = 'loading';
-        state.error = null;
-      })
-      .addCase(fetchCustomCategories.fulfilled, (state, action) => {
-        state.status = 'succeeded';
-        state.items = action.payload;
-      })
-      .addCase(fetchCustomCategories.rejected, (state, action) => {
-        state.status = 'failed';
-        state.error = action.payload ?? 'Could not load your categories.';
+      .addCase(cacheRestored, (state, action) => {
+        if (state.status === 'idle' || state.status === 'loading') {
+          state.items = action.payload.categories;
+          state.status = 'cached';
+        }
       })
       .addCase(addCustomCategory.pending, (state) => {
         state.saving = true;
         state.error = null;
       })
-      .addCase(addCustomCategory.fulfilled, (state, action) => {
+      .addCase(addCustomCategory.fulfilled, (state) => {
         state.saving = false;
-        state.items.push(action.payload);
       })
       .addCase(addCustomCategory.rejected, (state, action) => {
         state.saving = false;
@@ -108,6 +106,11 @@ const categoriesSlice = createSlice({
   },
 });
 
+export const categoriesLive = {
+  started: categoriesSlice.actions.liveStarted,
+  received: categoriesSlice.actions.liveReceived,
+  failed: categoriesSlice.actions.liveFailed,
+};
 export const { selectCustomCategories, selectCategoriesStatus, selectCategorySaving, selectCategoriesError } =
   categoriesSlice.selectors;
 

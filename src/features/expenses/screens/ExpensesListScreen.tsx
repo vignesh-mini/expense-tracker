@@ -1,18 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { ComponentProps } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Pressable,
-  RefreshControl,
-  SectionList,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type SectionListData,
-} from 'react-native';
-import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, SectionList, StyleSheet, Text, TextInput, View, type SectionListData } from 'react-native';
+import { useAppSelector } from '@/app/hooks';
 import { EmptyState } from '@/components/EmptyState';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
@@ -23,7 +14,7 @@ import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/se
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { currentMonthKey, formatCurrency, formatDayHeading, formatMonth, shiftMonth } from '@/utils/format';
 import { ExpenseItem } from '../components/ExpenseItem';
-import { fetchExpenses, selectExpenseItems, selectExpensesError, selectExpensesStatus } from '../expensesSlice';
+import { selectExpenseItems, selectExpensesError, selectExpensesStatus } from '../expensesSlice';
 import { selectMonthCashFlow, selectMonthCategorySections, selectMonthSections } from '../selectors';
 import type { Transaction, TransactionKind } from '../types';
 
@@ -83,7 +74,6 @@ const OPEN_BY_DEFAULT = 2;
 export function ExpensesListScreen() {
   // Thanks to the global declaration in navigation/types.ts this is fully typed.
   const navigation = useNavigation();
-  const dispatch = useAppDispatch();
 
   const status = useAppSelector(selectExpensesStatus);
   const error = useAppSelector(selectExpensesError);
@@ -120,11 +110,6 @@ export function ExpensesListScreen() {
     setOverrides({});
     setAllMode(null);
   };
-
-  // Fetch once when the screen first mounts for this user ('idle' resets on sign-out).
-  useEffect(() => {
-    if (status === 'idle') dispatch(fetchExpenses());
-  }, [status, dispatch]);
 
   /**
    * Derive what to render from (selector output + view state). useMemo keeps
@@ -179,10 +164,6 @@ export function ExpensesListScreen() {
     setOverrides({});
     setAllMode(everythingOpen ? 'collapse' : 'expand');
   };
-
-  const onRefresh = useCallback(() => {
-    dispatch(fetchExpenses());
-  }, [dispatch]);
 
   // useCallback keeps the SAME function identity between renders, which is
   // what lets memo(ExpenseItem) skip re-rendering unchanged rows.
@@ -324,9 +305,7 @@ export function ExpensesListScreen() {
             />
           )
         }
-        refreshControl={
-          <RefreshControl refreshing={status === 'loading'} onRefresh={onRefresh} tintColor={colors.primary} />
-        }
+        // No pull-to-refresh since lesson 23: the list is live, there is nothing to refresh.
       />
 
       {/* Floating action button: the Pressable clips to a circle, the gradient fills it.

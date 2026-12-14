@@ -91,7 +91,7 @@ Change the hard-coded `currentMonthKey()` in `StatsScreen` to a `useState` month
 - `keyExtractor` gives React a stable identity per row so edits do not remount rows.
 - `ExpenseItem` is wrapped in `memo`, and `openExpense`/`renderItem` are wrapped in `useCallback`, so editing one expense re-renders one row.
 - `ListHeaderComponent` holds the month summary so it scrolls with the list.
-- `refreshControl` gives pull-to-refresh for free.
+- `refreshControl` gave pull-to-refresh for free (removed in lesson 23: the list became live, so there is nothing to refresh).
 - The `useEffect` fetches only when `status === 'idle'`, which is true on first mount and again after sign-out resets the slice.
 
 ### `AddEditExpenseScreen`: one form, two modes

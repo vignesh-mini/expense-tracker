@@ -9,7 +9,7 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
+  onSnapshot,
   orderBy,
   query,
   updateDoc,
@@ -60,9 +60,17 @@ function toRule(snapshot: QueryDocumentSnapshot<DocumentData>): RecurringRule {
   };
 }
 
-export async function fetchRules(uid: string): Promise<RecurringRule[]> {
-  const snapshot = await getDocs(query(recurringCollection(uid), orderBy('createdAt', 'asc')));
-  return snapshot.docs.map(toRule);
+/** Live list (lesson 23); see expensesService.subscribeExpenses for the idea. */
+export function subscribeRules(
+  uid: string,
+  onData: (items: RecurringRule[]) => void,
+  onError: (error: unknown) => void,
+): () => void {
+  return onSnapshot(
+    query(recurringCollection(uid), orderBy('createdAt', 'asc')),
+    (snapshot) => onData(snapshot.docs.map(toRule)),
+    onError,
+  );
 }
 
 export async function addRule(uid: string, input: RecurringInput): Promise<RecurringRule> {

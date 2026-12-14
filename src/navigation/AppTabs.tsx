@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAccountsLoader } from '@/features/accounts/useAccountsLoader';
 import { useBudgetAlerts } from '@/features/budgets/useBudgetAlerts';
 import { HomeScreen } from '@/features/home/screens/HomeScreen';
+import { useExpensesLoader } from '@/features/expenses/useExpensesLoader';
 import { useGoalsLoader } from '@/features/goals/useGoalsLoader';
 import { useLoansLoader } from '@/features/loans/useLoansLoader';
 import { useNotificationsSync } from '@/features/notifications/useNotificationsSync';
@@ -20,6 +21,8 @@ const Tabs = createBottomTabNavigator<AppTabsParamList>();
 export function AppTabs() {
   // Lives here because this component exists exactly as long as the user is
   // signed in, and is the parent of every screen that can change spending.
+  // Lesson 23: every list below is a live Firestore subscription for as long as these tabs exist.
+  useExpensesLoader();
   useBudgetAlerts();
   useCategoriesLoader();
   useAccountsLoader();

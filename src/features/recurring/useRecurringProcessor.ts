@@ -13,13 +13,15 @@
  */
 import { useEffect, useMemo, useRef } from 'react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useLiveData } from '@/app/useLiveData';
 import { selectExpensesStatus } from '@/features/expenses/expensesSlice';
 import { selectAllTransactions } from '@/features/expenses/selectors';
 import { cancelAllReminders, scheduleReminder } from '@/services/notifications';
 import { formatCurrency, todayISO } from '@/utils/format';
+import * as recurringService from './recurringService';
 import {
-  fetchRecurring,
   processRecurring,
+  recurringLive,
   selectRecurringProcessing,
   selectRecurringRules,
   selectRecurringStatus,
@@ -40,9 +42,8 @@ export function useRecurringProcessor(): void {
   // A failed run must not retry on every render: remember what was attempted.
   const attempted = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (status === 'idle') dispatch(fetchRecurring());
-  }, [status, dispatch]);
+  // Lesson 23: the rules arrive live; the plan below recomputes on every snapshot.
+  useLiveData(recurringService.subscribeRules, recurringLive);
 
   const today = todayISO();
   const plan = useMemo(() => planProcessing(rules, transactions, today), [rules, transactions, today]);

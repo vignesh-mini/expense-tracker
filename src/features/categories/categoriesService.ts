@@ -10,7 +10,7 @@
  * (no console change needed). A sub-collection earns its keep when the list
  * is large or items are fetched individually; neither is true here.
  */
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
 import { CATEGORY_COLOR_CHOICES, CATEGORY_ICON_CHOICES, type CustomCategory, type IoniconName } from './types';
 
@@ -34,10 +34,21 @@ function toCustomCategory(raw: unknown): CustomCategory | null {
   return { id, name, icon, color, createdAt: String(data.createdAt ?? '') };
 }
 
-export async function fetchCustomCategories(uid: string): Promise<CustomCategory[]> {
-  const snapshot = await getDoc(categoriesDoc(uid));
-  const items = (snapshot.data()?.items ?? []) as unknown[];
-  return items.map(toCustomCategory).filter((item): item is CustomCategory => item !== null);
+/** Live document (lesson 23): one callback per change to the single categories document. */
+export function subscribeCustomCategories(
+  uid: string,
+  onData: (items: CustomCategory[]) => void,
+  onError: (error: unknown) => void,
+): () => void {
+  return onSnapshot(
+    categoriesDoc(uid),
+    (snapshot) => {
+      // A missing document is an empty list, not an error: `data()` is simply undefined.
+      const items = (snapshot.data()?.items ?? []) as unknown[];
+      onData(items.map(toCustomCategory).filter((item): item is CustomCategory => item !== null));
+    },
+    onError,
+  );
 }
 
 export async function saveCustomCategories(uid: string, items: CustomCategory[]): Promise<void> {

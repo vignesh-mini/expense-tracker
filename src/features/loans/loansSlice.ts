@@ -1,13 +1,20 @@
-import { createAsyncThunk, createSlice, isFulfilled, isPending, isRejected } from '@reduxjs/toolkit';
+import {
+  createAsyncThunk,
+  createSlice,
+  isFulfilled,
+  isPending,
+  isRejected,
+  type PayloadAction,
+} from '@reduxjs/toolkit';
+import { cacheRestored } from '@/app/cacheActions';
 import { requireUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
-import { deleteAllLoans } from '@/features/settings/dataTools';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import * as loansService from './loansService';
 import type { Loan, LoanInput } from './types';
 
-type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed';
+type RequestStatus = 'idle' | 'loading' | 'cached' | 'succeeded' | 'failed';
 
 interface LoansState {
   items: Loan[];
@@ -19,17 +26,6 @@ interface LoansState {
 const initialState: LoansState = { items: [], status: 'idle', error: null, saving: false };
 
 type ThunkConfig = { state: RootState; rejectValue: string };
-
-export const fetchLoans = createAsyncThunk<Loan[], void, ThunkConfig>(
-  'loans/fetch',
-  async (_, { getState, rejectWithValue }) => {
-    try {
-      return await loansService.fetchLoans(requireUid(getState()));
-    } catch (error) {
-      return rejectWithValue(toErrorMessage(error));
-    }
-  },
-);
 
 export const addLoan = createAsyncThunk<Loan, LoanInput, ThunkConfig>(
   'loans/add',
@@ -68,33 +64,27 @@ export const deleteLoan = createAsyncThunk<string, string, ThunkConfig>(
 const loansSlice = createSlice({
   name: 'loans',
   initialState,
-  reducers: {},
+  reducers: {
+    liveStarted(state) {
+      if (state.status === 'idle') state.status = 'loading';
+      state.error = null;
+    },
+    liveReceived(state, action: PayloadAction<Loan[]>) {
+      state.status = 'succeeded';
+      state.items = action.payload;
+    },
+    liveFailed(state, action: PayloadAction<string>) {
+      state.status = 'failed';
+      state.error = action.payload;
+    },
+  },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchLoans.pending, (state) => {
-        state.status = 'loading';
-        state.error = null;
-      })
-      .addCase(fetchLoans.fulfilled, (state, action) => {
-        state.status = 'succeeded';
-        state.items = action.payload;
-      })
-      .addCase(fetchLoans.rejected, (state, action) => {
-        state.status = 'failed';
-        state.error = action.payload ?? 'Could not load your loans.';
-      })
-      .addCase(addLoan.fulfilled, (state, action) => {
-        state.items.push(action.payload);
-      })
-      .addCase(updateLoan.fulfilled, (state, action) => {
-        const existing = state.items.find((item) => item.id === action.payload.id);
-        if (existing) Object.assign(existing, action.payload.changes);
-      })
-      .addCase(deleteLoan.fulfilled, (state, action) => {
-        state.items = state.items.filter((item) => item.id !== action.payload);
-      })
-      .addCase(deleteAllLoans.fulfilled, (state) => {
-        state.items = [];
+      .addCase(cacheRestored, (state, action) => {
+        if (state.status === 'idle' || state.status === 'loading') {
+          state.items = action.payload.loans;
+          state.status = 'cached';
+        }
       })
       .addCase(userChanged, (state, action) => (action.payload ? state : initialState))
       .addMatcher(isPending(addLoan, updateLoan, deleteLoan), (state) => {
@@ -117,6 +107,11 @@ const loansSlice = createSlice({
   },
 });
 
+export const loansLive = {
+  started: loansSlice.actions.liveStarted,
+  received: loansSlice.actions.liveReceived,
+  failed: loansSlice.actions.liveFailed,
+};
 export const { selectLoans, selectLoansStatus, selectLoansSaving, selectLoansError } = loansSlice.selectors;
 
 export default loansSlice.reducer;
