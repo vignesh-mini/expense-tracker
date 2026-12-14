@@ -73,3 +73,15 @@ The same idea applied one level down, still without touching a screen's layout:
 - Selected chips in the account and goal pickers, and the checkbox tick, are the accent gradient.
 
 Count what changed: six components, zero screens. That is the whole argument for a design system in a small app.
+
+## Round three: screen-level touches, from screenshots
+
+With the system in place, the per-screen changes were small and all about meaning:
+
+- Home's quick actions are colour-coded like the rows they create: red out, green in, blue across, amber paste.
+- The transaction list's kind filter uses the same gradient chip as everywhere else; the add button has the glow.
+- Notification rows carry their tone (info / success / warning / danger) as the icon's wash.
+- The Dashboard's "Reports & export" is a small secondary button at the right instead of a full-width bar.
+- The amount card on the transaction form has the hero's decorative circle.
+
+Rule of thumb from the three rounds: change tokens first, components second, screens last, and only with a screenshot in front of you.

@@ -145,13 +145,15 @@ export function DashboardScreen() {
 
       <CashFlowCard flow={flow} onAddIncome={addIncome} />
       {/* Lesson 22: the longer view lives on its own screen. */}
-      <Button
-        title="Reports & export"
-        variant="ghost"
-        icon="trending-up-outline"
-        onPress={() => navigation.navigate('Reports')}
-        style={styles.reportsLink}
-      />
+      <View style={styles.reportsRow}>
+        <Button
+          title="Reports & export"
+          variant="secondary"
+          size="sm"
+          icon="trending-up-outline"
+          onPress={() => navigation.navigate('Reports')}
+        />
+      </View>
 
       <View style={styles.tiles}>
         <StatTile label={isMonth ? 'Daily avg' : 'Monthly avg'} value={formatCurrency(average)} />
@@ -298,7 +300,7 @@ function CategoryRow({ row, rank, budgetStatus, onPress }: CategoryRowProps) {
 }
 
 const styles = StyleSheet.create({
-  reportsLink: { marginTop: -spacing.sm, marginBottom: spacing.md },
+  reportsRow: { alignItems: 'flex-end', marginTop: -spacing.xs, marginBottom: spacing.md },
   tiles: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
   comparisonRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.md },
   comparison: { fontSize: typography.small, color: colors.textMuted, marginBottom: spacing.md, flexShrink: 1 },

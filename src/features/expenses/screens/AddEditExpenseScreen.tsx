@@ -257,6 +257,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
 
       {/* ----- Amount: the hero field ----- */}
       <PrimaryGradient style={[styles.amountCard, errors.amount ? styles.amountCardError : null]}>
+        <View style={styles.blob} pointerEvents="none" />
         <Text style={styles.amountLabel}>{copy.amountLabel}</Text>
         <View style={styles.amountRow}>
           <Text style={styles.currency}>{currencySymbol()}</Text>
@@ -402,9 +403,19 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
     marginBottom: spacing.lg,
+    overflow: 'hidden',
     ...shadow.glow,
   },
   amountCardError: { borderColor: colors.danger },
+  blob: {
+    position: 'absolute',
+    width: 160,
+    height: 160,
+    borderRadius: radius.full,
+    top: -70,
+    right: -40,
+    backgroundColor: colors.whiteFaint,
+  },
   amountLabel: {
     fontSize: typography.small,
     fontWeight: '600',

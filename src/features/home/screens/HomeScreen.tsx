@@ -166,12 +166,33 @@ export function HomeScreen() {
 
       {/* ----- Quick actions ----- */}
       <View style={styles.actions}>
-        <QuickAction icon="remove-circle-outline" label="Expense" onPress={() => addTransaction('expense')} />
-        <QuickAction icon="add-circle-outline" label="Income" onPress={() => addTransaction('income')} />
-        <QuickAction icon="swap-horizontal-outline" label="Transfer" onPress={() => addTransaction('transfer')} />
+        {/* Colour-coded like the rows they create: red out, green in, blue across, amber paste. */}
+        <QuickAction
+          icon="remove-circle-outline"
+          label="Expense"
+          color={colors.danger}
+          tint={colors.dangerSoft}
+          onPress={() => addTransaction('expense')}
+        />
+        <QuickAction
+          icon="add-circle-outline"
+          label="Income"
+          color={colors.success}
+          tint={colors.successSoft}
+          onPress={() => addTransaction('income')}
+        />
+        <QuickAction
+          icon="swap-horizontal-outline"
+          label="Transfer"
+          color={colors.primaryLight}
+          tint={colors.primarySoft}
+          onPress={() => addTransaction('transfer')}
+        />
         <QuickAction
           icon="document-text-outline"
           label="Import"
+          color={colors.warning}
+          tint={colors.warningSoft}
           onPress={() => navigation.navigate('ImportExpenses')}
         />
       </View>
@@ -295,10 +316,27 @@ function HeroStat({ label, value }: { label: string; value: number }) {
   );
 }
 
-function QuickAction({ icon, label, onPress }: { icon: IoniconName; label: string; onPress: () => void }) {
+function QuickAction({
+  icon,
+  label,
+  color,
+  tint,
+  onPress,
+}: {
+  icon: IoniconName;
+  label: string;
+  color: string;
+  tint: string;
+  onPress: () => void;
+}) {
   return (
-    <Pressable onPress={onPress} style={styles.action} accessibilityRole="button" accessibilityLabel={label}>
-      <IconTile icon={icon} color={colors.primaryLight} tint={colors.primarySoft} size={52} iconSize={24} />
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <IconTile icon={icon} color={color} tint={tint} size={54} iconSize={26} />
       <Text style={styles.actionLabel}>{label}</Text>
     </Pressable>
   );
@@ -407,6 +445,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   action: { alignItems: 'center', gap: spacing.xs, width: 72 },
+  actionPressed: { opacity: 0.7, transform: [{ scale: 0.96 }] },
   actionLabel: { fontSize: 11, fontWeight: '600', color: colors.textMuted },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs + 2 },
   summaryText: { flex: 1 },

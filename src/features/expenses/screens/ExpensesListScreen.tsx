@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, TextInput, View, type SectionListData } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
 import { EmptyState } from '@/components/EmptyState';
+import { Gradient } from '@/components/Gradient';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
@@ -273,9 +274,13 @@ export function ExpensesListScreen() {
                         accessibilityRole="button"
                         accessibilityState={{ selected }}
                       >
-                        <Text style={[styles.kindChipText, selected && styles.kindChipTextSelected]}>
-                          {option.label}
-                        </Text>
+                        {selected ? (
+                          <Gradient style={styles.kindChipFill}>
+                            <Text style={[styles.kindChipText, styles.kindChipTextSelected]}>{option.label}</Text>
+                          </Gradient>
+                        ) : (
+                          <Text style={[styles.kindChipText, styles.kindChipFill]}>{option.label}</Text>
+                        )}
                       </Pressable>
                     );
                   })}
@@ -429,16 +434,16 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: typography.body, color: colors.text, padding: 0 },
   kinds: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xs },
   kindChip: {
-    paddingVertical: spacing.xs + 1,
-    paddingHorizontal: spacing.md,
     borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: colors.edgeHighlight,
+    backgroundColor: colors.whiteFaint,
+    overflow: 'hidden',
   },
-  kindChipSelected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  kindChipSelected: { borderColor: colors.primary },
+  kindChipFill: { paddingVertical: spacing.xs + 1, paddingHorizontal: spacing.md },
   kindChipText: { fontSize: typography.small, fontWeight: '600', color: colors.textMuted },
-  kindChipTextSelected: { color: colors.primaryLight },
+  kindChipTextSelected: { color: colors.white, fontWeight: '700' },
   groupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -473,9 +478,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: spacing.lg,
     bottom: spacing.lg,
-    width: 56,
-    height: 56,
+    width: 60,
+    height: 60,
     borderRadius: radius.full,
+    ...shadow.glow,
     overflow: 'hidden',
     ...shadow.glow,
   },

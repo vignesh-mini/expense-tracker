@@ -4,6 +4,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useDialog } from '@/components/dialog';
 import { EmptyState } from '@/components/EmptyState';
+import { Gradient } from '@/components/Gradient';
 import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
 import type { RootStackParamList } from '@/navigation/types';
@@ -14,11 +15,11 @@ import type { AppNotification, IoniconName, NotificationTone } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
 
-const TONE_META: Record<NotificationTone, { icon: IoniconName; color: string }> = {
-  info: { icon: 'information-circle-outline', color: colors.primaryLight },
-  success: { icon: 'checkmark-circle-outline', color: colors.success },
-  warning: { icon: 'alert-circle-outline', color: colors.warning },
-  danger: { icon: 'close-circle-outline', color: colors.danger },
+const TONE_META: Record<NotificationTone, { icon: IoniconName; color: string; soft: string }> = {
+  info: { icon: 'information-circle-outline', color: colors.primaryLight, soft: colors.primarySoft },
+  success: { icon: 'checkmark-circle-outline', color: colors.success, soft: colors.successSoft },
+  warning: { icon: 'alert-circle-outline', color: colors.warning, soft: colors.warningSoft },
+  danger: { icon: 'close-circle-outline', color: colors.danger, soft: colors.dangerSoft },
 };
 
 /** The tray behind the bell. Opening it marks everything read; the header has Clear. */
@@ -79,14 +80,14 @@ export function NotificationsScreen({ navigation }: Props) {
 function NotificationRow({ item }: { item: AppNotification }) {
   const meta = TONE_META[item.tone];
   return (
-    <View style={styles.row}>
-      <IconTile icon={item.icon ?? meta.icon} color={meta.color} size={44} iconSize={22} />
+    <Gradient tone="surface" style={styles.row}>
+      <IconTile icon={item.icon ?? meta.icon} color={meta.color} tint={meta.soft} size={44} iconSize={22} />
       <View style={styles.body}>
         <Text style={styles.title}>{item.title}</Text>
         <Text style={styles.text}>{item.body}</Text>
         <Text style={styles.time}>{formatRelativeTime(item.createdAt)}</Text>
       </View>
-    </View>
+    </Gradient>
   );
 }
 
@@ -102,10 +103,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
     padding: spacing.md,
-    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.edgeHighlight,
   },
   body: { flex: 1 },
   title: { fontSize: typography.body, fontWeight: '600', color: colors.text },
