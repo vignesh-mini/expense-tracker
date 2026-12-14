@@ -51,9 +51,6 @@ export function SettingsScreen() {
           back to the Login screen and wipes the expenses and budget slices. */}
       <Button title="Sign out" variant="secondary" onPress={() => dispatch(signOutUser())} loading={loading} />
 
-      <Text style={styles.footer}>
-        Kanaku Vazhaku - a learning project built with Expo, Redux Toolkit and Firebase.
-      </Text>
     </Screen>
   );
 }
@@ -116,5 +113,4 @@ const styles = StyleSheet.create({
   rowBody: { flex: 1 },
   rowTitle: { fontSize: typography.body, fontWeight: '600', color: colors.text },
   rowSubtitle: { fontSize: typography.small, color: colors.textMuted, marginTop: 2 },
-  footer: { marginTop: 'auto', textAlign: 'center', color: colors.textMuted, fontSize: typography.small },
 });
