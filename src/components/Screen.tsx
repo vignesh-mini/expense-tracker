@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { colors, spacing } from '@/theme';
 
@@ -28,6 +28,8 @@ export function Screen({ children, scroll = false, padded = true, edges = ['top'
       contentContainerStyle={[padded && styles.padded, styles.scrollContent]}
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
+      // iOS: also keep the focused field above the keyboard while typing.
+      automaticallyAdjustKeyboardInsets
     >
       {children}
     </ScrollView>
@@ -37,8 +39,14 @@ export function Screen({ children, scroll = false, padded = true, edges = ['top'
 
   return (
     <SafeAreaView style={styles.fill} edges={edges}>
-      {/* iOS pushes content up when the keyboard opens; Android resizes the window itself. */}
-      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/*
+        Shrink the screen by the keyboard's height on BOTH platforms. Android used to
+        resize the window itself (adjustResize), but Android 15+ / edge-to-edge apps
+        (forced since Expo SDK 54) draw behind the keyboard instead, so the window no
+        longer resizes and the keyboard covers the focused input. With 'padding' the
+        ScrollView gets shorter and the focused field scrolls into the visible part.
+      */}
+      <KeyboardAvoidingView style={styles.fill} behavior="padding">
         {content}
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -48,5 +56,6 @@ export function Screen({ children, scroll = false, padded = true, edges = ['top'
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.background },
   padded: { padding: spacing.md },
-  scrollContent: { flexGrow: 1 },
+  // Breathing room under the last field so it can scroll clear of the keyboard.
+  scrollContent: { flexGrow: 1, paddingBottom: spacing.xl },
 });
