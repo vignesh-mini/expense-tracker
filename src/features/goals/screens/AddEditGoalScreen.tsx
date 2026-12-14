@@ -125,7 +125,13 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
       {hasDate ? <DateField label="Target date" value={targetDate} onChange={setTargetDate} allowFuture /> : null}
 
       <Text style={styles.label}>Icon</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+      {/* A horizontal ScrollView defaults to flexGrow: 1 and would swallow the spare height of the form. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.stripWrap}
+        contentContainerStyle={styles.strip}
+      >
         {GOAL_ICON_CHOICES.map((choice) => (
           <Pressable
             key={choice}
@@ -179,7 +185,8 @@ const styles = StyleSheet.create({
   },
   hint: { fontSize: typography.small, color: colors.textMuted, marginTop: -spacing.sm, marginBottom: spacing.md },
   checkRow: { marginBottom: spacing.md },
-  strip: { gap: spacing.sm, paddingVertical: 2, marginBottom: spacing.md },
+  stripWrap: { flexGrow: 0, marginBottom: spacing.md },
+  strip: { gap: spacing.sm, paddingVertical: 2 },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.lg },
   swatch: { width: 32, height: 32, borderRadius: radius.full, borderWidth: 3, borderColor: 'transparent' },
   swatchSelected: { borderColor: colors.white },
