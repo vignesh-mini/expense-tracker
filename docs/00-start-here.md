@@ -86,6 +86,7 @@ A bank analogy that holds up well: you never walk into the vault (state) yoursel
 | 21 Goals and set-aside | 45 min | Set-aside semantics in one pure function, goals as target + tag, derived progress |
 | 22 Reports and export | 45 min | Monthly flows and category trends as pure maths, a stacked chart, CSV via the share sheet |
 | 23 Real-time and offline | 45 min | onSnapshot through one hook, two writers per list, a tested disk cache, an offline strip |
+| 24 Backup and restore | 30 min | A file format with a marker and version, parse-and-report, restore by id in batches |
 | 09 Exercises | ongoing | Make it yours |
 
 ## Run it now

@@ -13,15 +13,24 @@ import * as Sharing from 'expo-sharing';
 
 export type ShareOutcome = 'shared' | 'unavailable';
 
-export async function shareTextFile(fileName: string, text: string, mimeType = 'text/csv'): Promise<ShareOutcome> {
+export interface ShareFileOptions {
+  mimeType: string;
+  /** iOS Uniform Type Identifier, which names the type when mimeType alone is ambiguous */
+  uti: string;
+}
+
+const CSV: ShareFileOptions = { mimeType: 'text/csv', uti: 'public.comma-separated-values-text' };
+
+/** Writes `text` to the cache and opens the share sheet; CSV by default, JSON for backups (lesson 24). */
+export async function shareTextFile(
+  fileName: string,
+  text: string,
+  options: ShareFileOptions = CSV,
+): Promise<ShareOutcome> {
   if (!(await Sharing.isAvailableAsync())) return 'unavailable';
   const file = new File(Paths.cache, fileName);
   file.create({ overwrite: true });
   await file.write(text);
-  await Sharing.shareAsync(file.uri, {
-    mimeType,
-    dialogTitle: 'Share export',
-    UTI: 'public.comma-separated-values-text', // iOS: names the type when mimeType alone is ambiguous
-  });
+  await Sharing.shareAsync(file.uri, { mimeType: options.mimeType, dialogTitle: 'Share export', UTI: options.uti });
   return 'shared';
 }

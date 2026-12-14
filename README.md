@@ -72,7 +72,8 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 21. [Savings goals and money set aside](docs/21-goals-and-set-aside.md): savings and investments kept out of "spent", goals as a target plus a tag, derived progress
 22. [Reports and export](docs/22-reports-and-export.md): month-by-month cash flow, category trends, a stacked SVG chart, CSV through the share sheet
 23. [Real-time and offline](docs/23-realtime-and-offline.md): onSnapshot subscriptions through one hook, slices that stop guessing, a disk cache for cold starts, an offline strip
-24. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+24. [Backup and restore](docs/24-backup-and-restore.md): one JSON file with everything, parsing without trust, idempotent restore by id
+25. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Project map
 

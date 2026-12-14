@@ -68,6 +68,13 @@ export function SettingsScreen() {
         />
         <View style={styles.divider} />
         <MenuRow
+          icon="cloud-upload-outline"
+          title="Backup & restore"
+          subtitle="One file with everything; bring it back on any phone"
+          onPress={() => navigation.navigate('Backup')}
+        />
+        <View style={styles.divider} />
+        <MenuRow
           icon="wallet-outline"
           title="Monthly budget"
           subtitle={hasBudget ? 'Caps and alerts are on' : 'Not set'}
