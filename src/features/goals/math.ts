@@ -11,20 +11,23 @@ export interface GoalSummary {
   remaining: number;
   /** 0-100 */
   percent: number;
-  /** whole months until the target date (0 = this month), or null without a date */
+  /** months in which a contribution can still be made, THIS one included, or null without a date */
   monthsLeft: number | null;
-  /** remaining / months left (at least one month), or null without a date */
+  /** remaining / monthsLeft, or null without a date */
   neededPerMonth: number | null;
   done: boolean;
 }
 
-/** Calendar months from `from` to `to`, counting a partial month as 0; never negative. */
-export function monthsBetween(from: string, to: string): number {
-  const [fy, fm, fd] = from.split('-').map(Number);
-  const [ty, tm, td] = to.split('-').map(Number);
-  let months = (ty - fy) * 12 + (tm - fm);
-  if (td < fd) months -= 1;
-  return Math.max(months, 0);
+/**
+ * Calendar months from `today`'s month through the target's month, INCLUDING
+ * the current one: on 14 Dec with a target in Sep, that is Dec, Jan ... Sep = 10
+ * chances to put money in, which is how people count instalments. A target
+ * already behind us still counts as one month, so the pace never divides by zero.
+ */
+export function monthsToContribute(today: string, target: string): number {
+  const [fy, fm] = today.split('-').map(Number);
+  const [ty, tm] = target.split('-').map(Number);
+  return Math.max((ty - fy) * 12 + (tm - fm), 0) + 1;
 }
 
 export function summarizeGoal(goal: Goal, contributions: Transaction[], today: string): GoalSummary {
@@ -32,7 +35,7 @@ export function summarizeGoal(goal: Goal, contributions: Transaction[], today: s
   const remaining = Math.max(goal.targetAmount - saved, 0);
   const done = goal.closed || remaining === 0;
   const percent = goal.targetAmount > 0 ? Math.min(100, Math.round((saved / goal.targetAmount) * 100)) : 0;
-  const monthsLeft = goal.targetDate && !done ? monthsBetween(today, goal.targetDate) : null;
-  const neededPerMonth = monthsLeft !== null ? remaining / Math.max(monthsLeft, 1) : null;
+  const monthsLeft = goal.targetDate && !done ? monthsToContribute(today, goal.targetDate) : null;
+  const neededPerMonth = monthsLeft !== null ? remaining / monthsLeft : null;
   return { goal, saved, remaining, percent, monthsLeft, neededPerMonth, done };
 }

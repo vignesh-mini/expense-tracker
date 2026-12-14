@@ -1,5 +1,5 @@
 import type { Transaction } from '@/features/expenses/types';
-import { monthsBetween, summarizeGoal } from '../math';
+import { monthsToContribute, summarizeGoal } from '../math';
 import type { Goal } from '../types';
 
 const goal: Goal = {
@@ -35,11 +35,11 @@ function contribution(amount: number): Transaction {
   };
 }
 
-describe('monthsBetween', () => {
-  it('counts whole calendar months only', () => {
-    expect(monthsBetween('2026-12-14', '2027-06-14')).toBe(6);
-    expect(monthsBetween('2026-12-14', '2027-06-13')).toBe(5);
-    expect(monthsBetween('2026-12-14', '2026-11-01')).toBe(0);
+describe('monthsToContribute', () => {
+  it('counts calendar months including the current one, never below one', () => {
+    expect(monthsToContribute('2026-12-14', '2027-09-20')).toBe(10); // Dec, Jan ... Sep
+    expect(monthsToContribute('2026-12-14', '2026-12-20')).toBe(1);
+    expect(monthsToContribute('2026-12-14', '2026-11-01')).toBe(1);
   });
 });
 
@@ -49,8 +49,8 @@ describe('summarizeGoal', () => {
     expect(summary.saved).toBe(26000);
     expect(summary.remaining).toBe(74000);
     expect(summary.percent).toBe(26);
-    expect(summary.monthsLeft).toBe(6);
-    expect(summary.neededPerMonth).toBeCloseTo(74000 / 6);
+    expect(summary.monthsLeft).toBe(7); // Dec through Jun
+    expect(summary.neededPerMonth).toBeCloseTo(74000 / 7);
     expect(summary.done).toBe(false);
   });
 
@@ -61,9 +61,19 @@ describe('summarizeGoal', () => {
     expect(summary.monthsLeft).toBeNull();
   });
 
-  it('paces against at least one month when the date is this month', () => {
+  it('paces against one month when the date is this month', () => {
     const summary = summarizeGoal({ ...goal, targetDate: '2026-12-20' }, [], '2026-12-14');
-    expect(summary.monthsLeft).toBe(0);
+    expect(summary.monthsLeft).toBe(1);
     expect(summary.neededPerMonth).toBe(90000);
+  });
+});
+
+describe('summarizeGoal, a chit', () => {
+  it('matches the instalment when the remaining months equal the remaining instalments', () => {
+    // ₹5,000 × 11 chit: one paid in November, December still pending, last one in September.
+    const chit: Goal = { ...goal, targetAmount: 55000, startingAmount: 5000, targetDate: '2027-09-20' };
+    const summary = summarizeGoal(chit, [], '2026-12-14');
+    expect(summary.monthsLeft).toBe(10);
+    expect(summary.neededPerMonth).toBe(5000);
   });
 });
