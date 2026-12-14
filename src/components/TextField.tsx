@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
+import { FieldLabel } from './FieldLabel';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -23,18 +24,24 @@ type IoniconName = ComponentProps<typeof Ionicons>['name'];
  */
 export interface TextFieldProps extends TextInputProps {
   label?: string;
+  /** a small accent icon before the label */
+  labelIcon?: IoniconName;
   error?: string;
   /** an icon inside the input at the left edge, e.g. mail / lock */
   leftIcon?: IoniconName;
   /** something small at the right edge of the input, e.g. the show/hide eye */
   rightAccessory?: ReactNode;
+  /** show "12/200" under the field; needs `maxLength` */
+  showCount?: boolean;
 }
 
 export function TextField({
   label,
+  labelIcon,
   error,
   leftIcon,
   rightAccessory,
+  showCount = false,
   style,
   onFocus,
   onBlur,
@@ -42,10 +49,11 @@ export function TextField({
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
   const iconColor = error ? colors.danger : focused ? colors.primaryLight : colors.textMuted;
+  const count = showCount && inputProps.maxLength ? `${inputProps.value?.length ?? 0}/${inputProps.maxLength}` : null;
 
   return (
     <View style={styles.wrapper}>
-      {label ? <Text style={[styles.label, focused && styles.labelFocused]}>{label}</Text> : null}
+      {label ? <FieldLabel text={label} icon={labelIcon} active={focused} /> : null}
       <View style={[styles.ring, focused && !error && styles.ringFocused]}>
         {/* Screen `style` first, then the error border so an error always shows. */}
         <TextInput
@@ -80,6 +88,7 @@ export function TextField({
         or 0, React Native would try to render that value as raw text.
       */}
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      {count && !error ? <Text style={styles.count}>{count}</Text> : null}
     </View>
   );
 }
@@ -88,15 +97,6 @@ const RING = 1.5;
 
 const styles = StyleSheet.create({
   wrapper: { marginBottom: spacing.md },
-  label: {
-    fontSize: typography.small,
-    fontWeight: '600',
-    color: colors.textMuted,
-    marginBottom: spacing.xs,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  labelFocused: { color: colors.primaryLight },
   // The ring is always there (transparent at rest) so focusing never shifts layout.
   ring: { borderWidth: RING, borderColor: 'transparent', borderRadius: radius.lg + RING },
   // Found on device: adding `elevation` (part of shadow.glow) to the wrapper the moment a field
@@ -119,4 +119,5 @@ const styles = StyleSheet.create({
   leftIcon: { position: 'absolute', left: spacing.md + RING, top: 0, bottom: 0, justifyContent: 'center' },
   accessory: { position: 'absolute', right: spacing.md + RING, top: 0, bottom: 0, justifyContent: 'center' },
   error: { color: colors.danger, fontSize: typography.small, marginTop: spacing.xs },
+  count: { color: colors.textMuted, fontSize: 11, marginTop: spacing.xs, textAlign: 'right' },
 });

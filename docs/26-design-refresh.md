@@ -85,3 +85,16 @@ With the system in place, the per-screen changes were small and all about meanin
 - The amount card on the transaction form has the hero's decorative circle; the category grid sits on a sheened panel with every tile washed in its own colour, and the Today / Yesterday chips are gradient when selected.
 
 Rule of thumb from the three rounds: change tokens first, components second, screens last, and only with a screenshot in front of you.
+
+## Round four: the transaction form, from a reference mock
+
+The user brought a mock of a "premium finance" Add Expense screen. Matching it meant four reusable pieces and one screen:
+
+- `FieldLabel`: the caption above a field, now with a small accent icon and an optional right-hand link. `TextField`, `DateField`, the pickers and the category grid all use it, so every form gained the icons at once.
+- `Segmented` options can carry an `icon` (Expense / Income / Transfer).
+- `Button` has `iconPosition="left"` for "+ Add expense".
+- `TextField` has `showCount` ("0/200") for the note.
+- `CategoryGrid` tiles became small cards: a colour wash behind the icon, the label inside, a 2px gradient frame and a check badge on the selected one, and "View all" after the first two rows.
+- The amount hero is left-aligned with a big translucent wallet at the right.
+
+The mock's "View all" is the one behaviour, not just a look, that was added: the selected tile is never hidden behind it.

@@ -1,9 +1,13 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { Gradient } from './Gradient';
 
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
+
 interface SegmentedProps<T extends string> {
-  options: readonly { key: T; label: string }[];
+  options: readonly { key: T; label: string; icon?: IoniconName }[];
   value: T;
   onChange: (value: T) => void;
 }
@@ -11,7 +15,8 @@ interface SegmentedProps<T extends string> {
 /**
  * A two-or-three-way switch in the pill style used across the app. The
  * selected segment is the accent gradient with a glow (design refresh,
- * lesson 26), the rest sit on a glass track.
+ * lesson 26), the rest sit on a glass track; an optional icon sits before
+ * each label (the transaction form's Expense / Income / Transfer).
  * Generic over the option keys, so `onChange` is typed to exactly the keys
  * you passed in: `<Segmented options={[{ key: 'day' }, { key: 'category' }]} />`
  * gives `onChange: (value: 'day' | 'category') => void`.
@@ -21,7 +26,14 @@ export function Segmented<T extends string>({ options, value, onChange }: Segmen
     <View style={styles.pill}>
       {options.map((option) => {
         const selected = option.key === value;
-        const label = <Text style={[styles.text, selected && styles.textSelected]}>{option.label}</Text>;
+        const content = (
+          <View style={styles.content}>
+            {option.icon ? (
+              <Ionicons name={option.icon} size={14} color={selected ? colors.white : colors.textMuted} />
+            ) : null}
+            <Text style={[styles.text, selected && styles.textSelected]}>{option.label}</Text>
+          </View>
+        );
         return (
           <Pressable
             key={option.key}
@@ -30,7 +42,7 @@ export function Segmented<T extends string>({ options, value, onChange }: Segmen
             accessibilityRole="button"
             accessibilityState={{ selected }}
           >
-            {selected ? <Gradient style={styles.segmentFill}>{label}</Gradient> : label}
+            {selected ? <Gradient style={styles.fill}>{content}</Gradient> : <View style={styles.fill}>{content}</View>}
           </Pressable>
         );
       })}
@@ -49,13 +61,8 @@ const styles = StyleSheet.create({
   },
   segment: { borderRadius: radius.full, overflow: 'hidden' },
   segmentSelected: { ...shadow.glow },
-  segmentFill: { paddingVertical: spacing.xs + 2, paddingHorizontal: spacing.md, borderRadius: radius.full },
-  text: {
-    paddingVertical: spacing.xs + 2,
-    paddingHorizontal: spacing.md,
-    fontSize: typography.small,
-    fontWeight: '600',
-    color: colors.textMuted,
-  },
-  textSelected: { paddingVertical: 0, paddingHorizontal: 0, color: colors.white, fontWeight: '700' },
+  fill: { paddingVertical: spacing.xs + 2, paddingHorizontal: spacing.md, borderRadius: radius.full },
+  content: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
+  text: { fontSize: typography.small, fontWeight: '600', color: colors.textMuted },
+  textSelected: { color: colors.white, fontWeight: '700' },
 });

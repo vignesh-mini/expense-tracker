@@ -17,8 +17,10 @@ interface ButtonProps {
   size?: 'md' | 'sm';
   loading?: boolean;
   disabled?: boolean;
-  /** an icon after the label, e.g. "arrow-forward" on Sign in */
+  /** an icon next to the label, e.g. "arrow-forward" on Sign in */
   icon?: IoniconName;
+  /** which side of the label the icon sits; "left" for "+ Add expense" */
+  iconPosition?: 'left' | 'right';
   style?: StyleProp<ViewStyle>;
 }
 
@@ -50,6 +52,7 @@ export function Button({
   loading = false,
   disabled = false,
   icon,
+  iconPosition = 'right',
   style,
 }: ButtonProps) {
   const isDisabled = disabled || loading;
@@ -60,8 +63,9 @@ export function Button({
     <ActivityIndicator color={labelColor} />
   ) : (
     <View style={styles.row}>
+      {icon && iconPosition === 'left' ? <Ionicons name={icon} size={small ? 16 : 20} color={labelColor} /> : null}
       <Text style={[styles.label, small && styles.labelSmall, { color: labelColor }]}>{title}</Text>
-      {icon ? <Ionicons name={icon} size={small ? 16 : 20} color={labelColor} /> : null}
+      {icon && iconPosition === 'right' ? <Ionicons name={icon} size={small ? 16 : 20} color={labelColor} /> : null}
     </View>
   );
 

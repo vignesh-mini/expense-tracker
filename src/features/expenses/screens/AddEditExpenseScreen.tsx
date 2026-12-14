@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useLayoutEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -39,9 +40,9 @@ type Props = NativeStackScreenProps<RootStackParamList, 'AddEditExpense'>;
 type FieldErrors = Partial<Record<'title' | 'amount' | 'date' | 'account' | 'toAccount', string>>;
 
 const KIND_OPTIONS = [
-  { key: 'expense', label: 'Expense' },
-  { key: 'income', label: 'Income' },
-  { key: 'transfer', label: 'Transfer' },
+  { key: 'expense', label: 'Expense', icon: 'wallet-outline' },
+  { key: 'income', label: 'Income', icon: 'trending-up-outline' },
+  { key: 'transfer', label: 'Transfer', icon: 'swap-horizontal-outline' },
 ] as const;
 
 /** Every string that differs between the three kinds, in one table instead of scattered ternaries. */
@@ -259,6 +260,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       {/* ----- Amount: the hero field ----- */}
       <PrimaryGradient style={[styles.amountCard, errors.amount ? styles.amountCardError : null]}>
         <View style={styles.blob} pointerEvents="none" />
+        {/* A big translucent wallet at the right, the "premium finance" flourish. */}
+        <Ionicons name="wallet" size={110} color={colors.whiteSoft} style={styles.amountArt} />
         <Text style={styles.amountLabel}>{copy.amountLabel}</Text>
         <View style={styles.amountRow}>
           <Text style={styles.currency}>{currencySymbol()}</Text>
@@ -279,6 +282,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
 
       <TextField
         label={kind === 'transfer' ? 'Note on the transfer' : 'Title'}
+        labelIcon="pricetag-outline"
+        leftIcon="pencil-outline"
         value={title}
         onChangeText={setTitle}
         error={errors.title}
@@ -335,6 +340,9 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
 
       <TextField
         label="Note (optional)"
+        labelIcon="document-text-outline"
+        maxLength={200}
+        showCount
         value={note}
         onChangeText={setNote}
         placeholder="Anything worth remembering"
@@ -345,12 +353,19 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       {/* marginTop: 'auto' pushes the buttons to the bottom on tall screens
           and lets them scroll naturally on short ones. */}
       <View style={styles.footer}>
-        <Button title={expenseId ? 'Save changes' : copy.save} onPress={onSave} loading={mutating} />
+        <Button
+          title={expenseId ? 'Save changes' : copy.save}
+          icon={expenseId ? 'checkmark' : 'add'}
+          iconPosition="left"
+          onPress={onSave}
+          loading={mutating}
+        />
         {/* Hands the template half to the rule form (lesson 18); the schedule is chosen there. */}
         <Button
           title="Repeat this monthly"
           variant="ghost"
           icon="repeat-outline"
+          iconPosition="left"
           onPress={() =>
             navigation.navigate('AddEditRecurring', {
               prefill: {
@@ -403,7 +418,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   amountCard: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: 'transparent',
@@ -430,15 +445,16 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
-  amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
+  amountRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  amountArt: { position: 'absolute', right: spacing.md, top: spacing.sm, transform: [{ rotate: '-12deg' }] },
   currency: { fontSize: 28, fontWeight: '600', color: colors.onPrimaryMuted },
   amountInput: {
-    fontSize: 44,
+    fontSize: 48,
     fontWeight: '700',
     color: colors.white,
     minWidth: 100,
-    textAlign: 'center',
-    padding: 0, // Android adds its own padding; keep the number centred
+    textAlign: 'left',
+    padding: 0, // Android adds its own padding; keep the number flush
   },
   amountError: { color: colors.white, fontSize: typography.small, marginTop: spacing.xs },
   label: {

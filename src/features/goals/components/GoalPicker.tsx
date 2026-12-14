@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
+import { FieldLabel } from '@/components/FieldLabel';
 import { Gradient } from '@/components/Gradient';
 import { colors, radius, spacing, typography } from '@/theme';
 import { selectGoals } from '../goalsSlice';
@@ -23,7 +24,7 @@ export function GoalPicker({ value, onChange }: GoalPickerProps) {
 
   return (
     <View style={styles.wrapper}>
-      <Text style={styles.label}>Towards a goal</Text>
+      <FieldLabel text="Towards a goal" icon="flag-outline" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         <Chip label="None" icon="remove-circle-outline" selected={value === null} onPress={() => onChange(null)} />
         {goals.map((goal) => (

@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
+import { FieldLabel } from '@/components/FieldLabel';
 import { Gradient } from '@/components/Gradient';
 import { colors, radius, spacing, typography } from '@/theme';
 import { selectAccounts } from '../accountsSlice';
@@ -29,7 +30,7 @@ export function AccountPicker({ label, value, onChange, allowNone = true, exclud
 
   return (
     <View style={styles.wrapper}>
-      <Text style={styles.label}>{label}</Text>
+      <FieldLabel text={label} icon="card-outline" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {allowNone ? (
           <Chip label="None" icon="remove-circle-outline" selected={value === null} onPress={() => onChange(null)} />

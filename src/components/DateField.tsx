@@ -3,6 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing, typography } from '@/theme';
+import { FieldLabel } from './FieldLabel';
 import { formatDateLong, toISODate } from '@/utils/format';
 
 interface DateFieldProps {
@@ -62,7 +63,7 @@ export function DateField({ label, value, onChange, error, maximumDate, allowFut
 
   return (
     <View style={styles.wrapper}>
-      <Text style={styles.label}>{label}</Text>
+      <FieldLabel text={label} icon="calendar-outline" />
       <Pressable
         onPress={openPicker}
         style={({ pressed }) => [styles.field, error ? styles.fieldError : null, pressed && styles.pressed]}
