@@ -236,6 +236,8 @@ export function ExpensesListScreen() {
                     {flow.income > 0
                       ? `spent · in ${formatCurrency(flow.income)} · ${flow.saved >= 0 ? 'saved' : 'over by'} ${formatCurrency(Math.abs(flow.saved))}`
                       : `spent · ${monthCount} ${monthCount === 1 ? 'transaction' : 'transactions'}`}
+                    {/* Lesson 21: day totals below include savings and investments; the big number does not. */}
+                    {flow.setAside > 0 ? ` · set aside ${formatCurrency(flow.setAside)}` : ''}
                   </Text>
                 </View>
                 <NavArrow icon="chevron-forward" label="Next month" onPress={() => changeMonth(shiftMonth(month, 1))} />
