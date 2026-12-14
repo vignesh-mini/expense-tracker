@@ -26,6 +26,7 @@ import {
   FREQUENCY_LABEL,
   RECURRENCE_FREQUENCIES,
   REMIND_OPTIONS,
+  ruleFromPrefill,
   type RecurrenceFrequency,
   type RecurringInput,
 } from '../types';
@@ -54,7 +55,10 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
   // Opened from a loan (lesson 19): the rule starts pre-filled as that loan's EMI.
   const loanId = existing?.loanId ?? route.params?.loanId ?? null;
   const loan = useAppSelector((state) => (loanId ? selectLoanById(state, loanId) : undefined));
-  const seed = existing ?? (loan ? emiRuleFor(loan, todayISO()) : undefined);
+  // Three ways to arrive: editing a rule, from a loan (EMI), or "Repeat this" on a transaction.
+  const prefill = route.params?.prefill;
+  const seed =
+    existing ?? (loan ? emiRuleFor(loan, todayISO()) : prefill ? ruleFromPrefill(prefill, todayISO()) : undefined);
   const saving = useAppSelector(selectRecurringSaving);
   const categoryOptions = useAppSelector(selectCategoryOptions);
   const accounts = useAppSelector(selectAccounts);

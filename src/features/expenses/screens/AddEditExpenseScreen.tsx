@@ -311,6 +311,25 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
           and lets them scroll naturally on short ones. */}
       <View style={styles.footer}>
         <Button title={expenseId ? 'Save changes' : copy.save} onPress={onSave} loading={mutating} />
+        {/* Hands the template half to the rule form (lesson 18); the schedule is chosen there. */}
+        <Button
+          title="Repeat this monthly"
+          variant="ghost"
+          icon="repeat-outline"
+          onPress={() =>
+            navigation.navigate('AddEditRecurring', {
+              prefill: {
+                kind,
+                title: title.trim(),
+                amount: Number(amount) || 0,
+                category: kind === 'expense' ? expenseCategory : kind === 'income' ? incomeCategory : TRANSFER_CATEGORY,
+                accountId,
+                toAccountId: kind === 'transfer' ? toAccountId : null,
+                note: note.trim(),
+              },
+            })
+          }
+        />
         {expenseId ? <Button title="Delete" variant="danger" onPress={onDelete} disabled={mutating} /> : null}
       </View>
     </Screen>

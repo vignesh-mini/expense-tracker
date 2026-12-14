@@ -47,3 +47,30 @@ export interface RecurringRule extends RecurringInput {
   createdAt: string;
   updatedAt: string;
 }
+
+/**
+ * What the transaction form hands over when the user taps "Repeat this":
+ * the template half of a rule. The schedule half is chosen on the rule form.
+ */
+export type RecurringPrefill = Partial<
+  Pick<RecurringInput, 'kind' | 'title' | 'amount' | 'category' | 'accountId' | 'toAccountId' | 'note'>
+>;
+
+/** A rule seeded from a transaction: monthly from today, reminder the day before, open-ended. */
+export function ruleFromPrefill(prefill: RecurringPrefill, today: string): RecurringInput {
+  return {
+    kind: prefill.kind ?? 'expense',
+    title: prefill.title ?? '',
+    amount: prefill.amount ?? 0,
+    category: prefill.category ?? (prefill.kind === 'income' ? 'salary' : 'bills'),
+    note: prefill.note ?? '',
+    accountId: prefill.accountId ?? null,
+    toAccountId: prefill.toAccountId ?? null,
+    frequency: 'monthly',
+    startDate: today,
+    endDate: null,
+    remindDaysBefore: 1,
+    paused: false,
+    loanId: null,
+  };
+}

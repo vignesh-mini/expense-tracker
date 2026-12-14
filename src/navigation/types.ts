@@ -5,6 +5,7 @@
  */
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { TransactionKind } from '@/features/expenses/types';
+import type { RecurringPrefill } from '@/features/recurring/types';
 
 export type AppTabsParamList = {
   /** Lesson 16: the overview, first tab. */
@@ -42,7 +43,7 @@ export type RootStackParamList = {
   Notifications: undefined;
   /** Lesson 18: rules that add transactions and remind you. `loanId` pre-fills an EMI rule. */
   Recurring: undefined;
-  AddEditRecurring: { ruleId?: string; loanId?: string } | undefined;
+  AddEditRecurring: { ruleId?: string; loanId?: string; prefill?: RecurringPrefill } | undefined;
   /** Lesson 19: what I owe and what is owed to me. */
   Loans: undefined;
   LoanDetail: { loanId: string };
