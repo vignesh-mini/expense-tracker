@@ -164,7 +164,8 @@ export interface ExpenseSection {
   data: Expense[];
 }
 
-export const selectMonthSections = createSelector([selectExpensesForMonth], (items): ExpenseSection[] => {
+/** Group a newest-first list into one section per day. Pure, so two selectors can share it. */
+function groupByDay(items: Expense[]): ExpenseSection[] {
   const sections: ExpenseSection[] = [];
   for (const item of items) {
     // `items` is already newest-first, so equal dates are adjacent.
@@ -177,7 +178,25 @@ export const selectMonthSections = createSelector([selectExpensesForMonth], (ite
     }
   }
   return sections;
-});
+}
+
+export const selectMonthSections = createSelector([selectExpensesForMonth], groupByDay);
+
+// ---------------------------------------------------------------------------
+// One category inside one period: the screen behind a dashboard row.
+// `period` is "2025-12" or "2025". Dates are ISO strings, so the same
+// startsWith() check is both the month filter and the year filter.
+// ---------------------------------------------------------------------------
+
+const selectPeriodArg = (_state: RootState, period: string) => period;
+const selectCategoryArg = (_state: RootState, _period: string, category: ExpenseCategory) => category;
+
+export const selectExpensesForCategoryInPeriod = createSelector(
+  [selectAllExpenses, selectPeriodArg, selectCategoryArg],
+  (items, period, category) => items.filter((item) => item.category === category && item.date.startsWith(period)),
+);
+
+export const selectCategorySectionsInPeriod = createSelector([selectExpensesForCategoryInPeriod], groupByDay);
 
 // ---------------------------------------------------------------------------
 // Insight: this month vs last month.

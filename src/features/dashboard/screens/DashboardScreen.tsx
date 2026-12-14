@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -112,6 +112,9 @@ export function DashboardScreen() {
     setYear(thisYear);
   };
   const openBudget = () => navigation.navigate('Budget');
+  // The row knows its category, the screen knows the period: together they are the params.
+  const openCategory = (category: string) =>
+    navigation.navigate('CategoryExpenses', { category, period: isMonth ? month : year });
 
   return (
     <Screen scroll edges={[]}>
@@ -165,6 +168,7 @@ export function DashboardScreen() {
                 row={row}
                 rank={index + 1}
                 budgetStatus={isMonth ? budgetStatusByCategory.get(row.category) : undefined}
+                onPress={() => openCategory(row.category)}
               />
             ))}
           </Card>
@@ -226,9 +230,22 @@ function ComparisonLine({ comparison, month }: { comparison: MonthComparison; mo
   );
 }
 
-function CategoryRow({ row, rank, budgetStatus }: { row: CategoryTotal; rank: number; budgetStatus?: BudgetStatus }) {
+interface CategoryRowProps {
+  row: CategoryTotal;
+  rank: number;
+  budgetStatus?: BudgetStatus;
+  onPress: () => void;
+}
+
+/** A breakdown row is also a link: tap it to see the expenses behind the number. */
+function CategoryRow({ row, rank, budgetStatus, onPress }: CategoryRowProps) {
   return (
-    <View style={styles.categoryRow}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.categoryRow, pressed && styles.categoryRowPressed]}
+      accessibilityRole="button"
+      accessibilityLabel={`${row.label}, ${row.count} expenses, ${formatCurrency(row.total)}. Show them`}
+    >
       <View style={styles.categoryHeader}>
         <View style={[styles.dot, { backgroundColor: row.color }]} />
         <Text style={styles.categoryLabel} numberOfLines={1}>
@@ -238,12 +255,13 @@ function CategoryRow({ row, rank, budgetStatus }: { row: CategoryTotal; rank: nu
         <Text style={styles.categoryAmount}>
           {formatCurrency(row.total)} <Text style={styles.categoryPercent}>{row.percent}%</Text>
         </Text>
+        <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
       </View>
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${row.percent}%`, backgroundColor: row.color }]} />
       </View>
       {rank === 1 ? <Text style={styles.topTag}>Biggest category this period</Text> : null}
-    </View>
+    </Pressable>
   );
 }
 
@@ -252,7 +270,9 @@ const styles = StyleSheet.create({
   comparisonRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.md },
   comparison: { fontSize: typography.small, color: colors.textMuted, marginBottom: spacing.md, flexShrink: 1 },
   budgetIntro: { fontSize: typography.body, color: colors.textMuted, marginBottom: spacing.md },
-  categoryRow: { marginBottom: spacing.md },
+  // Negative margin + equal padding: the pressed tint reaches the card edge without moving the content.
+  categoryRow: { marginBottom: spacing.xs, marginHorizontal: -spacing.sm, padding: spacing.sm, borderRadius: radius.md },
+  categoryRowPressed: { backgroundColor: colors.surfaceElevated },
   categoryHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
   dot: { width: 10, height: 10, borderRadius: radius.full },
   categoryLabel: { flex: 1, fontSize: typography.body, fontWeight: '500', color: colors.text },

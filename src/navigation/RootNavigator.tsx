@@ -7,6 +7,7 @@ import { SignUpScreen } from '@/features/auth/screens/SignUpScreen';
 import { useAuthListener } from '@/features/auth/useAuthListener';
 import { BudgetScreen } from '@/features/budgets/screens/BudgetScreen';
 import { AddEditExpenseScreen } from '@/features/expenses/screens/AddEditExpenseScreen';
+import { CategoryExpensesScreen } from '@/features/expenses/screens/CategoryExpensesScreen';
 import { ImportExpensesScreen } from '@/features/expenses/screens/ImportExpensesScreen';
 import { colors } from '@/theme';
 import { AppTabs } from './AppTabs';
@@ -66,6 +67,8 @@ export function RootNavigator() {
             component={ImportExpensesScreen}
             options={{ title: 'Import from notes' }}
           />
+          {/* The real title (the category's label) is set by the screen itself via setOptions. */}
+          <Stack.Screen name="CategoryExpenses" component={CategoryExpensesScreen} options={{ title: 'Expenses' }} />
         </Stack.Group>
       )}
     </Stack.Navigator>

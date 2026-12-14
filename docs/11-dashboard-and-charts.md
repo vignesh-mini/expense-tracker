@@ -140,3 +140,13 @@ Forty expenses in a month made the list a scroll marathon, so the list screen ga
 - **Days / Categories switch.** A second selector, `selectMonthCategorySections`, groups the same month by category, biggest first. The component normalises both groupings to one `ListSection` shape (key, title, total, data, optional icon and colour), so the collapse, search and header code is shared. In the Categories view every group starts closed, which makes the list read as a breakdown: one row per category with its count and total, tap to see the expenses behind it.
 
 All of it is view state (`useState`) derived on top of memoized selectors. The selectors group the whole month once; the component decides which grouping to show and how much of it is open.
+
+## Added later: tap a category on the dashboard
+
+Every "By category" row is now a `Pressable` that opens `CategoryExpensesScreen` with two route params: the category id and the period (`"2025-12"` or `"2025"`, whichever the dashboard is showing). Three things worth noticing:
+
+- **No new data, one new selector.** `selectExpensesForCategoryInPeriod(state, period, category)` filters the list already in Redux; `selectCategorySectionsInPeriod` groups it by day with the same `groupByDay` helper the list screen uses. A new view of the data is a new selector, not a new fetch.
+- **One filter for both periods.** Dates are ISO strings, so `date.startsWith(period)` is the month filter when `period` is 7 characters and the year filter when it is 4. Storing dates as strings keeps paying off.
+- **The screen names itself.** The header title is the category's label, which comes from the category registry (built-ins plus the user's own), so the screen calls `navigation.setOptions({ title })` in a `useLayoutEffect`. The navigator only knows a placeholder. `useLayoutEffect` runs before the first paint, so the placeholder is never seen.
+
+Rows reuse `ExpenseItem`, so tapping one opens the same edit screen as the list.

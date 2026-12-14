@@ -23,6 +23,12 @@ export type RootStackParamList = {
   Budget: undefined;
   /** Paste a month of notes and add them in one go (lesson 14). */
   ImportExpenses: undefined;
+  /**
+   * Every expense of ONE category in ONE period, opened from the dashboard's
+   * "By category" rows. `period` is "2025-12" (a month) or "2025" (a year):
+   * dates are ISO strings, so one startsWith() filter serves both.
+   */
+  CategoryExpenses: { category: string; period: string };
 };
 
 // Makes the plain `useNavigation()` hook aware of our routes everywhere,
