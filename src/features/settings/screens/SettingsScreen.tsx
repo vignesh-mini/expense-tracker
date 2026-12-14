@@ -23,7 +23,7 @@ import { formatCurrencyShort } from '@/utils/format';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
-const LOGO = require('../../../../assets/logo.png');
+const WORDMARK = require('../../../../assets/wordmark.png');
 
 /** Routes a settings row can open: the ones with no params. */
 type SettingsRoute = {
@@ -263,10 +263,14 @@ export function SettingsScreen() {
       {/* Signing out triggers the auth listener, which swaps the navigator
           back to the Login screen and wipes every data slice. */}
       <Button title="Sign out" variant="secondary" onPress={() => dispatch(signOutUser())} loading={loading} />
-      {/* Brand footer: the logo, then the name in the accent, then the tagline. */}
+      {/* Brand footer: the wordmark alone (the same art as the sign-in header), then the tagline. */}
       <View style={styles.footer}>
-        <Image source={LOGO} style={styles.footerLogo} accessibilityLabel="Kanaku Vazhaku logo" />
-        <Text style={styles.footerName}>Kanaku Vazhaku</Text>
+        <Image
+          source={WORDMARK}
+          style={styles.footerWordmark}
+          resizeMode="contain"
+          accessibilityLabel="Kanaku Vazhaku"
+        />
         <Text style={styles.footerTagline}>Learn · Calculate · Grow</Text>
       </View>
     </Screen>
@@ -366,13 +370,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   footer: { alignItems: 'center', gap: spacing.xs, marginTop: spacing.xl, marginBottom: spacing.sm },
-  footerLogo: { width: 56, height: 56, borderRadius: 16, marginBottom: spacing.xs, ...shadow.glow },
-  footerName: {
-    fontSize: typography.body,
-    fontWeight: '800',
-    color: colors.primaryLight,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
+  // the source is 740 x 336, so keep the 2.2 : 1 ratio
+  footerWordmark: { width: 154, height: 70 },
   footerTagline: { fontSize: 11, fontWeight: '600', color: colors.warning, letterSpacing: 1.5 },
 });
