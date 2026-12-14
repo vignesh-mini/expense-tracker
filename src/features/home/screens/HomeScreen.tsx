@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
 import { Card } from '@/components/Card';
 import { IconTile } from '@/components/IconTile';
-import { PrimaryGradient } from '@/components/PrimaryGradient';
+import { Gradient } from '@/components/Gradient';
 import { Screen } from '@/components/Screen';
 import { selectAccountBalances, selectNetWorth } from '@/features/accounts/selectors';
 import { selectAuthUser } from '@/features/auth/authSlice';
@@ -132,7 +132,10 @@ export function HomeScreen() {
       </View>
 
       {/* ----- Total balance: net worth across accounts, with this month's flow underneath ----- */}
-      <PrimaryGradient style={styles.hero}>
+      <Gradient tone="hero" style={styles.hero}>
+        {/* Two translucent circles give the hero depth (design refresh, lesson 26). */}
+        <View style={[styles.blob, styles.blobLarge]} pointerEvents="none" />
+        <View style={[styles.blob, styles.blobSmall]} pointerEvents="none" />
         <Text style={styles.heroLabel}>Total balance</Text>
         <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>
           {formatCurrency(totalNetWorth)}
@@ -157,7 +160,7 @@ export function HomeScreen() {
           <HeroStat label="Spent" value={flow.spent} />
           <HeroStat label={flow.saved >= 0 ? 'Saved' : 'Over'} value={Math.abs(flow.saved)} />
         </View>
-      </PrimaryGradient>
+      </Gradient>
 
       <BudgetAlertBanner alerts={alerts} onPress={() => navigation.navigate('Budget')} />
 
@@ -176,6 +179,7 @@ export function HomeScreen() {
       {/* ----- Lesson 21: savings and investments are money kept, so they live outside "spent" ----- */}
       <Card
         title="Savings & investments"
+        tone="success"
         action={{ label: 'Dashboard', onPress: () => navigation.navigate('Tabs', { screen: 'Dashboard' }) }}
       >
         <SummaryRow
@@ -194,6 +198,7 @@ export function HomeScreen() {
 
       <Card
         title="Goals"
+        tone="primary"
         action={{ label: goals.length > 0 ? 'Manage' : 'Add', onPress: () => navigation.navigate('Goals') }}
       >
         {goals.length === 0 ? (
@@ -215,6 +220,7 @@ export function HomeScreen() {
 
       <Card
         title="Loans & debts"
+        tone="warning"
         action={{ label: debts.openCount > 0 ? 'Manage' : 'Add', onPress: () => navigation.navigate('Loans') }}
       >
         {debts.openCount === 0 ? (
@@ -357,9 +363,24 @@ const styles = StyleSheet.create({
     borderColor: colors.background,
   },
   badgeText: { color: colors.white, fontSize: 11, fontWeight: '700' },
-  hero: { borderRadius: radius.xl, padding: spacing.lg, marginBottom: spacing.md, ...shadow.glow },
+  hero: {
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    overflow: 'hidden',
+    ...shadow.glow,
+  },
+  blob: { position: 'absolute', borderRadius: radius.full, backgroundColor: colors.whiteFaint },
+  blobLarge: { width: 220, height: 220, top: -90, right: -60 },
+  blobSmall: { width: 120, height: 120, bottom: -50, right: 60, backgroundColor: colors.whiteSoft },
   heroLabel: { color: colors.onPrimaryMuted, fontSize: typography.small, textTransform: 'uppercase', letterSpacing: 1 },
-  heroValue: { color: colors.white, fontSize: 38, fontWeight: '700', marginTop: spacing.xs },
+  heroValue: {
+    color: colors.white,
+    fontSize: typography.display,
+    fontWeight: '800',
+    marginTop: spacing.xs,
+    letterSpacing: -0.5,
+  },
   heroMeta: { color: colors.onPrimaryMuted, fontSize: typography.small, marginTop: 2 },
   heroLink: {
     color: colors.white,

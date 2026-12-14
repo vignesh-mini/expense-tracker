@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, shadow } from '@/theme';
+import { Gradient } from './Gradient';
 import { PrimaryGradient } from './PrimaryGradient';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -44,17 +45,17 @@ export function IconTile({
       </PrimaryGradient>
     );
   }
+  // At rest the tile carries the same sheen as a card (lesson 26), so icons sit on a lit surface.
   return (
-    <View style={[styles.base, box, styles.rest, style]}>
+    <Gradient tone="surface" style={[styles.base, box, styles.rest, style]}>
       <Ionicons name={icon} size={iconSize} color={color} />
-    </View>
+    </Gradient>
   );
 }
 
 const styles = StyleSheet.create({
   base: { alignItems: 'center', justifyContent: 'center' },
   rest: {
-    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.edgeHighlight,
     ...shadow.raised,

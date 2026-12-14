@@ -55,6 +55,13 @@ export const colors = {
   warning: '#FBBF24',
   warningSoft: '#FBBF2429',
   white: '#FFFFFF',
+  /** translucent white for sheen, glass fills and decorative blobs on gradients */
+  whiteSoft: '#FFFFFF1F',
+  whiteFaint: '#FFFFFF0D',
+  /** the bottom of the page gradient: a touch deeper than background */
+  backgroundDeep: '#1B212E',
+  /** the lit top-left of a card sheen, between surface and surfaceElevated */
+  surfaceSheen: '#2B3447',
   /** the dimmed page behind a dialog: near-black navy at 80% */
   scrim: '#0F131CCC',
 } as const;
@@ -62,6 +69,15 @@ export const colors = {
 /** Gradient stops for the "rich" surfaces: hero cards, primary buttons, active tiles. */
 export const gradients = {
   primary: ['#37B6E9', '#4B4CED'] as const,
+  /** the hero card: a third, deeper stop so big surfaces do not look flat */
+  hero: ['#37B6E9', '#4B4CED', '#3B2FB8'] as const,
+  success: ['#22C1A8', '#34D399'] as const,
+  warning: ['#FBBF24', '#F97316'] as const,
+  danger: ['#F87171', '#DC2626'] as const,
+  /** a card: lit top-left, surface bottom-right (the "sheen") */
+  surface: ['#2B3447', '#242C3B'] as const,
+  /** the page itself, top to bottom; the stack header shares the top colour */
+  page: ['#222834', '#1B212E'] as const,
 } as const;
 
 /**
@@ -97,9 +113,11 @@ export const shadow = {
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
 
-export const radius = { sm: 8, md: 12, lg: 16, xl: 24, full: 999 } as const;
+export const radius = { sm: 8, md: 12, lg: 16, card: 20, xl: 24, full: 999 } as const;
 
 export const typography = {
+  /** the one big number on a hero card */
+  display: 36,
   title: 28,
   heading: 20,
   body: 16,

@@ -1,0 +1,52 @@
+# 26 · Design refresh: gradients by name, one page, better buttons
+
+Files covered: `src/theme/index.ts` (new tones, sheen colours, `radius.card`, `typography.display`), `src/components/Gradient.tsx`, `Button.tsx`, `Card.tsx`, `Segmented.tsx`, `TextField.tsx`, `IconTile.tsx`, `Screen.tsx`, `App.tsx`, `RootNavigator.tsx`, `FloatingTabBar.tsx`, the Home hero, the Settings screen
+
+## What this lesson changes
+
+No new feature. Every screen looks richer, and the way that happened is the lesson: the changes were made in the **design system**, not in the screens. Twelve files changed; the twenty screens that use them changed by inheritance.
+
+## Gradients by name
+
+Lesson 12 allowed exactly one gradient, through `PrimaryGradient`. That rule kept the app coherent, and it still holds in spirit: screens never spell out colour stops. What changed is the vocabulary. The theme now holds a small set of **tones**:
+
+| Tone | Used for |
+| --- | --- |
+| `primary` | buttons, the active tab tile, selected segments (the original) |
+| `hero` | the one big card on Home: a third, deeper stop so a large surface does not look flat |
+| `success` / `warning` / `danger` | dots and accents that tie a card to a meaning |
+| `surface` | every card: lit top-left, surface bottom-right, the "sheen" |
+| `page` | the background of the whole app, top to bottom |
+
+`<Gradient tone="surface">` is the only way to use them; `PrimaryGradient` became a one-line alias so nothing had to change at its call sites.
+
+## One page, not forty backgrounds
+
+The page gradient is drawn **once**, in `App.tsx`, behind the navigator. For it to show, three things that used to paint `colors.background` are now transparent: the navigation theme's `background`, the stack's `contentStyle`, and `Screen`'s root. The stack header keeps a solid colour equal to the gradient's top stop, so it blends. The floating tab bar's wrapper is transparent too, which is why the pill now seems to float over the darker bottom of the page.
+
+A subtle thing worth knowing: a transparent screen background means a screen with less than a page of content shows the gradient through its empty space, which is exactly the point, and also means any screen that painted its own full-size background would hide it. None did, because lesson 12 kept backgrounds in `Screen`.
+
+## Surfaces have a sheen
+
+`Card` and the resting `IconTile` are no longer flat rectangles. Both use the `surface` tone (two stops a few shades apart) under a hairline `edgeHighlight` border, which reads as a panel lit from the top-left. Cards grew to `radius.card` (20), and their header action became a small accent pill instead of a bare link.
+
+## Buttons that respond
+
+- Primary buttons carry `shadow.glow` while enabled; disabled ones drop it, so a greyed button looks grey and not haunted.
+- Pressing shrinks the button to 98% and dims it slightly, through the `Pressable` style function, with no state.
+- `size="sm"` for inline actions inside cards.
+- Ghost buttons are glass (`whiteFaint`) rather than a solid raised surface.
+
+Segmented controls and text fields follow the same idea: the selected segment is the accent gradient with a glow; a focused field lights its border, its label and its left icon in the accent, and glows.
+
+## Try it
+
+1. Open any form: tap a field, watch the border and label light up; tap Save, feel the press.
+2. Scroll Home to the bottom: the page is darker there than at the top, and the tab bar floats on it.
+3. Settings: the sections are cards with the sheen; fold one.
+
+## Exercises
+
+- A **light theme**: the tokens are all in one file. Add a second `colors` object, a `useTheme()` hook, and switch `StyleSheet.create` calls to a `makeStyles(colors)` helper, one component at a time.
+- Haptics on primary buttons with `expo-haptics` (`impactAsync(ImpactFeedbackStyle.Light)` in `onPress`), gated by a setting.
+- A `tone` on `Card` is already there: use it on Home so the Loans card is warning and the Savings card is success.

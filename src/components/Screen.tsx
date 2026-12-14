@@ -9,7 +9,7 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 interface ScreenProps {
   children: ReactNode;
@@ -102,7 +102,8 @@ export function Screen({ children, scroll = false, padded = true, edges = ['top'
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.background },
+  // Transparent since the design refresh (lesson 26): the page gradient is drawn once in App.tsx.
+  fill: { flex: 1, backgroundColor: 'transparent' },
   padded: { padding: spacing.md },
   // Breathing room under the last field so it can scroll clear of the keyboard.
   scrollContent: { flexGrow: 1, paddingBottom: spacing.xl },

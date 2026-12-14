@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   wrapper: {
     paddingHorizontal: spacing.md,
     paddingTop: POP + spacing.xs,
-    backgroundColor: colors.background,
+    backgroundColor: 'transparent', // the page gradient shows through (lesson 26)
   },
   pill: {
     flexDirection: 'row',
@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.edgeHighlight,
     ...shadow.soft,
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' },

@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, shadow, spacing, typography } from '@/theme';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -13,6 +14,10 @@ type IoniconName = ComponentProps<typeof Ionicons>['name'];
  *
  * Two looks from one component: with a `label` above (forms), or label-less
  * with a `leftIcon` and the placeholder doing the talking (the auth screens).
+ *
+ * Design refresh (lesson 26): the focused field lights up with the accent
+ * border and a soft glow, so the eye always knows where typing goes. The
+ * caller's own onFocus/onBlur still run; we only observe them.
  */
 export interface TextFieldProps extends TextInputProps {
   label?: string;
@@ -23,19 +28,40 @@ export interface TextFieldProps extends TextInputProps {
   rightAccessory?: ReactNode;
 }
 
-export function TextField({ label, error, leftIcon, rightAccessory, style, ...inputProps }: TextFieldProps) {
+export function TextField({
+  label,
+  error,
+  leftIcon,
+  rightAccessory,
+  style,
+  onFocus,
+  onBlur,
+  ...inputProps
+}: TextFieldProps) {
+  const [focused, setFocused] = useState(false);
+  const iconColor = error ? colors.danger : focused ? colors.primaryLight : colors.textMuted;
+
   return (
     <View style={styles.wrapper}>
-      {label ? <Text style={styles.label}>{label}</Text> : null}
-      <View>
-        {/* Screen `style` first, then the error border so an error always shows. */}
+      {label ? <Text style={[styles.label, focused && styles.labelFocused]}>{label}</Text> : null}
+      <View style={focused && !error ? styles.glow : null}>
+        {/* Screen `style` first, then focus, then the error border so an error always shows. */}
         <TextInput
           placeholderTextColor={colors.textMuted}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
           style={[
             styles.input,
             style,
             leftIcon ? styles.inputWithIcon : null,
             rightAccessory ? styles.inputWithAccessory : null,
+            focused ? styles.inputFocused : null,
             error ? styles.inputError : null,
           ]}
           {...inputProps}
@@ -43,7 +69,7 @@ export function TextField({ label, error, leftIcon, rightAccessory, style, ...in
         {/* Absolutely positioned so the input keeps its full-width tap target. */}
         {leftIcon ? (
           <View style={styles.leftIcon} pointerEvents="none">
-            <Ionicons name={leftIcon} size={20} color={colors.textMuted} />
+            <Ionicons name={leftIcon} size={20} color={iconColor} />
           </View>
         ) : null}
         {rightAccessory ? <View style={styles.accessory}>{rightAccessory}</View> : null}
@@ -67,11 +93,13 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
+  labelFocused: { color: colors.primaryLight },
+  glow: { borderRadius: radius.lg, ...shadow.glow },
   input: {
-    minHeight: 48,
+    minHeight: 52,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
+    borderColor: colors.edgeHighlight,
+    borderRadius: radius.lg,
     paddingHorizontal: spacing.md,
     fontSize: typography.body,
     color: colors.text,
@@ -79,6 +107,7 @@ const styles = StyleSheet.create({
   },
   inputWithIcon: { paddingLeft: 48 },
   inputWithAccessory: { paddingRight: 48 },
+  inputFocused: { borderColor: colors.primary, backgroundColor: colors.surfaceSheen },
   inputError: { borderColor: colors.danger },
   leftIcon: { position: 'absolute', left: spacing.md, top: 0, bottom: 0, justifyContent: 'center' },
   accessory: { position: 'absolute', right: spacing.md, top: 0, bottom: 0, justifyContent: 'center' },

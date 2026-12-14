@@ -88,6 +88,7 @@ A bank analogy that holds up well: you never walk into the vault (state) yoursel
 | 23 Real-time and offline | 45 min | onSnapshot through one hook, two writers per list, a tested disk cache, an offline strip |
 | 24 Backup and restore | 30 min | A file format with a marker and version, parse-and-report, restore by id in batches |
 | 25 Household sharing | 60 min | Sharing by rules not by copying, get() in rules, user uid vs ledger uid, idempotent ids |
+| 26 Design refresh | 30 min | Change the design system, not the screens: tones, one page gradient, sheen, press feedback |
 | 09 Exercises | ongoing | Make it yours |
 
 ## Run it now

@@ -16,6 +16,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { store } from '@/app/store';
 import { DialogProvider } from '@/components/dialog';
+import { Gradient } from '@/components/Gradient';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SetupRequiredScreen } from '@/components/SetupRequiredScreen';
 import { RootNavigator } from '@/navigation/RootNavigator';
@@ -32,7 +33,8 @@ const navigationTheme: Theme = {
   colors: {
     ...DarkTheme.colors,
     primary: colors.primary,
-    background: colors.background,
+    // Transparent, so the page gradient below the navigator shows through every screen.
+    background: 'transparent',
     card: colors.surface,
     text: colors.text,
     border: colors.border,
@@ -55,11 +57,14 @@ export default function App() {
       <SafeAreaProvider>
         <DialogProvider>
           {/* Catches render errors from any screen; see ErrorBoundary.tsx */}
-          <ErrorBoundary>
-            <NavigationContainer theme={navigationTheme}>
-              <RootNavigator />
-            </NavigationContainer>
-          </ErrorBoundary>
+          {/* Design refresh (lesson 26): one vertical gradient behind the whole app. */}
+          <Gradient tone="page" direction="vertical" style={{ flex: 1 }}>
+            <ErrorBoundary>
+              <NavigationContainer theme={navigationTheme}>
+                <RootNavigator />
+              </NavigationContainer>
+            </ErrorBoundary>
+          </Gradient>
         </DialogProvider>
         {/* light = white icons, for a dark background */}
         <StatusBar style="light" />
