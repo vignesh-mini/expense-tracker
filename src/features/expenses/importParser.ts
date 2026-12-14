@@ -17,7 +17,7 @@
  */
 import { isValidISODate, todayISO } from '@/utils/format';
 import { guessCategory, type CategoryHint } from './categorize';
-import type { Expense, ExpenseInput } from './types';
+import type { Transaction, TransactionInput } from './types';
 
 export interface ParseOptions {
   /** user-defined categories the classifier should recognise by name */
@@ -27,7 +27,7 @@ export interface ParseOptions {
 }
 
 export interface ParseResult {
-  items: ExpenseInput[];
+  items: TransactionInput[];
   warnings: string[];
   /** "YYYY-MM" of the last day header seen, for the summary line */
   month: string | null;
@@ -55,7 +55,7 @@ function resolveYear(monthIdx: number, explicitYear: number | undefined, today: 
 
 export function parseExpenseNotes(text: string, options: ParseOptions = {}): ParseResult {
   const today = options.today ?? todayISO();
-  const items: ExpenseInput[] = [];
+  const items: TransactionInput[] = [];
   const warnings: string[] = [];
 
   let explicitYear: number | undefined;
@@ -128,6 +128,9 @@ export function parseExpenseNotes(text: string, options: ParseOptions = {}): Par
 
     const title = titleParts.join(' - ');
     items.push({
+      kind: 'expense', // notes are spending; income and accounts are entered in the app
+      accountId: null,
+      toAccountId: null,
       title,
       amount: Math.round(amount * 100) / 100,
       category: guessCategory(title, options.customCategories),
@@ -149,16 +152,16 @@ export function parseExpenseNotes(text: string, options: ParseOptions = {}): Par
 // ---------------------------------------------------------------------------
 
 export interface ImportPlan {
-  adds: ExpenseInput[];
-  updates: { id: string; changes: ExpenseInput }[];
+  adds: TransactionInput[];
+  updates: { id: string; changes: TransactionInput }[];
   /** one entry per input item, in order, so a preview can tag each row */
   kinds: Array<'add' | 'replace'>;
 }
 
-export function planImport(items: ExpenseInput[], existing: Expense[]): ImportPlan {
+export function planImport(items: TransactionInput[], existing: Transaction[]): ImportPlan {
   const keyOf = (date: string, title: string) => `${date}|${title.trim().toLowerCase()}`;
 
-  const pool = new Map<string, Expense[]>();
+  const pool = new Map<string, Transaction[]>();
   for (const expense of existing) {
     const key = keyOf(expense.date, expense.title);
     pool.set(key, [...(pool.get(key) ?? []), expense]);

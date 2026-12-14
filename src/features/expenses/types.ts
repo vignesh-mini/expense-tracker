@@ -35,18 +35,60 @@ export type BuiltInCategory = (typeof EXPENSE_CATEGORIES)[number];
  */
 export type ExpenseCategory = BuiltInCategory | (string & {});
 
+// ---------------------------------------------------------------------------
+// Lesson 15: from "expenses" to "transactions".
+//
+// Money moves three ways: OUT (an expense), IN (income) or BETWEEN two of
+// your own accounts (a transfer). One record type with a `kind` field covers
+// all three, which keeps one list, one form and one set of selectors.
+//
+// The folder, the slice and the Firestore collection are still called
+// "expenses". That is history, not design: renaming a collection means
+// migrating every document, and an additive change (new fields with safe
+// defaults) needs no migration at all. Older documents simply have no `kind`,
+// and the service treats that as 'expense'.
+// ---------------------------------------------------------------------------
+
+export const TRANSACTION_KINDS = ['expense', 'income', 'transfer'] as const;
+export type TransactionKind = (typeof TRANSACTION_KINDS)[number];
+
+/** Where income comes from. Built-in only; custom categories are for spending. */
+export const INCOME_CATEGORIES = [
+  'salary',
+  'business',
+  'freelance',
+  'interest',
+  'rental',
+  'gift',
+  'refund',
+  'other_income',
+] as const;
+export type IncomeCategory = (typeof INCOME_CATEGORIES)[number];
+
+/** The category every transfer carries, so one `category` field serves all kinds. */
+export const TRANSFER_CATEGORY = 'transfer';
+
 /** What the user fills in on the form. */
-export interface ExpenseInput {
+export interface TransactionInput {
+  kind: TransactionKind;
   title: string;
   amount: number;
+  /** expense: an ExpenseCategory; income: an IncomeCategory; transfer: TRANSFER_CATEGORY */
   category: ExpenseCategory;
   /** Calendar day as "YYYY-MM-DD". Strings sort correctly and are serializable. */
   date: string;
   note: string;
+  /**
+   * The account the money left (expense, transfer) or entered (income).
+   * null = not tracked; the app worked without accounts for its first 14 lessons.
+   */
+  accountId: string | null;
+  /** transfers only: the receiving account */
+  toAccountId: string | null;
 }
 
 /** What is stored in Firestore and in Redux: the input plus server-side fields. */
-export interface Expense extends ExpenseInput {
+export interface Transaction extends TransactionInput {
   id: string;
   /** ISO timestamps as strings; Firestore Timestamp objects are not serializable for Redux. */
   createdAt: string;

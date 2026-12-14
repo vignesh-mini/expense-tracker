@@ -32,6 +32,7 @@ Run `npm run typecheck` before declaring any task done.
 - Alerts and confirmations go through `useDialog()` from `src/components/dialog/` (Promise-based `alert`, `confirm`, `show`; tones info/success/warning/danger). `DialogProvider` is mounted once in `App.tsx`. Never call `Alert.alert`.
 - Budgets live in `src/features/budgets/` (Firestore doc `users/{uid}/settings/budget`). Budget-vs-spending is derived in `budgets/selectors.ts`, never stored.
 - The notes importer is two pure modules, `expenses/importParser.ts` and `expenses/categorize.ts`; keep them free of Redux and Firebase so they stay testable. Bulk writes go through `upsertExpenses` (Firestore batch).
+- Transactions (lesson 15): the `expenses` folder, slice and Firestore collection hold ALL kinds (`kind: expense | income | transfer`, `accountId`, `toAccountId`). Spending-only selectors derive from `selectAllExpenses`; the list uses `selectAllTransactions`. Accounts live in `src/features/accounts/` (`users/{uid}/accounts`); balances and net worth are derived in `accounts/selectors.ts`, never stored.
 - Categories are an OPEN set: `ExpenseCategory` is `BuiltInCategory | (string & {})`. Never index `CATEGORY_META` with an expense's category; go through `selectCategoryMetaMap` / `getCategoryMeta` / `selectCategoryOptions` in `src/features/categories/selectors.ts`. Custom categories are stored as an array in `users/{uid}/settings/categories`.
 - Path alias `@/` maps to `src/`.
 - Firebase config comes from `EXPO_PUBLIC_*` variables in `.env` (never committed). `.env.example` lists them.

@@ -1,0 +1,43 @@
+/**
+ * Accounts (lesson 15): where the money physically is. Cash in the wallet,
+ * the bank account, a credit card, a UPI wallet. A transaction can name the
+ * account it touched, and from that every balance is DERIVED: opening
+ * balance + what came in - what went out. Nothing stores a running balance,
+ * so it can never drift from the transactions.
+ */
+import type Ionicons from '@expo/vector-icons/Ionicons';
+import type { ComponentProps } from 'react';
+
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
+
+export const ACCOUNT_TYPES = ['cash', 'bank', 'card', 'wallet'] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
+
+export interface AccountTypeMeta {
+  label: string;
+  icon: IoniconName;
+  color: string;
+  /** a credit card's balance is money OWED, so it is shown differently */
+  liability: boolean;
+}
+
+export const ACCOUNT_TYPE_META: Record<AccountType, AccountTypeMeta> = {
+  cash: { label: 'Cash', icon: 'cash-outline', color: '#34D399', liability: false },
+  bank: { label: 'Bank', icon: 'business-outline', color: '#60A5FA', liability: false },
+  card: { label: 'Credit card', icon: 'card-outline', color: '#F472B6', liability: true },
+  wallet: { label: 'UPI / wallet', icon: 'phone-portrait-outline', color: '#A78BFA', liability: false },
+};
+
+/** What the user fills in on the form. */
+export interface AccountInput {
+  name: string;
+  type: AccountType;
+  /** the balance on the day you started tracking; everything after is derived */
+  openingBalance: number;
+}
+
+export interface Account extends AccountInput {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+}

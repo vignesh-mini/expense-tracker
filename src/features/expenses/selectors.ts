@@ -13,22 +13,37 @@
  *
  * Reselect 5 (bundled with RTK 2) remembers results PER ARGUMENT, so asking for
  * '2025-11' and '2025-12' in the same render does not thrash the cache.
+ *
+ * Lesson 15: the store now holds TRANSACTIONS of three kinds. The base
+ * selectors split them once (`selectAllExpenses`, `selectAllIncome`), and
+ * everything that already existed keeps deriving from the expense slice of
+ * that split, so budgets, charts and category breakdowns still mean "spending".
  */
 import { createSelector } from '@reduxjs/toolkit';
 import type { RootState } from '@/app/store';
 import { datesOfMonth, formatMonthShort, monthsOfYear, shiftMonth } from '@/utils/format';
 import { getCategoryMeta, selectCategoryMetaMap, type CategoryMetaMap } from '@/features/categories/selectors';
 import { selectExpenseItems } from './expensesSlice';
-import type { Expense, ExpenseCategory } from './types';
+import type { ExpenseCategory, Transaction } from './types';
 
-const byNewestFirst = (a: Expense, b: Expense) =>
+const byNewestFirst = (a: Transaction, b: Transaction) =>
   b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
 
-export const selectAllExpenses = createSelector([selectExpenseItems], (items) =>
+/** Every kind, newest first: what the list screen shows. */
+export const selectAllTransactions = createSelector([selectExpenseItems], (items) =>
   [...items].sort(byNewestFirst),
 );
 
-export const selectExpenseById = (state: RootState, id: string): Expense | undefined =>
+/** Spending only: what budgets, charts and category breakdowns are about. */
+export const selectAllExpenses = createSelector([selectAllTransactions], (items) =>
+  items.filter((item) => item.kind === 'expense'),
+);
+
+export const selectAllIncome = createSelector([selectAllTransactions], (items) =>
+  items.filter((item) => item.kind === 'income'),
+);
+
+export const selectExpenseById = (state: RootState, id: string): Transaction | undefined =>
   selectExpenseItems(state).find((item) => item.id === id);
 
 // ---------------------------------------------------------------------------
@@ -42,6 +57,11 @@ export const selectExpenseById = (state: RootState, id: string): Expense | undef
 const selectMonthArg = (_state: RootState, month: string) => month;
 const selectYearArg = (_state: RootState, year: string) => year;
 const selectDateArg = (_state: RootState, date: string) => date;
+
+export const selectTransactionsForMonth = createSelector(
+  [selectAllTransactions, selectMonthArg],
+  (items, month) => items.filter((item) => item.date.startsWith(month)),
+);
 
 export const selectExpensesForMonth = createSelector(
   [selectAllExpenses, selectMonthArg],
@@ -58,11 +78,44 @@ export const selectExpensesForDate = createSelector(
   (items, date) => items.filter((item) => item.date === date),
 );
 
-const sumAmounts = (items: Expense[]) => items.reduce((sum, item) => sum + item.amount, 0);
+export const selectIncomeForMonth = createSelector(
+  [selectAllIncome, selectMonthArg],
+  (items, month) => items.filter((item) => item.date.startsWith(month)),
+);
+
+export const selectIncomeForYear = createSelector(
+  [selectAllIncome, selectYearArg],
+  (items, year) => items.filter((item) => item.date.startsWith(year)),
+);
+
+const sumAmounts = (items: Transaction[]) => items.reduce((sum, item) => sum + item.amount, 0);
 
 export const selectMonthTotal = createSelector([selectExpensesForMonth], sumAmounts);
 export const selectYearTotal = createSelector([selectExpensesForYear], sumAmounts);
 export const selectDateTotal = createSelector([selectExpensesForDate], sumAmounts);
+export const selectMonthIncome = createSelector([selectIncomeForMonth], sumAmounts);
+export const selectYearIncome = createSelector([selectIncomeForYear], sumAmounts);
+
+// ---------------------------------------------------------------------------
+// Cash flow: in, out, and what was left. The number people actually want.
+// ---------------------------------------------------------------------------
+
+export interface CashFlow {
+  income: number;
+  spent: number;
+  /** income - spent; negative when the month ran on savings or credit */
+  net: number;
+  /** net / income as 0-100, or null when there was no income to measure against */
+  savingsRate: number | null;
+}
+
+function toCashFlow(income: number, spent: number): CashFlow {
+  const net = income - spent;
+  return { income, spent, net, savingsRate: income > 0 ? Math.round((net / income) * 100) : null };
+}
+
+export const selectMonthCashFlow = createSelector([selectMonthIncome, selectMonthTotal], toCashFlow);
+export const selectYearCashFlow = createSelector([selectYearIncome, selectYearTotal], toCashFlow);
 
 // ---------------------------------------------------------------------------
 // Category breakdown (month or year)
@@ -79,7 +132,7 @@ export interface CategoryTotal {
 }
 
 /** Shared by the month and year breakdowns: group, sum, rank. */
-function summarizeByCategory(items: Expense[], metaMap: CategoryMetaMap): CategoryTotal[] {
+function summarizeByCategory(items: Transaction[], metaMap: CategoryMetaMap): CategoryTotal[] {
   const grandTotal = sumAmounts(items);
   const buckets = new Map<ExpenseCategory, { total: number; count: number }>();
   for (const item of items) {
@@ -106,6 +159,15 @@ export const selectMonthTotalsByCategory = createSelector(
 );
 export const selectYearTotalsByCategory = createSelector(
   [selectExpensesForYear, selectCategoryMetaMap],
+  summarizeByCategory,
+);
+/** Same shape for income sources, so the dashboard can reuse its row component. */
+export const selectMonthIncomeByCategory = createSelector(
+  [selectIncomeForMonth, selectCategoryMetaMap],
+  summarizeByCategory,
+);
+export const selectYearIncomeByCategory = createSelector(
+  [selectIncomeForYear, selectCategoryMetaMap],
   summarizeByCategory,
 );
 
@@ -160,27 +222,32 @@ export const selectMonthlyTotalsForYear = createSelector(
 
 export interface ExpenseSection {
   date: string;
+  /** spent that day (expenses only) */
   total: number;
-  data: Expense[];
+  /** received that day (income only); transfers count in neither */
+  income: number;
+  data: Transaction[];
 }
 
-/** Group a newest-first list into one section per day. Pure, so two selectors can share it. */
-function groupByDay(items: Expense[]): ExpenseSection[] {
+/** Group a newest-first list into one section per day. Pure, so several selectors share it. */
+function groupByDay(items: Transaction[]): ExpenseSection[] {
   const sections: ExpenseSection[] = [];
   for (const item of items) {
     // `items` is already newest-first, so equal dates are adjacent.
-    const last = sections[sections.length - 1];
-    if (last && last.date === item.date) {
-      last.data.push(item);
-      last.total += item.amount;
-    } else {
-      sections.push({ date: item.date, total: item.amount, data: [item] });
+    let section = sections[sections.length - 1];
+    if (!section || section.date !== item.date) {
+      section = { date: item.date, total: 0, income: 0, data: [] };
+      sections.push(section);
     }
+    section.data.push(item);
+    if (item.kind === 'expense') section.total += item.amount;
+    else if (item.kind === 'income') section.income += item.amount;
   }
   return sections;
 }
 
-export const selectMonthSections = createSelector([selectExpensesForMonth], groupByDay);
+/** The list screen shows every kind; the day header separates spent from received. */
+export const selectMonthSections = createSelector([selectTransactionsForMonth], groupByDay);
 
 // ---------------------------------------------------------------------------
 // One category inside one period: the screen behind a dashboard row.
@@ -192,7 +259,7 @@ const selectPeriodArg = (_state: RootState, period: string) => period;
 const selectCategoryArg = (_state: RootState, _period: string, category: ExpenseCategory) => category;
 
 export const selectExpensesForCategoryInPeriod = createSelector(
-  [selectAllExpenses, selectPeriodArg, selectCategoryArg],
+  [selectAllTransactions, selectPeriodArg, selectCategoryArg],
   (items, period, category) => items.filter((item) => item.category === category && item.date.startsWith(period)),
 );
 
@@ -231,11 +298,11 @@ export const selectMonthComparison = createSelector(
 export interface CategorySection {
   category: ExpenseCategory;
   total: number;
-  data: Expense[];
+  data: Transaction[];
 }
 
 export const selectMonthCategorySections = createSelector(
-  [selectExpensesForMonth],
+  [selectTransactionsForMonth],
   (items): CategorySection[] => {
     const groups = new Map<string, CategorySection>();
     for (const item of items) {

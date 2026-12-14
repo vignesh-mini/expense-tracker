@@ -24,43 +24,53 @@ import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { currentMonthKey, formatCurrency, formatDayHeading, formatMonth, shiftMonth } from '@/utils/format';
 import { ExpenseItem } from '../components/ExpenseItem';
 import { fetchExpenses, selectExpenseItems, selectExpensesError, selectExpensesStatus } from '../expensesSlice';
-import { selectMonthCategorySections, selectMonthSections, selectMonthTotal } from '../selectors';
-import type { Expense } from '../types';
+import { selectMonthCashFlow, selectMonthCategorySections, selectMonthSections } from '../selectors';
+import type { Transaction, TransactionKind } from '../types';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 type GroupBy = 'day' | 'category';
+type KindFilter = 'all' | TransactionKind;
 
 const GROUP_OPTIONS = [
   { key: 'day', label: 'Days' },
   { key: 'category', label: 'Categories' },
 ] as const;
 
+const KIND_FILTERS: ReadonlyArray<{ key: KindFilter; label: string }> = [
+  { key: 'all', label: 'All' },
+  { key: 'expense', label: 'Spent' },
+  { key: 'income', label: 'Income' },
+  { key: 'transfer', label: 'Transfers' },
+];
+
 /**
  * What the SectionList renders: a group plus the UI facts it needs.
  * `count` is the real number of items even when `data` is emptied to
  * collapse the group; `expanded` drives the chevron. Category groups also
- * carry an icon and colour for their header.
+ * carry an icon and colour for their header. `income` is what the group
+ * received, kept apart from `total` (spent) so a day never nets the two.
  */
 interface ListSection {
   key: string;
   title: string;
   total: number;
+  income: number;
   count: number;
   expanded: boolean;
-  data: Expense[];
+  data: Transaction[];
   icon?: IoniconName;
   color?: string;
 }
-type SectionHeaderInfo = { section: SectionListData<Expense, ListSection> };
+type SectionHeaderInfo = { section: SectionListData<Transaction, ListSection> };
 
 /** In the Days view, how many of the newest days start open. */
 const OPEN_BY_DEFAULT = 2;
 
 /**
  * The list can be grouped BY DAY (with a subtotal per day) or BY CATEGORY
- * (biggest first), and can page through months. Grouping uses SectionList,
- * FlatList's sibling that takes `sections: { data: Item[] }[]` and renders a
- * header before each group.
+ * (biggest first), filtered by kind, and can page through months. Grouping
+ * uses SectionList, FlatList's sibling that takes `sections: { data: Item[] }[]`
+ * and renders a header before each group.
  *
  * Long months are kept short two ways (lesson 11):
  *   - groups are COLLAPSIBLE: a collapsed group is a section with `data: []`,
@@ -77,20 +87,21 @@ export function ExpensesListScreen() {
 
   const status = useAppSelector(selectExpensesStatus);
   const error = useAppSelector(selectExpensesError);
-  const hasAnyExpenses = useAppSelector((state) => selectExpenseItems(state).length > 0);
+  const hasAnyTransactions = useAppSelector((state) => selectExpenseItems(state).length > 0);
   const metaMap = useAppSelector(selectCategoryMetaMap);
 
   // Which month is shown. Local state, not Redux: no other screen needs it.
   const [month, setMonth] = useState(currentMonthKey);
   const daySections = useAppSelector((state) => selectMonthSections(state, month));
   const categorySections = useAppSelector((state) => selectMonthCategorySections(state, month));
-  const monthTotal = useAppSelector((state) => selectMonthTotal(state, month));
+  const flow = useAppSelector((state) => selectMonthCashFlow(state, month));
   const alerts = useAppSelector((state) => selectBudgetAlerts(state, month));
   const monthCount = daySections.reduce((count, section) => count + section.data.length, 0);
   const isCurrentMonth = month === currentMonthKey();
 
-  // ----- view state: grouping, search text, per-group overrides, "all" mode -----
+  // ----- view state: grouping, kind filter, search text, per-group overrides, "all" mode -----
   const [groupBy, setGroupBy] = useState<GroupBy>('day');
+  const [kindFilter, setKindFilter] = useState<KindFilter>('all');
   const [query, setQuery] = useState('');
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const [allMode, setAllMode] = useState<'expand' | 'collapse' | null>(null);
@@ -117,46 +128,35 @@ export function ExpensesListScreen() {
   const sections = useMemo<ListSection[]>(() => {
     const needle = query.trim().toLowerCase();
     const searching = needle.length > 0;
+    const matches = (item: Transaction) =>
+      (kindFilter === 'all' || item.kind === kindFilter) &&
+      (!searching ||
+        item.title.toLowerCase().includes(needle) ||
+        getCategoryMeta(metaMap, item.category).label.toLowerCase().includes(needle));
 
     // Normalise both groupings to the same shape; only the header differs.
     const source =
       groupBy === 'day'
-        ? daySections.map((section) => ({
-            key: section.date,
-            title: formatDayHeading(section.date),
-            total: section.total,
-            data: section.data,
-          }))
+        ? daySections.map((section) => ({ key: section.date, title: formatDayHeading(section.date), data: section.data }))
         : categorySections.map((section) => {
             const meta = getCategoryMeta(metaMap, section.category);
-            return {
-              key: section.category,
-              title: meta.label,
-              total: section.total,
-              data: section.data,
-              icon: meta.icon,
-              color: meta.color,
-            };
+            return { key: section.category, title: meta.label, data: section.data, icon: meta.icon, color: meta.color };
           });
 
     return source
       .map((group, index) => {
-        const data = searching
-          ? group.data.filter(
-              (item) =>
-                item.title.toLowerCase().includes(needle) ||
-                getCategoryMeta(metaMap, item.category).label.toLowerCase().includes(needle),
-            )
-          : group.data;
-        const total = searching ? data.reduce((sum, item) => sum + item.amount, 0) : group.total;
+        const data = group.data.filter(matches);
+        // Totals come from the rows actually shown, so a filter never lies.
+        const total = data.filter((item) => item.kind === 'expense').reduce((sum, item) => sum + item.amount, 0);
+        const income = data.filter((item) => item.kind === 'income').reduce((sum, item) => sum + item.amount, 0);
         // Days: newest two open. Categories: all closed, so the list reads as a breakdown.
         const openByDefault = groupBy === 'day' ? index < OPEN_BY_DEFAULT : false;
         // Precedence: a group the user tapped > Expand/Collapse all > the default.
         const expanded = searching || (overrides[group.key] ?? (allMode ? allMode === 'expand' : openByDefault));
-        return { ...group, total, count: data.length, expanded, data: expanded ? data : [] };
+        return { ...group, total, income, count: data.length, expanded, data: expanded ? data : [] };
       })
       .filter((section) => section.count > 0);
-  }, [daySections, categorySections, groupBy, query, overrides, allMode, metaMap]);
+  }, [daySections, categorySections, groupBy, kindFilter, query, overrides, allMode, metaMap]);
 
   const everythingOpen = sections.every((section) => section.expanded);
 
@@ -182,7 +182,7 @@ export function ExpensesListScreen() {
   );
 
   const renderItem = useCallback(
-    ({ item }: { item: Expense }) => <ExpenseItem expense={item} onPress={openExpense} />,
+    ({ item }: { item: Transaction }) => <ExpenseItem expense={item} onPress={openExpense} />,
     [openExpense],
   );
 
@@ -193,7 +193,7 @@ export function ExpensesListScreen() {
     [setGroupExpanded],
   );
 
-  const isFirstLoad = status === 'loading' && !hasAnyExpenses;
+  const isFirstLoad = status === 'loading' && !hasAnyTransactions;
   const searching = query.trim().length > 0;
 
   return (
@@ -216,10 +216,12 @@ export function ExpensesListScreen() {
                 <View style={styles.summaryCenter}>
                   <Text style={styles.summaryLabel}>{formatMonth(month)}</Text>
                   <Text style={styles.summaryTotal} numberOfLines={1} adjustsFontSizeToFit>
-                    {formatCurrency(monthTotal)}
+                    {formatCurrency(flow.spent)}
                   </Text>
                   <Text style={styles.summaryMeta}>
-                    {monthCount} {monthCount === 1 ? 'expense' : 'expenses'}
+                    {flow.income > 0
+                      ? `spent · in ${formatCurrency(flow.income)} · ${flow.net >= 0 ? 'saved' : 'over by'} ${formatCurrency(Math.abs(flow.net))}`
+                      : `spent · ${monthCount} ${monthCount === 1 ? 'transaction' : 'transactions'}`}
                   </Text>
                 </View>
                 <NavArrow icon="chevron-forward" label="Next month" onPress={() => setMonth(shiftMonth(month, 1))} />
@@ -254,7 +256,7 @@ export function ExpensesListScreen() {
                     autoCapitalize="none"
                     autoCorrect={false}
                     returnKeyType="search"
-                    accessibilityLabel="Search expenses"
+                    accessibilityLabel="Search transactions"
                   />
                   {query ? (
                     <Pressable onPress={() => setQuery('')} hitSlop={8} accessibilityLabel="Clear search">
@@ -262,20 +264,37 @@ export function ExpensesListScreen() {
                     </Pressable>
                   ) : null}
                 </View>
+                {/* Kind filter: tiny chips, because the common case is "All". */}
+                <View style={styles.kinds}>
+                  {KIND_FILTERS.map((option) => {
+                    const selected = option.key === kindFilter;
+                    return (
+                      <Pressable
+                        key={option.key}
+                        onPress={() => setKindFilter(option.key)}
+                        style={[styles.kindChip, selected && styles.kindChipSelected]}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                      >
+                        <Text style={[styles.kindChipText, selected && styles.kindChipTextSelected]}>{option.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </>
             ) : null}
           </>
         }
         ListEmptyComponent={
           isFirstLoad ? undefined : error ? (
-            <EmptyState icon="cloud-offline-outline" title="Could not load expenses" message={error} />
-          ) : searching ? (
-            <EmptyState icon="search-outline" title="No matches" message={`Nothing in ${formatMonth(month)} matches "${query.trim()}".`} />
+            <EmptyState icon="cloud-offline-outline" title="Could not load transactions" message={error} />
+          ) : searching || kindFilter !== 'all' ? (
+            <EmptyState icon="search-outline" title="No matches" message={`Nothing in ${formatMonth(month)} matches this filter.`} />
           ) : (
             <EmptyState
               icon="receipt-outline"
-              title={`No expenses in ${formatMonth(month)}`}
-              message={isCurrentMonth ? 'Tap + to add your first one.' : 'Use the arrows to look at other months.'}
+              title={`Nothing in ${formatMonth(month)}`}
+              message={isCurrentMonth ? 'Tap + to add an expense, income or transfer.' : 'Use the arrows to look at other months.'}
             />
           )
         }
@@ -284,12 +303,13 @@ export function ExpensesListScreen() {
         }
       />
 
-      {/* Floating action button: the Pressable clips to a circle, the gradient fills it. */}
+      {/* Floating action button: the Pressable clips to a circle, the gradient fills it.
+          Opens an expense; the form's kind switch covers income and transfers. */}
       <Pressable
         onPress={() => navigation.navigate('AddEditExpense')}
         style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
         accessibilityRole="button"
-        accessibilityLabel="Add expense"
+        accessibilityLabel="Add transaction"
       >
         <PrimaryGradient style={styles.fabInner}>
           <Ionicons name="add" size={30} color={colors.white} />
@@ -301,8 +321,9 @@ export function ExpensesListScreen() {
 
 /**
  * A tappable group row: chevron, icon (categories only), "Title · 4 items",
- * total. Collapsed groups look like cards so a fully collapsed month reads
- * as a tidy breakdown.
+ * spent on the right and "+received" under it when the group has income.
+ * Collapsed groups look like cards so a fully collapsed month reads as a
+ * tidy breakdown.
  */
 function GroupHeader({ section, onPress }: { section: ListSection; onPress: () => void }) {
   return (
@@ -311,7 +332,7 @@ function GroupHeader({ section, onPress }: { section: ListSection; onPress: () =
       style={({ pressed }) => [styles.groupHeader, !section.expanded && styles.groupHeaderCollapsed, pressed && styles.pressed]}
       accessibilityRole="button"
       accessibilityState={{ expanded: section.expanded }}
-      accessibilityLabel={`${section.title}, ${section.count} items, ${formatCurrency(section.total)}`}
+      accessibilityLabel={`${section.title}, ${section.count} items, spent ${formatCurrency(section.total)}`}
     >
       <Ionicons name={section.expanded ? 'chevron-down' : 'chevron-forward'} size={16} color={colors.textMuted} />
       {section.icon ? <Ionicons name={section.icon} size={18} color={section.color ?? colors.textMuted} /> : null}
@@ -322,7 +343,12 @@ function GroupHeader({ section, onPress }: { section: ListSection; onPress: () =
           {section.count} {section.count === 1 ? 'item' : 'items'}
         </Text>
       </Text>
-      <Text style={styles.groupTotal}>{formatCurrency(section.total)}</Text>
+      <View style={styles.groupAmounts}>
+        {section.total > 0 || section.income === 0 ? (
+          <Text style={styles.groupTotal}>{formatCurrency(section.total)}</Text>
+        ) : null}
+        {section.income > 0 ? <Text style={styles.groupIncome}>+{formatCurrency(section.income)}</Text> : null}
+      </View>
     </Pressable>
   );
 }
@@ -363,7 +389,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   summaryTotal: { color: colors.white, fontSize: 36, fontWeight: '700', marginTop: spacing.xs },
-  summaryMeta: { color: colors.onPrimaryMuted, fontSize: typography.small, marginTop: spacing.xs },
+  summaryMeta: { color: colors.onPrimaryMuted, fontSize: typography.small, marginTop: spacing.xs, textAlign: 'center' },
   // "33" appended to white = 20% opacity: a glassy button on the gradient
   arrow: {
     width: 36,
@@ -389,9 +415,21 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    marginBottom: spacing.xs,
+    marginBottom: spacing.sm,
   },
   searchInput: { flex: 1, fontSize: typography.body, color: colors.text, padding: 0 },
+  kinds: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xs },
+  kindChip: {
+    paddingVertical: spacing.xs + 1,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  kindChipSelected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  kindChipText: { fontSize: typography.small, fontWeight: '600', color: colors.textMuted },
+  kindChipTextSelected: { color: colors.primaryLight },
   groupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -419,7 +457,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   groupCount: { color: colors.textMuted, fontWeight: '500', textTransform: 'none', letterSpacing: 0 },
+  groupAmounts: { alignItems: 'flex-end' },
   groupTotal: { fontSize: typography.small, fontWeight: '600', color: colors.text },
+  groupIncome: { fontSize: 11, fontWeight: '600', color: colors.success },
   fab: {
     position: 'absolute',
     right: spacing.lg,

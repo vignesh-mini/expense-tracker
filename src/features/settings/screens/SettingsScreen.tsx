@@ -33,6 +33,13 @@ export function SettingsScreen() {
 
       <View style={styles.menu}>
         <MenuRow
+          icon="business-outline"
+          title="Accounts"
+          subtitle="Cash, bank, cards: balances and net worth"
+          onPress={() => navigation.navigate('Accounts')}
+        />
+        <View style={styles.divider} />
+        <MenuRow
           icon="wallet-outline"
           title="Monthly budget"
           subtitle={hasBudget ? 'Caps and alerts are on' : 'Not set'}

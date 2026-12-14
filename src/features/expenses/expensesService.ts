@@ -1,5 +1,6 @@
 /**
- * Firestore access for expenses. Like authService, this is the ONLY file that
+ * Firestore access for transactions (expenses, income, transfers). Like
+ * authService, this is the ONLY file that
  * imports from 'firebase/firestore'.
  *
  * Data model:  users/{uid}/expenses/{expenseId}
@@ -24,7 +25,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
-import type { Expense, ExpenseCategory, ExpenseInput } from './types';
+import { TRANSACTION_KINDS, type ExpenseCategory, type Transaction, type TransactionInput, type TransactionKind } from './types';
 
 function expensesCollection(uid: string) {
   return collection(getDb(), 'users', uid, 'expenses');
@@ -35,10 +36,18 @@ function expensesCollection(uid: string) {
  * (with defensive defaults) means a half-written document from an old app
  * version cannot crash a screen.
  */
-function toExpense(snapshot: QueryDocumentSnapshot<DocumentData>): Expense {
+/** Older documents predate `kind` and accounts (lesson 15); the defaults make them plain untracked expenses. */
+function toKind(value: unknown): TransactionKind {
+  return (TRANSACTION_KINDS as readonly string[]).includes(String(value)) ? (value as TransactionKind) : 'expense';
+}
+
+function toTransaction(snapshot: QueryDocumentSnapshot<DocumentData>): Transaction {
   const data = snapshot.data();
   return {
     id: snapshot.id,
+    kind: toKind(data.kind),
+    accountId: typeof data.accountId === 'string' ? data.accountId : null,
+    toAccountId: typeof data.toAccountId === 'string' ? data.toAccountId : null,
     title: String(data.title ?? ''),
     amount: Number(data.amount ?? 0),
     category: (data.category ?? 'other') as ExpenseCategory,
@@ -49,13 +58,13 @@ function toExpense(snapshot: QueryDocumentSnapshot<DocumentData>): Expense {
   };
 }
 
-export async function fetchExpenses(uid: string): Promise<Expense[]> {
+export async function fetchExpenses(uid: string): Promise<Transaction[]> {
   // orderBy on a single field uses Firestore's automatic index, no setup needed.
   const snapshot = await getDocs(query(expensesCollection(uid), orderBy('date', 'desc')));
-  return snapshot.docs.map(toExpense);
+  return snapshot.docs.map(toTransaction);
 }
 
-export async function addExpense(uid: string, input: ExpenseInput): Promise<Expense> {
+export async function addExpense(uid: string, input: TransactionInput): Promise<Transaction> {
   const now = new Date().toISOString();
   const data = { ...input, createdAt: now, updatedAt: now };
   // addDoc generates the document id for us.
@@ -71,18 +80,18 @@ export async function addExpense(uid: string, input: ExpenseInput): Promise<Expe
  * writing, which is how the new rows get ids before the batch is committed.
  */
 export interface ImportResult {
-  added: Expense[];
+  added: Transaction[];
   updated: ExpenseUpdateResult[];
 }
 
 export async function upsertExpenses(
   uid: string,
-  plan: { adds: ExpenseInput[]; updates: ExpenseUpdate[] },
+  plan: { adds: TransactionInput[]; updates: ExpenseUpdate[] },
 ): Promise<ImportResult> {
   const now = new Date().toISOString();
   const result: ImportResult = { added: [], updated: [] };
 
-  type Operation = { kind: 'add'; input: ExpenseInput } | { kind: 'update'; update: ExpenseUpdate };
+  type Operation = { kind: 'add'; input: TransactionInput } | { kind: 'update'; update: ExpenseUpdate };
   const operations: Operation[] = [
     ...plan.adds.map((input): Operation => ({ kind: 'add', input })),
     ...plan.updates.map((update): Operation => ({ kind: 'update', update })),
@@ -110,12 +119,12 @@ export async function upsertExpenses(
 
 export interface ExpenseUpdate {
   id: string;
-  changes: Partial<ExpenseInput>;
+  changes: Partial<TransactionInput>;
 }
 
 export interface ExpenseUpdateResult {
   id: string;
-  changes: Partial<ExpenseInput> & { updatedAt: string };
+  changes: Partial<TransactionInput> & { updatedAt: string };
 }
 
 export async function updateExpense(uid: string, { id, changes }: ExpenseUpdate): Promise<ExpenseUpdateResult> {

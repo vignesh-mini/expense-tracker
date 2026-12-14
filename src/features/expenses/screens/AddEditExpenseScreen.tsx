@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
@@ -8,69 +8,137 @@ import { useDialog } from '@/components/dialog';
 import { IconTile } from '@/components/IconTile';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
+import { Segmented } from '@/components/Segmented';
 import { TextField } from '@/components/TextField';
+import { selectAccounts } from '@/features/accounts/accountsSlice';
+import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import { NewCategoryPanel } from '@/features/categories/components/NewCategoryPanel';
-import { selectCategoryOptions } from '@/features/categories/selectors';
+import { INCOME_OPTIONS, selectCategoryOptions, type CategoryOption } from '@/features/categories/selectors';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { currencySymbol, daysAgoISO, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
 import { addExpense, deleteExpense, selectExpensesMutating, updateExpense } from '../expensesSlice';
 import { selectExpenseById } from '../selectors';
-import type { ExpenseCategory, ExpenseInput } from '../types';
+import { TRANSFER_CATEGORY, type ExpenseCategory, type TransactionInput, type TransactionKind } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditExpense'>;
 
-type FieldErrors = Partial<Record<'title' | 'amount' | 'date', string>>;
+type FieldErrors = Partial<Record<'title' | 'amount' | 'date' | 'account' | 'toAccount', string>>;
+
+const KIND_OPTIONS = [
+  { key: 'expense', label: 'Expense' },
+  { key: 'income', label: 'Income' },
+  { key: 'transfer', label: 'Transfer' },
+] as const;
+
+/** Every string that differs between the three kinds, in one table instead of scattered ternaries. */
+const COPY: Record<
+  TransactionKind,
+  { title: string; amountLabel: string; titlePlaceholder: string; accountLabel: string; save: string }
+> = {
+  expense: {
+    title: 'Add expense',
+    amountLabel: 'Amount',
+    titlePlaceholder: 'Lunch with team',
+    accountLabel: 'Paid from',
+    save: 'Add expense',
+  },
+  income: {
+    title: 'Add income',
+    amountLabel: 'Amount received',
+    titlePlaceholder: 'November salary',
+    accountLabel: 'Received into',
+    save: 'Add income',
+  },
+  transfer: {
+    title: 'Add transfer',
+    amountLabel: 'Amount moved',
+    titlePlaceholder: 'ATM withdrawal (optional)',
+    accountLabel: 'From',
+    save: 'Add transfer',
+  },
+};
 
 /**
- * One screen handles both "add" and "edit": if the route carries an
- * `expenseId`, we pre-fill the form from Redux and save with updateExpense;
- * otherwise we start empty and save with addExpense.
+ * One screen for every kind of transaction (lesson 15). The kind switch at the
+ * top changes which fields show: expenses pick a spending category, income
+ * picks a source, a transfer picks two accounts. Everything else (amount,
+ * date, note, save/delete) is shared, which is the point of one record type.
  *
- * Form layout follows how people actually log an expense: the AMOUNT is the
- * one thing they always know, so it comes first and big, with the keyboard
- * already open. Everything else is a tap (category tiles, date picker, quick
- * dates) rather than typing.
+ * If the route carries an `expenseId`, the form pre-fills from Redux and
+ * saves with updateExpense; otherwise it starts empty and uses addExpense.
+ * (The thunks kept their historical names; they handle any kind.)
+ *
+ * Form layout follows how people actually log money: the AMOUNT is the one
+ * thing they always know, so it comes first and big, with the keyboard
+ * already open. Everything else is a tap rather than typing.
  */
 export function AddEditExpenseScreen({ route, navigation }: Props) {
   const expenseId = route.params?.expenseId;
   const existing = useAppSelector((state) => (expenseId ? selectExpenseById(state, expenseId) : undefined));
   const mutating = useAppSelector(selectExpensesMutating);
-  // Built-ins + the user's own categories, "Other" last (lesson 13).
   const categoryOptions = useAppSelector(selectCategoryOptions);
+  const accounts = useAppSelector(selectAccounts);
   const dispatch = useAppDispatch();
   const dialog = useDialog();
 
+  const [kind, setKind] = useState<TransactionKind>(existing?.kind ?? route.params?.kind ?? 'expense');
   // Keep inputs as strings while typing; convert to numbers only on submit.
   const [title, setTitle] = useState(existing?.title ?? '');
   const [amount, setAmount] = useState(existing ? String(existing.amount) : '');
-  const [category, setCategory] = useState<ExpenseCategory>(existing?.category ?? 'food');
+  // One category state per kind, so switching Expense -> Income -> Expense keeps the choice.
+  const [expenseCategory, setExpenseCategory] = useState<ExpenseCategory>(
+    existing?.kind === 'expense' ? existing.category : 'food',
+  );
+  const [incomeCategory, setIncomeCategory] = useState<ExpenseCategory>(
+    existing?.kind === 'income' ? existing.category : 'salary',
+  );
+  // A new transaction defaults to the first account so most entries need no extra tap.
+  const [accountId, setAccountId] = useState<string | null>(existing ? existing.accountId : (accounts[0]?.id ?? null));
+  const [toAccountId, setToAccountId] = useState<string | null>(existing?.toAccountId ?? null);
   const [date, setDate] = useState(existing && isValidISODate(existing.date) ? existing.date : todayISO());
   const [note, setNote] = useState(existing?.note ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  /** Returns a clean ExpenseInput, or null (and sets field errors) if invalid. */
-  function validate(): ExpenseInput | null {
+  const copy = COPY[kind];
+
+  // The header title follows the kind; useLayoutEffect sets it before paint.
+  useLayoutEffect(() => {
+    navigation.setOptions({ title: expenseId ? `Edit ${kind}` : copy.title });
+  }, [navigation, expenseId, kind, copy.title]);
+
+  /** Returns a clean TransactionInput, or null (and sets field errors) if invalid. */
+  function validate(): TransactionInput | null {
     const next: FieldErrors = {};
     const parsedAmount = Number(amount);
 
-    if (!title.trim()) next.title = 'Give this expense a name';
+    if (kind !== 'transfer' && !title.trim()) {
+      next.title = kind === 'income' ? 'What is this income?' : 'Give this expense a name';
+    }
     if (!amount.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
       next.amount = 'Enter an amount greater than 0';
     }
     // The picker only produces valid dates, but validation at the boundary
     // is cheap insurance against a bad value sneaking in from elsewhere.
     if (!isValidISODate(date)) next.date = 'Pick a valid date';
+    if (kind === 'transfer') {
+      if (!accountId) next.account = 'Pick the account the money leaves';
+      if (!toAccountId) next.toAccount = 'Pick the account the money enters';
+      else if (accountId === toAccountId) next.toAccount = 'Choose two different accounts';
+    }
 
     setErrors(next);
     if (Object.keys(next).length > 0) return null;
 
     return {
-      title: title.trim(),
+      kind,
+      title: kind === 'transfer' && !title.trim() ? 'Transfer' : title.trim(),
       amount: Math.round(parsedAmount * 100) / 100, // avoid 0.1 + 0.2 style float noise
-      category,
+      category: kind === 'expense' ? expenseCategory : kind === 'income' ? incomeCategory : TRANSFER_CATEGORY,
       date,
       note: note.trim(),
+      accountId,
+      toAccountId: kind === 'transfer' ? toAccountId : null,
     };
   }
 
@@ -98,7 +166,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
     // confirm() resolves with a boolean, so "are you sure?" reads as plain
     // sequential code instead of a callback buried in a button config.
     const confirmed = await dialog.confirm({
-      title: 'Delete expense?',
+      title: `Delete this ${kind}?`,
       message: 'This cannot be undone.',
       confirmLabel: 'Delete',
       destructive: true,
@@ -116,9 +184,13 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   return (
     // The stack header protects the top; we only need the bottom edge.
     <Screen scroll edges={['bottom']}>
+      <View style={styles.kindRow}>
+        <Segmented options={KIND_OPTIONS} value={kind} onChange={setKind} />
+      </View>
+
       {/* ----- Amount: the hero field ----- */}
       <PrimaryGradient style={[styles.amountCard, errors.amount ? styles.amountCardError : null]}>
-        <Text style={styles.amountLabel}>Amount</Text>
+        <Text style={styles.amountLabel}>{copy.amountLabel}</Text>
         <View style={styles.amountRow}>
           <Text style={styles.currency}>{currencySymbol()}</Text>
           <TextInput
@@ -130,52 +202,53 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
             style={styles.amountInput}
             autoFocus={!expenseId}
             selectTextOnFocus
-            accessibilityLabel="Amount"
+            accessibilityLabel={copy.amountLabel}
           />
         </View>
         {errors.amount ? <Text style={styles.amountError}>{errors.amount}</Text> : null}
       </PrimaryGradient>
 
       <TextField
-        label="Title"
+        label={kind === 'transfer' ? 'Note on the transfer' : 'Title'}
         value={title}
         onChangeText={setTitle}
         error={errors.title}
-        placeholder="Lunch with team"
+        placeholder={copy.titlePlaceholder}
         returnKeyType="done"
       />
 
-      {/* ----- Category: a grid of tiles, one tap each ----- */}
-      <Text style={styles.label}>Category</Text>
-      <View style={styles.grid}>
-        {categoryOptions.map(({ id, meta }) => {
-          const selected = id === category;
-          return (
-            <Pressable
-              key={id}
-              onPress={() => setCategory(id)}
-              style={styles.tile}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              accessibilityLabel={meta.label}
-            >
-              {/* Raised tile at rest, gradient tile when selected (the Figma icon style) */}
-              <IconTile icon={meta.icon} active={selected} color={meta.color} size={50} iconSize={24} />
-              <Text
-                style={[styles.tileLabel, selected && styles.tileLabelSelected]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {meta.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {/* ----- Category: a grid of tiles, one tap each (expenses and income only) ----- */}
+      {kind === 'expense' ? (
+        <>
+          <CategoryGrid label="Category" options={categoryOptions} value={expenseCategory} onChange={setExpenseCategory} />
+          {/* "Other" doubles as the door to custom categories: name one and it is
+              created, saved and selected in one step (lesson 13). */}
+          {expenseCategory === 'other' ? <NewCategoryPanel onCreated={setExpenseCategory} /> : null}
+        </>
+      ) : null}
+      {kind === 'income' ? (
+        <CategoryGrid label="Source" options={INCOME_OPTIONS} value={incomeCategory} onChange={setIncomeCategory} />
+      ) : null}
 
-      {/* "Other" doubles as the door to custom categories: name one and it is
-          created, saved and selected in one step (lesson 13). */}
-      {category === 'other' ? <NewCategoryPanel onCreated={setCategory} /> : null}
+      {/* ----- Accounts: where the money moved (lesson 15) ----- */}
+      <AccountPicker
+        label={copy.accountLabel}
+        value={accountId}
+        onChange={setAccountId}
+        allowNone={kind !== 'transfer'}
+        exclude={kind === 'transfer' ? toAccountId : undefined}
+        error={errors.account}
+      />
+      {kind === 'transfer' ? (
+        <AccountPicker
+          label="To"
+          value={toAccountId}
+          onChange={setToAccountId}
+          allowNone={false}
+          exclude={accountId}
+          error={errors.toAccount}
+        />
+      ) : null}
 
       {/* ----- Date: native picker + two shortcuts ----- */}
       <DateField label="Date" value={date} onChange={setDate} error={errors.date} />
@@ -196,10 +269,51 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       {/* marginTop: 'auto' pushes the buttons to the bottom on tall screens
           and lets them scroll naturally on short ones. */}
       <View style={styles.footer}>
-        <Button title={expenseId ? 'Save changes' : 'Add expense'} onPress={onSave} loading={mutating} />
+        <Button title={expenseId ? 'Save changes' : copy.save} onPress={onSave} loading={mutating} />
         {expenseId ? <Button title="Delete" variant="danger" onPress={onDelete} disabled={mutating} /> : null}
       </View>
     </Screen>
+  );
+}
+
+interface CategoryGridProps {
+  label: string;
+  options: CategoryOption[];
+  value: ExpenseCategory;
+  onChange: (id: ExpenseCategory) => void;
+}
+
+/** The tile grid, shared by the expense picker and the income-source picker. */
+function CategoryGrid({ label, options, value, onChange }: CategoryGridProps) {
+  return (
+    <>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.grid}>
+        {options.map(({ id, meta }) => {
+          const selected = id === value;
+          return (
+            <Pressable
+              key={id}
+              onPress={() => onChange(id)}
+              style={styles.tile}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={meta.label}
+            >
+              {/* Raised tile at rest, gradient tile when selected (the Figma icon style) */}
+              <IconTile icon={meta.icon} active={selected} color={meta.color} size={50} iconSize={24} />
+              <Text
+                style={[styles.tileLabel, selected && styles.tileLabelSelected]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {meta.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </>
   );
 }
 
@@ -218,6 +332,7 @@ function QuickDate({ label, selected, onPress }: { label: string; selected: bool
 }
 
 const styles = StyleSheet.create({
+  kindRow: { alignItems: 'center', marginBottom: spacing.md },
   amountCard: {
     alignItems: 'center',
     borderRadius: radius.xl,

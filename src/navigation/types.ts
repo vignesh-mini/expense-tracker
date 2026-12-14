@@ -4,6 +4,7 @@
  * navigate() calls and route.params.
  */
 import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { TransactionKind } from '@/features/expenses/types';
 
 export type AppTabsParamList = {
   Expenses: undefined;
@@ -17,8 +18,11 @@ export type RootStackParamList = {
   SignUp: undefined;
   // App group (rendered only while signed in)
   Tabs: NavigatorScreenParams<AppTabsParamList> | undefined;
-  /** No id = create a new expense; id = edit that expense. */
-  AddEditExpense: { expenseId?: string } | undefined;
+  /**
+   * No id = create a new transaction (of `kind`, default expense);
+   * id = edit that transaction. The form can still switch kinds (lesson 15).
+   */
+  AddEditExpense: { expenseId?: string; kind?: TransactionKind } | undefined;
   /** Monthly caps per category (lesson 10). */
   Budget: undefined;
   /** Paste a month of notes and add them in one go (lesson 14). */
@@ -29,6 +33,9 @@ export type RootStackParamList = {
    * dates are ISO strings, so one startsWith() filter serves both.
    */
   CategoryExpenses: { category: string; period: string };
+  /** Lesson 15: where the money is. */
+  Accounts: undefined;
+  AddEditAccount: { accountId?: string } | undefined;
 };
 
 // Makes the plain `useNavigation()` hook aware of our routes everywhere,

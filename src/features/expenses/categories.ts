@@ -1,6 +1,6 @@
 import type Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import type { BuiltInCategory } from './types';
+import type { BuiltInCategory, IncomeCategory } from './types';
 
 // Pull the icon-name union straight from the Ionicons component props, so a
 // misspelled icon name fails at compile time rather than rendering a "?" box.
@@ -40,3 +40,22 @@ export const CATEGORY_META: Record<BuiltInCategory, CategoryMeta> = {
   investment: { label: 'Investment', icon: 'trending-up-outline', color: '#818CF8' },
   other: { label: 'Other', icon: 'ellipsis-horizontal-circle-outline', color: '#94A3B8' },
 };
+
+/**
+ * Income sources (lesson 15). Same shape as the expense table so the list,
+ * the registry and the form treat both kinds the same way. Greens and teals
+ * so income reads as "in" next to the warmer expense colours.
+ */
+export const INCOME_META: Record<IncomeCategory, CategoryMeta> = {
+  salary: { label: 'Salary', icon: 'briefcase-outline', color: '#34D399' },
+  business: { label: 'Business', icon: 'storefront-outline', color: '#2DD4BF' },
+  freelance: { label: 'Freelance', icon: 'laptop-outline', color: '#4ADE80' },
+  interest: { label: 'Interest', icon: 'analytics-outline', color: '#A3E635' },
+  rental: { label: 'Rent received', icon: 'home-outline', color: '#86EFAC' },
+  gift: { label: 'Gift', icon: 'gift-outline', color: '#F472B6' },
+  refund: { label: 'Refund', icon: 'return-down-back-outline', color: '#60A5FA' },
+  other_income: { label: 'Other income', icon: 'add-circle-outline', color: '#94A3B8' },
+};
+
+/** Money moved between two of your own accounts: neither spent nor earned. */
+export const TRANSFER_META: CategoryMeta = { label: 'Transfer', icon: 'swap-horizontal-outline', color: '#60A5FA' };

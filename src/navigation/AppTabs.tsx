@@ -1,4 +1,5 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useAccountsLoader } from '@/features/accounts/useAccountsLoader';
 import { useBudgetAlerts } from '@/features/budgets/useBudgetAlerts';
 import { useCategoriesLoader } from '@/features/categories/useCategoriesLoader';
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
@@ -16,6 +17,7 @@ export function AppTabs() {
   // signed in, and is the parent of every screen that can change spending.
   useBudgetAlerts();
   useCategoriesLoader();
+  useAccountsLoader();
 
   return (
     <Tabs.Navigator

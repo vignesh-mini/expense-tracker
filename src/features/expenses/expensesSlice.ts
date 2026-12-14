@@ -7,7 +7,7 @@ import { userChanged } from '@/features/auth/authSlice';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import * as expensesService from './expensesService';
 import { planImport } from './importParser';
-import type { Expense, ExpenseInput } from './types';
+import type { Transaction, TransactionInput } from './types';
 
 /**
  * A status enum beats separate `loading` + `loaded` booleans: it is impossible
@@ -16,7 +16,7 @@ import type { Expense, ExpenseInput } from './types';
 type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed';
 
 interface ExpensesState {
-  items: Expense[];
+  items: Transaction[];
   /** lifecycle of the LIST fetch */
   status: RequestStatus;
   error: string | null;
@@ -36,7 +36,7 @@ const initialState: ExpensesState = {
 type ThunkConfig = { state: RootState; rejectValue: string };
 
 
-export const fetchExpenses = createAsyncThunk<Expense[], void, ThunkConfig>(
+export const fetchExpenses = createAsyncThunk<Transaction[], void, ThunkConfig>(
   'expenses/fetchAll',
   async (_, { getState, rejectWithValue }) => {
     try {
@@ -47,7 +47,7 @@ export const fetchExpenses = createAsyncThunk<Expense[], void, ThunkConfig>(
   },
 );
 
-export const addExpense = createAsyncThunk<Expense, ExpenseInput, ThunkConfig>(
+export const addExpense = createAsyncThunk<Transaction, TransactionInput, ThunkConfig>(
   'expenses/add',
   async (input, { getState, rejectWithValue }) => {
     try {
@@ -63,7 +63,7 @@ export const addExpense = createAsyncThunk<Expense, ExpenseInput, ThunkConfig>(
  * current items from state to decide which parsed rows replace existing ones,
  * so re-importing the same notes never duplicates anything.
  */
-export const importExpenses = createAsyncThunk<expensesService.ImportResult, ExpenseInput[], ThunkConfig>(
+export const importExpenses = createAsyncThunk<expensesService.ImportResult, TransactionInput[], ThunkConfig>(
   'expenses/import',
   async (inputs, { getState, rejectWithValue }) => {
     try {

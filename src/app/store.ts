@@ -12,6 +12,7 @@
  *     non-serializable values (e.g. Date objects or Firestore Timestamps)
  */
 import { configureStore } from '@reduxjs/toolkit';
+import accountsReducer from '@/features/accounts/accountsSlice';
 import authReducer from '@/features/auth/authSlice';
 import budgetReducer from '@/features/budgets/budgetSlice';
 import categoriesReducer from '@/features/categories/categoriesSlice';
@@ -28,6 +29,8 @@ export const store = configureStore({
     budget: budgetReducer,
     //   state.categories -> managed by categoriesSlice (lesson 13)
     categories: categoriesReducer,
+    //   state.accounts -> managed by accountsSlice (lesson 15)
+    accounts: accountsReducer,
   },
 });
 

@@ -5,7 +5,7 @@
 A personal expense tracker:
 
 - Create an account / sign in (Firebase Auth, email + password)
-- Add, edit and delete expenses with a title, amount, category, date and note
+- Add, edit and delete expenses, income and transfers; accounts with derived balances
 - See where the money goes by day, month and year, with charts and a category breakdown
 - Set a monthly budget with per-category caps and get alerted the moment you cross one
 - Your data is private: stored in Firestore under your own user id, protected by security rules
@@ -77,6 +77,7 @@ A bank analogy that holds up well: you never walk into the vault (state) yoursel
 | 12 Theme and polish | 40 min | Dark theme from tokens, navigation theme, gradients, an in-app dialog instead of Alert.alert |
 | 13 Custom categories | 45 min | Opening a closed union, a registry selector, one-document storage |
 | 14 Import from notes | 45 min | Pure parser, keyword classifier, add-or-replace, batched writes |
+| 15 Income and accounts | 60 min | Transaction kinds, additive schema change, derived balances, cash flow |
 | 09 Exercises | ongoing | Make it yours |
 
 ## Run it now

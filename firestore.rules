@@ -3,7 +3,8 @@ rules_version = '2';
 // Firestore security rules for the Expense Tracker.
 // Paste these into: Firebase console -> Firestore Database -> Rules -> Publish
 //
-// Data layout:  users/{userId}/expenses/{expenseId}     one document per expense
+// Data layout:  users/{userId}/expenses/{expenseId}     one document per transaction (expense, income, transfer)
+//               users/{userId}/accounts/{accountId}     one document per account
 //               users/{userId}/settings/budget          one document, fixed id
 // Rule:         a signed-in user may only read/write documents under their OWN userId.
 service cloud.firestore {
@@ -14,6 +15,11 @@ service cloud.firestore {
     }
 
     match /users/{userId}/expenses/{expenseId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Lesson 15: one document per account.
+    match /users/{userId}/accounts/{accountId} {
       allow read, write: if isOwner(userId);
     }
 

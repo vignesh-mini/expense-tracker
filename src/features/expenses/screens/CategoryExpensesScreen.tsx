@@ -11,10 +11,10 @@ import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { formatCurrency, formatDayHeading, formatMonth } from '@/utils/format';
 import { ExpenseItem } from '../components/ExpenseItem';
 import { selectCategorySectionsInPeriod, type ExpenseSection } from '../selectors';
-import type { Expense } from '../types';
+import type { Transaction } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CategoryExpenses'>;
-type SectionHeaderInfo = { section: SectionListData<Expense, ExpenseSection> };
+type SectionHeaderInfo = { section: SectionListData<Transaction, ExpenseSection> };
 
 /** "2025-12" -> "December 2025"; "2025" -> "2025" */
 const formatPeriod = (period: string) => (period.length === 7 ? formatMonth(period) : period);
@@ -54,7 +54,7 @@ export function CategoryExpensesScreen({ navigation, route }: Props) {
     [navigation],
   );
   const renderItem = useCallback(
-    ({ item }: { item: Expense }) => <ExpenseItem expense={item} onPress={openExpense} />,
+    ({ item }: { item: Transaction }) => <ExpenseItem expense={item} onPress={openExpense} />,
     [openExpense],
   );
   const renderSectionHeader = useCallback(({ section }: SectionHeaderInfo) => <DayHeader section={section} />, []);

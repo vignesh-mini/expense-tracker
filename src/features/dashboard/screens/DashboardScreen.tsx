@@ -8,6 +8,7 @@ import { Card } from '@/components/Card';
 import { BarChart, type BarChartPoint } from '@/components/charts/BarChart';
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
+import { selectAccountBalances, selectNetWorth } from '@/features/accounts/selectors';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
 import { BudgetProgressRow } from '@/features/budgets/components/BudgetProgressRow';
 import { selectBudgetAlerts, selectBudgetLines, selectHasBudget } from '@/features/budgets/selectors';
@@ -15,10 +16,14 @@ import type { BudgetStatus } from '@/features/budgets/types';
 import { fetchExpenses, selectExpensesStatus } from '@/features/expenses/expensesSlice';
 import {
   selectDailyTotalsForMonth,
+  selectMonthCashFlow,
   selectMonthComparison,
+  selectMonthIncomeByCategory,
   selectMonthlyTotalsForYear,
   selectMonthTotal,
   selectMonthTotalsByCategory,
+  selectYearCashFlow,
+  selectYearIncomeByCategory,
   selectYearTotal,
   selectYearTotalsByCategory,
   type CategoryTotal,
@@ -37,6 +42,8 @@ import {
   shiftMonth,
   todayISO,
 } from '@/utils/format';
+import { AccountsCard } from '../components/AccountsCard';
+import { CashFlowCard } from '../components/CashFlowCard';
 import { PeriodHeader, type Period } from '../components/PeriodHeader';
 import { StatTile } from '../components/StatTile';
 
@@ -72,11 +79,19 @@ export function DashboardScreen() {
   const budgetLines = useAppSelector((state) => selectBudgetLines(state, month));
   const alerts = useAppSelector((state) => selectBudgetAlerts(state, month));
   const hasBudget = useAppSelector(selectHasBudget);
+  const monthFlow = useAppSelector((state) => selectMonthCashFlow(state, month));
+  const monthIncomeByCategory = useAppSelector((state) => selectMonthIncomeByCategory(state, month));
 
   // ----- year data -----
   const yearTotal = useAppSelector((state) => selectYearTotal(state, year));
   const monthlyTotals = useAppSelector((state) => selectMonthlyTotalsForYear(state, year));
   const yearByCategory = useAppSelector((state) => selectYearTotalsByCategory(state, year));
+  const yearFlow = useAppSelector((state) => selectYearCashFlow(state, year));
+  const yearIncomeByCategory = useAppSelector((state) => selectYearIncomeByCategory(state, year));
+
+  // ----- accounts (lesson 15): balances are derived from the same transactions -----
+  const accountRows = useAppSelector(selectAccountBalances);
+  const netWorth = useAppSelector(selectNetWorth);
 
   const isMonth = period === 'month';
   const today = todayISO();
@@ -86,6 +101,8 @@ export function DashboardScreen() {
   const total = isMonth ? monthTotal : yearTotal;
   const series: TimePoint[] = isMonth ? dailyTotals : monthlyTotals;
   const byCategory = isMonth ? monthByCategory : yearByCategory;
+  const flow = isMonth ? monthFlow : yearFlow;
+  const incomeByCategory = isMonth ? monthIncomeByCategory : yearIncomeByCategory;
   const isCurrentPeriod = isMonth ? month === thisMonth : year === thisYear;
 
   // Averages only over slots that have HAPPENED: dividing this month's total
@@ -112,6 +129,8 @@ export function DashboardScreen() {
     setYear(thisYear);
   };
   const openBudget = () => navigation.navigate('Budget');
+  const openAccounts = () => navigation.navigate('Accounts');
+  const addIncome = () => navigation.navigate('AddEditExpense', { kind: 'income' });
   // The row knows its category, the screen knows the period: together they are the params.
   const openCategory = (category: string) =>
     navigation.navigate('CategoryExpenses', { category, period: isMonth ? month : year });
@@ -130,8 +149,9 @@ export function DashboardScreen() {
 
       {isMonth ? <BudgetAlertBanner alerts={alerts} onPress={openBudget} /> : null}
 
+      <CashFlowCard flow={flow} onAddIncome={addIncome} />
+
       <View style={styles.tiles}>
-        <StatTile label="Total" value={formatCurrency(total)} accent />
         <StatTile label={isMonth ? 'Daily avg' : 'Monthly avg'} value={formatCurrency(average)} />
         <StatTile
           label={isMonth ? 'Top day' : 'Top month'}
@@ -142,7 +162,7 @@ export function DashboardScreen() {
 
       {isMonth ? <ComparisonLine comparison={comparison} month={month} /> : null}
 
-      {total === 0 ? (
+      {total === 0 && flow.income === 0 ? (
         <EmptyState
           icon="bar-chart-outline"
           title={`Nothing in ${isMonth ? formatMonth(month) : year}`}
@@ -174,6 +194,16 @@ export function DashboardScreen() {
           </Card>
         </>
       )}
+
+      {incomeByCategory.length > 0 ? (
+        <Card title="Income sources">
+          {incomeByCategory.map((row, index) => (
+            <CategoryRow key={row.category} row={row} rank={index + 1} onPress={() => openCategory(row.category)} />
+          ))}
+        </Card>
+      ) : null}
+
+      <AccountsCard rows={accountRows} netWorth={netWorth} onManage={openAccounts} />
 
       {isMonth ? (
         <Card title="Budget" action={hasBudget ? { label: 'Edit', onPress: openBudget } : undefined}>

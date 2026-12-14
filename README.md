@@ -18,6 +18,7 @@ A learning project that builds a real, working expense tracker from scratch with
 - Add, edit and delete expenses: hero amount field, category tiles, native date picker; the list is grouped by day with month navigation
 - Ten built-in categories plus your own: tap Other, name it, pick an icon, and it is saved to your account
 - Import a whole month from your notes app: paste "title -- amount" lines under day headers, preview the guessed categories, import in one batch; re-importing replaces instead of duplicating
+- Income and transfers alongside expenses; accounts (cash, bank, card, wallet) with derived balances and net worth; cash flow with a savings rate on the dashboard
 - Dashboard: month or year view, spending-by-day / by-month bar chart, daily average, top day, change versus last month, category breakdown
 - Monthly budget with per-category caps: progress bars, over-budget banners, and alerts (in-app dialog + local notification) the moment a cap is crossed
 - Dark navy theme with gradient accents and glassy controls, driven entirely by design tokens
@@ -57,7 +58,8 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 12. [Theme and polish](docs/12-theme-and-polish.md): a dark theme from tokens alone, navigation theme, gradients, glass and glow
 13. [Custom categories](docs/13-custom-categories.md): opening a closed union, a category registry, one-document storage
 14. [Import from notes](docs/14-import-from-notes.md): a pure parser, a keyword classifier, add-or-replace with batched writes
-15. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+15. [Income and accounts](docs/15-income-and-accounts.md): three transaction kinds, an additive schema change, derived balances, cash flow
+16. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Project map
 
@@ -70,6 +72,7 @@ src/
   features/
     auth/      types, authService, authSlice, useAuthListener, screens/
     expenses/  types, categories, expensesService, expensesSlice, selectors, screens/, components/
+    accounts/  types, accountsService, accountsSlice, selectors, useAccountsLoader, screens/, components/
     budgets/   types, budgetService, budgetSlice, selectors, useBudgetAlerts, screens/, components/
     categories/ types, categoriesService, categoriesSlice, selectors, useCategoriesLoader, components/
     dashboard/ screens/, components/              month / year view, charts, insights

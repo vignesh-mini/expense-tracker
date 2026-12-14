@@ -10,6 +10,8 @@ import { AddEditExpenseScreen } from '@/features/expenses/screens/AddEditExpense
 import { CategoryExpensesScreen } from '@/features/expenses/screens/CategoryExpensesScreen';
 import { ImportExpensesScreen } from '@/features/expenses/screens/ImportExpensesScreen';
 import { colors } from '@/theme';
+import { AccountsScreen } from '@/features/accounts/screens/AccountsScreen';
+import { AddEditAccountScreen } from '@/features/accounts/screens/AddEditAccountScreen';
 import { AppTabs } from './AppTabs';
 import type { RootStackParamList } from './types';
 
@@ -58,7 +60,8 @@ export function RootNavigator() {
             // a different title for "add" vs "edit".
             options={({ route }) => ({
               presentation: 'modal',
-              title: route.params?.expenseId ? 'Edit expense' : 'Add expense',
+              // The form refines this with setOptions once the user picks a kind.
+              title: route.params?.expenseId ? 'Edit transaction' : 'Add expense',
             })}
           />
           <Stack.Screen name="Budget" component={BudgetScreen} options={{ title: 'Monthly budget' }} />
@@ -69,6 +72,12 @@ export function RootNavigator() {
           />
           {/* The real title (the category's label) is set by the screen itself via setOptions. */}
           <Stack.Screen name="CategoryExpenses" component={CategoryExpensesScreen} options={{ title: 'Expenses' }} />
+          <Stack.Screen name="Accounts" component={AccountsScreen} options={{ title: 'Accounts' }} />
+          <Stack.Screen
+            name="AddEditAccount"
+            component={AddEditAccountScreen}
+            options={({ route }) => ({ title: route.params?.accountId ? 'Edit account' : 'Add account' })}
+          />
         </Stack.Group>
       )}
     </Stack.Navigator>

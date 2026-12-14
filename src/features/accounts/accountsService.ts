@@ -1,0 +1,81 @@
+/**
+ * Firestore access for accounts. The only file in this feature that imports
+ * from 'firebase/firestore'.
+ *
+ * Data model:  users/{uid}/accounts/{accountId}
+ *
+ * A sub-collection (one document per account) rather than an array in a
+ * settings document, because accounts are referenced BY ID from thousands of
+ * transactions and edited one at a time. Compare with custom categories
+ * (lesson 13), which are few, always loaded together, and so live in one array.
+ */
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  orderBy,
+  query,
+  updateDoc,
+  type DocumentData,
+  type QueryDocumentSnapshot,
+} from 'firebase/firestore';
+import { getDb } from '@/services/firebase';
+import { ACCOUNT_TYPES, type Account, type AccountInput, type AccountType } from './types';
+
+function accountsCollection(uid: string) {
+  return collection(getDb(), 'users', uid, 'accounts');
+}
+
+function toAccount(snapshot: QueryDocumentSnapshot<DocumentData>): Account {
+  const data = snapshot.data();
+  const type = (ACCOUNT_TYPES as readonly string[]).includes(String(data.type)) ? (data.type as AccountType) : 'cash';
+  const opening = Number(data.openingBalance);
+  return {
+    id: snapshot.id,
+    name: String(data.name ?? 'Account'),
+    type,
+    openingBalance: Number.isFinite(opening) ? opening : 0,
+    createdAt: String(data.createdAt ?? ''),
+    updatedAt: String(data.updatedAt ?? ''),
+  };
+}
+
+export async function fetchAccounts(uid: string): Promise<Account[]> {
+  // Creation order is the natural order for a handful of accounts.
+  const snapshot = await getDocs(query(accountsCollection(uid), orderBy('createdAt', 'asc')));
+  return snapshot.docs.map(toAccount);
+}
+
+export async function addAccount(uid: string, input: AccountInput): Promise<Account> {
+  const now = new Date().toISOString();
+  const data = { ...input, createdAt: now, updatedAt: now };
+  const ref = await addDoc(accountsCollection(uid), data);
+  return { id: ref.id, ...data };
+}
+
+export interface AccountUpdate {
+  id: string;
+  changes: Partial<AccountInput>;
+}
+
+export interface AccountUpdateResult {
+  id: string;
+  changes: Partial<AccountInput> & { updatedAt: string };
+}
+
+export async function updateAccount(uid: string, { id, changes }: AccountUpdate): Promise<AccountUpdateResult> {
+  const patch = { ...changes, updatedAt: new Date().toISOString() };
+  await updateDoc(doc(accountsCollection(uid), id), patch);
+  return { id, changes: patch };
+}
+
+/**
+ * Deleting an account does NOT touch its transactions: they keep the old id
+ * and render as "Unknown account". Reassigning them is an exercise.
+ */
+export async function deleteAccount(uid: string, id: string): Promise<string> {
+  await deleteDoc(doc(accountsCollection(uid), id));
+  return id;
+}
