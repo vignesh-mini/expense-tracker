@@ -9,42 +9,80 @@ rules_version = '2';
 //               users/{userId}/loans/{loanId}           one document per loan
 //               users/{userId}/goals/{goalId}           one document per savings goal
 //               users/{userId}/settings/budget          one document, fixed id
-// Rule:         a signed-in user may only read/write documents under their OWN userId.
+//               users/{userId}/settings/categories      one document, fixed id
+//               users/{userId}/settings/household       lesson 25: { name, members: [uid], memberDetails }
+//               memberships/{memberId}/households/{ownerId}   lesson 25: the member's index of shared ledgers
+//               profiles/{userId}                       lesson 25: { email, displayName } for invites
+//
+// Rule (lesson 25): a user's ledger may be read and written by its OWNER and by
+// the people listed in that user's settings/household.members. Only the owner
+// may change the membership list.
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Rules can define FUNCTIONS. Write the ownership check once, reuse it per path.
+    // Rules can define FUNCTIONS. Write each check once, reuse it per path.
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
 
+    // Lesson 25: a get() inside rules reads ONE document per request (it is
+    // billed as a read). exists() first, because get() on a missing document
+    // would fail the whole expression instead of returning false.
+    function householdPath(userId) {
+      return /databases/$(database)/documents/users/$(userId)/settings/household;
+    }
+    function isMember(userId) {
+      return request.auth != null
+        && exists(householdPath(userId))
+        && request.auth.uid in get(householdPath(userId)).data.members;
+    }
+    function canUse(userId) {
+      return isOwner(userId) || isMember(userId);
+    }
+
     match /users/{userId}/expenses/{expenseId} {
-      allow read, write: if isOwner(userId);
+      allow read, write: if canUse(userId);
     }
 
     // Lesson 15: one document per account.
     match /users/{userId}/accounts/{accountId} {
-      allow read, write: if isOwner(userId);
+      allow read, write: if canUse(userId);
     }
 
     // Lesson 18: recurring rules, one document each.
     match /users/{userId}/recurring/{ruleId} {
-      allow read, write: if isOwner(userId);
+      allow read, write: if canUse(userId);
     }
 
     // Lesson 19: loans, one document each; payments are transactions with a loanId.
     match /users/{userId}/loans/{loanId} {
-      allow read, write: if isOwner(userId);
+      allow read, write: if canUse(userId);
     }
 
     // Lesson 21: savings goals, one document each; contributions are transactions with a goalId.
     match /users/{userId}/goals/{goalId} {
-      allow read, write: if isOwner(userId);
+      allow read, write: if canUse(userId);
     }
 
-    // Lesson 10: the budget lives here. Without this block every budget read
-    // and write fails with "Missing or insufficient permissions".
+    // Lesson 10: budget and categories live here. Members may edit them too,
+    // but the household document itself (who is a member) is owner-only.
     match /users/{userId}/settings/{docId} {
-      allow read, write: if isOwner(userId);
+      allow read: if canUse(userId);
+      allow write: if isOwner(userId) || (isMember(userId) && docId != 'household');
+    }
+
+    // Lesson 25: a member's own index of ledgers shared with them. The OWNER
+    // of a ledger writes the entry (the document id is the owner's uid, so
+    // nobody can forge an entry for someone else's ledger); the member reads it.
+    match /memberships/{memberId}/households/{ownerId} {
+      allow read: if isOwner(memberId);
+      allow write: if isOwner(ownerId);
+    }
+
+    // Lesson 25: profiles are readable by any signed-in user (that is how an
+    // owner finds "priya@example.com"), writable only by their subject.
+    match /profiles/{userId} {
+      allow read: if request.auth != null;
+      allow write: if isOwner(userId);
     }
   }
 }

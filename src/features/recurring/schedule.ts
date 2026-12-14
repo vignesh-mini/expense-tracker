@@ -185,3 +185,12 @@ export function currentDue(rule: RecurringRule, today: string): string | null {
 export function isEnteredForPeriod(rule: RecurringRule, transactions: Transaction[], dueDate: string): boolean {
   return transactions.some((item) => item.recurringId === rule.id && isSamePeriod(rule.frequency, dueDate, item.date));
 }
+
+/**
+ * Lesson 25: with a shared ledger two phones may process the same rule at the
+ * same moment. A deterministic document id turns that race into two writes
+ * of the same document instead of two documents.
+ */
+export function generatedExpenseId(ruleId: string, dueDate: string): string {
+  return `${ruleId}_${dueDate}`;
+}

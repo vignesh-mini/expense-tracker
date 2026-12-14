@@ -75,6 +75,13 @@ export function SettingsScreen() {
         />
         <View style={styles.divider} />
         <MenuRow
+          icon="people-outline"
+          title="Household"
+          subtitle="Share your ledger with family; switch between ledgers"
+          onPress={() => navigation.navigate('Household')}
+        />
+        <View style={styles.divider} />
+        <MenuRow
           icon="wallet-outline"
           title="Monthly budget"
           subtitle={hasBudget ? 'Caps and alerts are on' : 'Not set'}

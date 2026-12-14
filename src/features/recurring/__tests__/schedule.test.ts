@@ -3,6 +3,7 @@ import {
   addMonthsClamped,
   currentDue,
   dueDatesThrough,
+  generatedExpenseId,
   isSamePeriod,
   nextDueOnOrAfter,
   occurrence,
@@ -141,5 +142,11 @@ describe('remind-only rules', () => {
     expect(planProcessing([chit], [], '2027-01-05').creations).toEqual([]);
     expect(planProcessing([chit], [], '2027-01-05').reminders).toMatchObject([{ dueDate: '2027-01-05' }]);
     expect(planProcessing([chit], [entered], '2027-01-05').reminders).toEqual([]);
+  });
+});
+
+describe('generatedExpenseId', () => {
+  it('is the same on every device for the same rule and due date', () => {
+    expect(generatedExpenseId('r1', '2027-01-05')).toBe('r1_2027-01-05');
   });
 });

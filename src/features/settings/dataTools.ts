@@ -7,7 +7,7 @@
  * slice. The screen composes them; nothing here knows about the UI.
  */
 import { createAsyncThunk } from '@reduxjs/toolkit';
-import { requireUid } from '@/app/requireUid';
+import { requireLedgerUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import * as accountsService from '@/features/accounts/accountsService';
 import * as expensesService from '@/features/expenses/expensesService';
@@ -26,7 +26,7 @@ export const deleteTransactionsOfKinds = createAsyncThunk<string[], TransactionK
     try {
       const state = getState();
       const ids = state.expenses.items.filter((item) => kinds.includes(item.kind)).map((item) => item.id);
-      return await expensesService.deleteExpenses(requireUid(state), ids);
+      return await expensesService.deleteExpenses(requireLedgerUid(state), ids);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -39,7 +39,7 @@ export const deleteAllAccounts = createAsyncThunk<string[], void, ThunkConfig>(
     try {
       const state = getState();
       return await accountsService.deleteAccounts(
-        requireUid(state),
+        requireLedgerUid(state),
         state.accounts.items.map((item) => item.id),
       );
     } catch (error) {
@@ -54,7 +54,7 @@ export const deleteAllRecurring = createAsyncThunk<string[], void, ThunkConfig>(
     try {
       const state = getState();
       return await recurringService.deleteRules(
-        requireUid(state),
+        requireLedgerUid(state),
         state.recurring.items.map((item) => item.id),
       );
     } catch (error) {
@@ -69,7 +69,7 @@ export const deleteAllLoans = createAsyncThunk<string[], void, ThunkConfig>(
     try {
       const state = getState();
       return await loansService.deleteLoans(
-        requireUid(state),
+        requireLedgerUid(state),
         state.loans.items.map((item) => item.id),
       );
     } catch (error) {
@@ -84,7 +84,7 @@ export const deleteAllGoals = createAsyncThunk<string[], void, ThunkConfig>(
     try {
       const state = getState();
       return await goalsService.deleteGoals(
-        requireUid(state),
+        requireLedgerUid(state),
         state.goals.items.map((item) => item.id),
       );
     } catch (error) {

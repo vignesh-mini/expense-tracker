@@ -7,7 +7,8 @@ import {
   type PayloadAction,
 } from '@reduxjs/toolkit';
 import { cacheRestored } from '@/app/cacheActions';
-import { requireUid } from '@/app/requireUid';
+import { ledgerSwitched } from '@/app/ledgerActions';
+import { requireLedgerUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
 import { toErrorMessage } from '@/services/firebaseErrors';
@@ -31,7 +32,7 @@ export const addLoan = createAsyncThunk<Loan, LoanInput, ThunkConfig>(
   'loans/add',
   async (input, { getState, rejectWithValue }) => {
     try {
-      return await loansService.addLoan(requireUid(getState()), input);
+      return await loansService.addLoan(requireLedgerUid(getState()), input);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -42,7 +43,7 @@ export const updateLoan = createAsyncThunk<loansService.LoanUpdateResult, loansS
   'loans/update',
   async (update, { getState, rejectWithValue }) => {
     try {
-      return await loansService.updateLoan(requireUid(getState()), update);
+      return await loansService.updateLoan(requireLedgerUid(getState()), update);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -53,7 +54,7 @@ export const deleteLoan = createAsyncThunk<string, string, ThunkConfig>(
   'loans/delete',
   async (id, { getState, rejectWithValue }) => {
     try {
-      return await loansService.deleteLoan(requireUid(getState()), id);
+      return await loansService.deleteLoan(requireLedgerUid(getState()), id);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -86,6 +87,8 @@ const loansSlice = createSlice({
           state.status = 'cached';
         }
       })
+      // Lesson 25: switching ledgers starts over, exactly like sign-out; the live hooks resubscribe.
+      .addCase(ledgerSwitched, () => initialState)
       .addCase(userChanged, (state, action) => (action.payload ? state : initialState))
       .addMatcher(isPending(addLoan, updateLoan, deleteLoan), (state) => {
         state.saving = true;

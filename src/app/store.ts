@@ -18,6 +18,7 @@ import budgetReducer from '@/features/budgets/budgetSlice';
 import categoriesReducer from '@/features/categories/categoriesSlice';
 import expensesReducer from '@/features/expenses/expensesSlice';
 import goalsReducer from '@/features/goals/goalsSlice';
+import householdReducer from '@/features/household/householdSlice';
 import loansReducer from '@/features/loans/loansSlice';
 import notificationsReducer from '@/features/notifications/notificationsSlice';
 import recurringReducer from '@/features/recurring/recurringSlice';
@@ -43,6 +44,8 @@ export const store = configureStore({
     loans: loansReducer,
     //   state.goals -> managed by goalsSlice (lesson 21)
     goals: goalsReducer,
+    //   state.household -> managed by householdSlice (lesson 25): which ledger is shown, who shares it
+    household: householdReducer,
   },
 });
 

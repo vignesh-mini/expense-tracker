@@ -5,7 +5,7 @@
  * person on this phone starts clean.
  */
 import { useEffect, useRef } from 'react';
-import { selectAuthUser } from '@/features/auth/authSlice';
+import { selectLedgerUid } from '@/features/household/selectors';
 import { clearCache, loadCache, startCacheWriter } from './cache';
 import { cacheRestored } from './cacheActions';
 import { useAppDispatch, useAppSelector } from './hooks';
@@ -13,7 +13,8 @@ import { store } from './store';
 
 export function useOfflineCache(): void {
   const dispatch = useAppDispatch();
-  const uid = useAppSelector(selectAuthUser)?.uid ?? null;
+  // Lesson 25: the cache follows the LEDGER being viewed, so switching households swaps it too.
+  const uid = useAppSelector(selectLedgerUid);
   // A ref, not state: remembering the last uid must not cause a render.
   const previousUid = useRef<string | null>(null);
 

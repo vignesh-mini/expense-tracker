@@ -7,9 +7,10 @@ import {
   type PayloadAction,
 } from '@reduxjs/toolkit';
 import { cacheRestored } from '@/app/cacheActions';
+import { ledgerSwitched } from '@/app/ledgerActions';
 // `import type` is erased at compile time, so this does NOT create a runtime
 // circular dependency even though store.ts imports this file.
-import { requireUid } from '@/app/requireUid';
+import { requireLedgerUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
 import { toErrorMessage } from '@/services/firebaseErrors';
@@ -57,7 +58,7 @@ export const addExpense = createAsyncThunk<Transaction, TransactionInput, ThunkC
   'expenses/add',
   async (input, { getState, rejectWithValue }) => {
     try {
-      return await expensesService.addExpense(requireUid(getState()), input);
+      return await expensesService.addExpense(requireLedgerUid(getState()), input);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -75,7 +76,7 @@ export const importExpenses = createAsyncThunk<expensesService.ImportResult, Tra
     try {
       const state = getState();
       const plan = planImport(inputs, state.expenses.items);
-      return await expensesService.upsertExpenses(requireUid(state), plan);
+      return await expensesService.upsertExpenses(requireLedgerUid(state), plan);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -88,7 +89,7 @@ export const updateExpense = createAsyncThunk<
   ThunkConfig
 >('expenses/update', async (update, { getState, rejectWithValue }) => {
   try {
-    return await expensesService.updateExpense(requireUid(getState()), update);
+    return await expensesService.updateExpense(requireLedgerUid(getState()), update);
   } catch (error) {
     return rejectWithValue(toErrorMessage(error));
   }
@@ -98,7 +99,7 @@ export const deleteExpense = createAsyncThunk<string, string, ThunkConfig>(
   'expenses/delete',
   async (id, { getState, rejectWithValue }) => {
     try {
-      return await expensesService.deleteExpense(requireUid(getState()), id);
+      return await expensesService.deleteExpense(requireLedgerUid(getState()), id);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -140,6 +141,8 @@ const expensesSlice = createSlice({
       // ----- cross-slice reaction: wipe cached data when the user signs out -----
       // One slice can listen to another slice's action. This is how we make
       // sure user B never sees user A's expenses on a shared device.
+      // Lesson 25: switching ledgers starts over, exactly like sign-out; the live hooks resubscribe.
+      .addCase(ledgerSwitched, () => initialState)
       .addCase(userChanged, (state, action) => {
         if (!action.payload) return initialState;
         return state;

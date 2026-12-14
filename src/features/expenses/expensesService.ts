@@ -111,12 +111,14 @@ export interface ImportResult {
 
 export async function upsertExpenses(
   uid: string,
-  plan: { adds: TransactionInput[]; updates: ExpenseUpdate[] },
+  // An add may carry its own id (recurring rules, lesson 25); otherwise Firestore picks one.
+  plan: { adds: (TransactionInput & { id?: string })[]; updates: ExpenseUpdate[] },
 ): Promise<ImportResult> {
   const now = new Date().toISOString();
   const result: ImportResult = { added: [], updated: [] };
 
-  type Operation = { kind: 'add'; input: TransactionInput } | { kind: 'update'; update: ExpenseUpdate };
+  type Operation =
+    { kind: 'add'; input: TransactionInput & { id?: string } } | { kind: 'update'; update: ExpenseUpdate };
   const operations: Operation[] = [
     ...plan.adds.map((input): Operation => ({ kind: 'add', input })),
     ...plan.updates.map((update): Operation => ({ kind: 'update', update })),
@@ -127,8 +129,9 @@ export async function upsertExpenses(
     const batch = writeBatch(getDb());
     for (const operation of operations.slice(start, start + CHUNK)) {
       if (operation.kind === 'add') {
-        const ref = doc(expensesCollection(uid));
-        const data = { ...operation.input, createdAt: now, updatedAt: now };
+        const { id: fixedId, ...input } = operation.input;
+        const ref = fixedId ? doc(expensesCollection(uid), fixedId) : doc(expensesCollection(uid));
+        const data = { ...input, createdAt: now, updatedAt: now };
         batch.set(ref, data);
         result.added.push({ id: ref.id, ...data });
       } else {

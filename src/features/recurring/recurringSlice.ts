@@ -7,7 +7,8 @@ import {
   type PayloadAction,
 } from '@reduxjs/toolkit';
 import { cacheRestored } from '@/app/cacheActions';
-import { requireUid } from '@/app/requireUid';
+import { ledgerSwitched } from '@/app/ledgerActions';
+import { requireLedgerUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
 import * as expensesService from '@/features/expenses/expensesService';
@@ -17,7 +18,7 @@ import { toErrorMessage } from '@/services/firebaseErrors';
 import { sendLocalNotification } from '@/services/notifications';
 import { formatCurrency } from '@/utils/format';
 import * as recurringService from './recurringService';
-import { describeDue, type ProcessPlan } from './schedule';
+import { describeDue, generatedExpenseId, type ProcessPlan } from './schedule';
 import type { RecurringInput, RecurringRule } from './types';
 
 type RequestStatus = 'idle' | 'loading' | 'cached' | 'succeeded' | 'failed';
@@ -39,7 +40,7 @@ export const addRecurring = createAsyncThunk<RecurringRule, RecurringInput, Thun
   'recurring/add',
   async (input, { getState, rejectWithValue }) => {
     try {
-      return await recurringService.addRule(requireUid(getState()), input);
+      return await recurringService.addRule(requireLedgerUid(getState()), input);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -52,7 +53,7 @@ export const updateRecurring = createAsyncThunk<
   ThunkConfig
 >('recurring/update', async (update, { getState, rejectWithValue }) => {
   try {
-    return await recurringService.updateRule(requireUid(getState()), update);
+    return await recurringService.updateRule(requireLedgerUid(getState()), update);
   } catch (error) {
     return rejectWithValue(toErrorMessage(error));
   }
@@ -62,7 +63,7 @@ export const deleteRecurring = createAsyncThunk<string, string, ThunkConfig>(
   'recurring/delete',
   async (id, { getState, rejectWithValue }) => {
     try {
-      return await recurringService.deleteRule(requireUid(getState()), id);
+      return await recurringService.deleteRule(requireLedgerUid(getState()), id);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -88,9 +89,10 @@ export const processRecurring = createAsyncThunk<ProcessResult, ProcessPlan, Thu
   'recurring/process',
   async (plan, { getState, dispatch, rejectWithValue }) => {
     try {
-      const uid = requireUid(getState());
+      const uid = requireLedgerUid(getState());
 
-      const adds: TransactionInput[] = plan.creations.map(({ rule, dueDate }) => ({
+      const adds: (TransactionInput & { id: string })[] = plan.creations.map(({ rule, dueDate }) => ({
+        id: generatedExpenseId(rule.id, dueDate), // lesson 25: idempotent across devices
         kind: rule.kind,
         title: rule.title,
         amount: rule.amount,
@@ -179,6 +181,8 @@ const recurringSlice = createSlice({
         state.processing = false;
         state.error = action.payload ?? 'Could not process recurring rules.';
       })
+      // Lesson 25: switching ledgers starts over, exactly like sign-out; the live hooks resubscribe.
+      .addCase(ledgerSwitched, () => initialState)
       .addCase(userChanged, (state, action) => (action.payload ? state : initialState))
       .addMatcher(isPending(addRecurring, updateRecurring, deleteRecurring), (state) => {
         state.saving = true;

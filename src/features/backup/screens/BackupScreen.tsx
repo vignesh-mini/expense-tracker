@@ -6,7 +6,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { useDialog } from '@/components/dialog';
 import { Screen } from '@/components/Screen';
-import { selectAuthUser } from '@/features/auth/authSlice';
+import { selectLedgerUid } from '@/features/household/selectors';
 import { shareTextFile } from '@/features/reports/exportService';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, spacing, typography } from '@/theme';
@@ -40,7 +40,8 @@ interface PickedBackup {
  */
 export function BackupScreen(_props: Props) {
   const dialog = useDialog();
-  const uid = useAppSelector(selectAuthUser)?.uid ?? null;
+  // Lesson 25: a backup is of the ledger being viewed, and restores into it.
+  const uid = useAppSelector(selectLedgerUid);
   const data = useAppSelector(selectBackupData);
   const existingIds = useAppSelector(selectExistingIds);
   const [picked, setPicked] = useState<PickedBackup | null>(null);

@@ -14,6 +14,7 @@
 import type { ActionCreatorWithoutPayload, ActionCreatorWithPayload } from '@reduxjs/toolkit';
 import { useEffect } from 'react';
 import { selectAuthUser } from '@/features/auth/authSlice';
+import { selectLedgerUid } from '@/features/household/selectors';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import { useAppDispatch, useAppSelector } from './hooks';
 
@@ -29,9 +30,20 @@ export interface LiveActions<T> {
   failed: ActionCreatorWithPayload<string>;
 }
 
-export function useLiveData<T>(source: LiveSource<T>, actions: LiveActions<T>): void {
+/**
+ * `scope` (lesson 25): data lives in the LEDGER being viewed, which may be a
+ * household shared with this user; a few documents (the household itself,
+ * the memberships index) belong to the USER regardless of ledger.
+ */
+export function useLiveData<T>(
+  source: LiveSource<T>,
+  actions: LiveActions<T>,
+  scope: 'ledger' | 'user' = 'ledger',
+): void {
   const dispatch = useAppDispatch();
-  const uid = useAppSelector(selectAuthUser)?.uid ?? null;
+  const ownUid = useAppSelector(selectAuthUser)?.uid ?? null;
+  const ledgerUid = useAppSelector(selectLedgerUid);
+  const uid = scope === 'user' ? ownUid : ledgerUid;
 
   useEffect(() => {
     if (!uid) return;

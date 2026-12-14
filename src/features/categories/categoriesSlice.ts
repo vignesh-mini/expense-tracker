@@ -1,6 +1,7 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { cacheRestored } from '@/app/cacheActions';
-import { requireUid } from '@/app/requireUid';
+import { ledgerSwitched } from '@/app/ledgerActions';
+import { requireLedgerUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
 import { CATEGORY_META } from '@/features/expenses/categories';
@@ -31,7 +32,7 @@ export const addCustomCategory = createAsyncThunk<CustomCategory, NewCategoryInp
   async (input, { getState, rejectWithValue }) => {
     try {
       const state = getState();
-      const uid = requireUid(state);
+      const uid = requireLedgerUid(state);
       const existing = state.categories.items;
       const name = input.name.trim();
 
@@ -96,6 +97,8 @@ const categoriesSlice = createSlice({
         state.saving = false;
         state.error = action.payload ?? 'Could not add the category.';
       })
+      // Lesson 25: switching ledgers starts over, exactly like sign-out; the live hooks resubscribe.
+      .addCase(ledgerSwitched, () => initialState)
       .addCase(userChanged, (state, action) => (action.payload ? state : initialState));
   },
   selectors: {

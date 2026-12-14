@@ -5,7 +5,8 @@
  */
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { cacheRestored } from '@/app/cacheActions';
-import { requireUid } from '@/app/requireUid';
+import { ledgerSwitched } from '@/app/ledgerActions';
+import { requireLedgerUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
 import { toErrorMessage } from '@/services/firebaseErrors';
@@ -36,7 +37,7 @@ export const saveBudget = createAsyncThunk<Budget, Budget, ThunkConfig>(
   'budget/save',
   async (budget, { getState, rejectWithValue }) => {
     try {
-      return await budgetService.saveBudget(requireUid(getState()), budget);
+      return await budgetService.saveBudget(requireLedgerUid(getState()), budget);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -81,6 +82,8 @@ const budgetSlice = createSlice({
         state.error = action.payload ?? 'Could not save your budget.';
       })
       // Same cross-slice reaction as expenses: forget everything on sign-out.
+      // Lesson 25: switching ledgers starts over, exactly like sign-out; the live hooks resubscribe.
+      .addCase(ledgerSwitched, () => initialState)
       .addCase(userChanged, (state, action) => (action.payload ? state : initialState));
   },
   selectors: {

@@ -73,7 +73,8 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 22. [Reports and export](docs/22-reports-and-export.md): month-by-month cash flow, category trends, a stacked SVG chart, CSV through the share sheet
 23. [Real-time and offline](docs/23-realtime-and-offline.md): onSnapshot subscriptions through one hook, slices that stop guessing, a disk cache for cold starts, an offline strip
 24. [Backup and restore](docs/24-backup-and-restore.md): one JSON file with everything, parsing without trust, idempotent restore by id
-25. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+25. [Household sharing](docs/25-household-sharing.md): a household is the owner's ledger, rules that get() a membership list, two uids, deterministic ids against races
+26. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Project map
 

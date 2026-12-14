@@ -51,6 +51,8 @@ export type RootStackParamList = {
   AddEditLoan: { loanId?: string } | undefined;
   /** Lesson 20: wipe parts of the ledger on purpose. */
   DataTools: undefined;
+  /** Lesson 25: who shares this ledger, and which ledger to show. */
+  Household: undefined;
   /** Lesson 24: back up to a JSON file, restore from one. */
   Backup: undefined;
   /** Lesson 22: month-by-month cash flow, category trends, CSV export. */

@@ -24,6 +24,7 @@ import { LoansScreen } from '@/features/loans/screens/LoansScreen';
 import { DataToolsScreen } from '@/features/settings/screens/DataToolsScreen';
 import { AddEditGoalScreen } from '@/features/goals/screens/AddEditGoalScreen';
 import { GoalsScreen } from '@/features/goals/screens/GoalsScreen';
+import { HouseholdScreen } from '@/features/household/screens/HouseholdScreen';
 import { BackupScreen } from '@/features/backup/screens/BackupScreen';
 import { ReportsScreen } from '@/features/reports/screens/ReportsScreen';
 import { AppTabs } from './AppTabs';
@@ -111,6 +112,7 @@ export function RootNavigator() {
             <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: 'Savings goals' }} />
             <Stack.Screen name="Reports" component={ReportsScreen} options={{ title: 'Reports & export' }} />
             <Stack.Screen name="Backup" component={BackupScreen} options={{ title: 'Backup & restore' }} />
+            <Stack.Screen name="Household" component={HouseholdScreen} options={{ title: 'Household' }} />
             <Stack.Screen
               name="AddEditGoal"
               component={AddEditGoalScreen}

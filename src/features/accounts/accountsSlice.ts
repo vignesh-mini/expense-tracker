@@ -7,7 +7,8 @@ import {
   type PayloadAction,
 } from '@reduxjs/toolkit';
 import { cacheRestored } from '@/app/cacheActions';
-import { requireUid } from '@/app/requireUid';
+import { ledgerSwitched } from '@/app/ledgerActions';
+import { requireLedgerUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
 import { toErrorMessage } from '@/services/firebaseErrors';
@@ -31,7 +32,7 @@ export const addAccount = createAsyncThunk<Account, AccountInput, ThunkConfig>(
   'accounts/add',
   async (input, { getState, rejectWithValue }) => {
     try {
-      return await accountsService.addAccount(requireUid(getState()), input);
+      return await accountsService.addAccount(requireLedgerUid(getState()), input);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -44,7 +45,7 @@ export const updateAccount = createAsyncThunk<
   ThunkConfig
 >('accounts/update', async (update, { getState, rejectWithValue }) => {
   try {
-    return await accountsService.updateAccount(requireUid(getState()), update);
+    return await accountsService.updateAccount(requireLedgerUid(getState()), update);
   } catch (error) {
     return rejectWithValue(toErrorMessage(error));
   }
@@ -54,7 +55,7 @@ export const deleteAccount = createAsyncThunk<string, string, ThunkConfig>(
   'accounts/delete',
   async (id, { getState, rejectWithValue }) => {
     try {
-      return await accountsService.deleteAccount(requireUid(getState()), id);
+      return await accountsService.deleteAccount(requireLedgerUid(getState()), id);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -92,6 +93,8 @@ const accountsSlice = createSlice({
           state.status = 'cached';
         }
       })
+      // Lesson 25: switching ledgers starts over, exactly like sign-out; the live hooks resubscribe.
+      .addCase(ledgerSwitched, () => initialState)
       .addCase(userChanged, (state, action) => (action.payload ? state : initialState))
       .addMatcher(isPending(addAccount, updateAccount, deleteAccount), (state) => {
         state.saving = true;

@@ -18,6 +18,7 @@ import { selectMonthCashFlow, selectRecentTransactions, selectYearCashFlow } fro
 import type { TransactionKind } from '@/features/expenses/types';
 import { GoalProgressRow } from '@/features/goals/components/GoalProgressRow';
 import { selectOpenGoalSummaries } from '@/features/goals/selectors';
+import { selectLedgerScope } from '@/features/household/selectors';
 import { selectDebtTotals, selectTotalNetWorth, selectUpcomingLoanDues } from '@/features/loans/selectors';
 import { selectUnreadCount } from '@/features/notifications/notificationsSlice';
 import { describeDue } from '@/features/recurring/schedule';
@@ -59,6 +60,7 @@ export function HomeScreen() {
   const debts = useAppSelector((state) => selectDebtTotals(state, today));
   const totalNetWorth = useAppSelector((state) => selectTotalNetWorth(state, today));
   const goals = useAppSelector((state) => selectOpenGoalSummaries(state, today));
+  const scope = useAppSelector(selectLedgerScope);
 
   // Rule dues and loan dues share one list; a loan with an EMI rule appears only as the rule.
   const upcomingAll = [
@@ -108,7 +110,10 @@ export function HomeScreen() {
           <Text style={styles.greeting} numberOfLines={1}>
             {greeting()}, {firstName}
           </Text>
-          <Text style={styles.subtitle}>{formatMonth(month)}</Text>
+          <Text style={styles.subtitle}>
+            {formatMonth(month)}
+            {scope && !scope.own ? ` · ${scope.label}` : ''}
+          </Text>
         </View>
         <Pressable
           onPress={() => navigation.navigate('Notifications')}
