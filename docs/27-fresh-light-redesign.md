@@ -52,10 +52,14 @@ The goal percentage now rounds **down** (`Math.floor` in `goals/math.ts`): 99.6%
 
 Home (spec 9.1) is header → balance card → four tint tiles → quick actions → the first goal as a ring → the latest three transactions. Budget alerts and upcoming dues still appear, but only when they have something to say. Insights (spec 9.2) is the old Dashboard route with its own title row: Month | Year, a month switcher whose next arrow is disabled on the current month, the cash-flow card, two stat tiles, the new spending-by-day chart and the Reports button. The chart shows only the days that have happened, so on 15 December it has 15 bars, as in the spec's frame.
 
-## Two things that broke, and why
+## Three things that broke, and why
 
 - **White text on the page.** Selected tile labels in the forms were `colors.white`, which only worked because the page was navy. Any style that hard-codes white must sit on a surface that is guaranteed dark (the hero, a selected chip).
 - **Art made for a dark ground.** The wordmark has white "Kanaku" letters. It now always sits on a hero-green surface (the auth panel, the Settings footer tile) instead of on the page.
+
+- **A style that silently overrode another.** The checkbox drew its checked state as `<Gradient style={styles.box}>`. When `styles.box` gained a white `backgroundColor`, it was applied AFTER the gradient's fill and won: the box toggled, but the tick was white on white, so "Remember me" looked broken. The fix gives the checked look its own style placed last (`[styles.circle, checked && styles.circleChecked]`). The checkbox is also round now.
+
+Forgot password now asks first (`dialog.confirm`, Yes / No) and only then sends the Firebase reset email: an email to the user is an outward action a stray tap should not trigger.
 
 ## Try it
 

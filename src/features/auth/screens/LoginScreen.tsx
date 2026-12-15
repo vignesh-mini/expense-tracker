@@ -77,6 +77,15 @@ export function LoginScreen({ navigation }: Props) {
       setErrors({ email: 'Enter your email above, then tap Forgot password' });
       return;
     }
+    // Ask first: a reset email is an outward action the user should not trigger by a stray tap.
+    const confirmed = await dialog.confirm({
+      title: 'Reset your password?',
+      message: `We will email a password reset link to ${target}.`,
+      icon: 'key-outline',
+      confirmLabel: 'Yes, send',
+      cancelLabel: 'No',
+    });
+    if (!confirmed) return;
     try {
       await dispatch(requestPasswordReset(target)).unwrap();
       // Firebase answers the same for unknown emails, so the wording hedges.
