@@ -55,7 +55,7 @@ Home (spec 9.1) is header → balance card → four tint tiles → quick actions
 ## Four things that broke, and why
 
 - **White text on the page.** Selected tile labels in the forms were `colors.white`, which only worked because the page was navy. Any style that hard-codes white must sit on a surface that is guaranteed dark (the hero, a selected chip).
-- **Art made for a dark ground.** The wordmark has white "Kanaku" letters. It now always sits on a hero-green surface (the auth panel, the Settings footer tile) instead of on the page.
+- **Art made for a dark ground.** The wordmark has white "Kanaku" letters. It now sits only on the hero-green auth panel. (Settings first got a green footer tile for it; that was later replaced by one quiet text line and a Sign out row styled like every other row, with a confirm.)
 
 - **Every pushed screen went see-through.** `Screen` wraps itself in `<Gradient tone="page" style={styles.fill}>`, and `styles.fill` says `backgroundColor: 'transparent'`. The old LinearGradient ignored `backgroundColor`, so that never mattered. The new View-based Gradient put its fill FIRST and the caller's style after it, so "transparent" won: Add income showed Insights through the form. The fill now goes last. When you swap an implementation, the props the old one ignored become live.
 - **A style that silently overrode another.** The checkbox drew its checked state as `<Gradient style={styles.box}>`. When `styles.box` gained a white `backgroundColor`, it was applied AFTER the gradient's fill and won: the box toggled, but the tick was white on white, so "Remember me" looked broken. The fix gives the checked look its own style placed last (`[styles.circle, checked && styles.circleChecked]`). The checkbox is also round now.

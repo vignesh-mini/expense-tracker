@@ -2,10 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { ComponentProps } from 'react';
 import { useState } from 'react';
-import { Image, LayoutAnimation, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
+import { ActivityIndicator, LayoutAnimation, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { Button } from '@/components/Button';
+import { useDialog } from '@/components/dialog';
 import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
@@ -22,8 +22,6 @@ import { colors, layout, radius, shadow, spacing, tints, type, type TintName } f
 import { capitalizeWords, formatCurrencyShort } from '@/utils/format';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
-
-const WORDMARK = require('../../../../assets/wordmark.png');
 
 /** Routes a settings row can open: the ones with no params. */
 type SettingsRoute = {
@@ -65,6 +63,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 export function SettingsScreen() {
   const navigation = useNavigation();
   const dispatch = useAppDispatch();
+  const dialog = useDialog();
   const user = useAppSelector(selectAuthUser);
   const loading = useAppSelector(selectAuthLoading);
   const hasBudget = useAppSelector(selectHasBudget);
@@ -185,6 +184,19 @@ export function SettingsScreen() {
     },
   ];
 
+  // Ask first: signing out by a stray tap means typing the password again.
+  const signOut = async () => {
+    const confirmed = await dialog.confirm({
+      title: 'Sign out?',
+      message: 'You will need your email and password to sign back in.',
+      icon: 'log-out-outline',
+      confirmLabel: 'Sign out',
+      cancelLabel: 'Stay',
+      destructive: true,
+    });
+    if (confirmed) dispatch(signOutUser());
+  };
+
   const toggle = (key: string) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setCollapsed((current) => {
@@ -260,21 +272,25 @@ export function SettingsScreen() {
         );
       })}
 
-      {/* Signing out triggers the auth listener, which swaps the navigator
-          back to the Login screen and wipes every data slice. */}
-      <Button title="Sign out" variant="secondary" onPress={() => dispatch(signOutUser())} loading={loading} />
-      {/* Brand footer: the wordmark (white + gold art, so it sits on a hero-green tile), then the tagline. */}
-      <View style={styles.footer}>
-        <View style={styles.footerTile}>
-          <Image
-            source={WORDMARK}
-            style={styles.footerWordmark}
-            resizeMode="contain"
-            accessibilityLabel="Kanaku Vazhaku"
-          />
-          <Text style={styles.footerTagline}>Learn · Calculate · Grow</Text>
-        </View>
+      {/* Sign out is a row in its own card (lesson 27), styled like every other row but in the
+          "spent" peach, instead of a full-width button. Signing out triggers the auth listener,
+          which swaps the navigator back to the Login screen and wipes every data slice. */}
+      <View style={styles.section}>
+        <Pressable
+          onPress={signOut}
+          disabled={loading}
+          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          accessibilityRole="button"
+          accessibilityState={{ busy: loading }}
+        >
+          <IconTile icon="log-out-outline" color={tints.peach.text} tint={tints.peach.fill} />
+          <Text style={[styles.rowTitle, styles.signOutText]}>Sign out</Text>
+          {loading ? <ActivityIndicator size="small" color={colors.danger} /> : null}
+        </Pressable>
       </View>
+
+      {/* A quiet brand line instead of the big wordmark tile. */}
+      <Text style={styles.footer}>Kanaku Vazhaku · Learn · Calculate · Grow</Text>
     </Screen>
   );
 }
@@ -373,16 +389,13 @@ const styles = StyleSheet.create({
     maxWidth: 110,
     textAlign: 'right',
   },
-  footer: { alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.sm },
-  footerTile: {
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.tileL,
-    backgroundColor: colors.hero,
+  signOutText: { flex: 1, color: colors.danger },
+  footer: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
   },
-  // the source is 740 x 336, so keep the 2.2 : 1 ratio
-  footerWordmark: { width: 132, height: 60 },
-  footerTagline: { fontSize: 11, fontWeight: '700', color: colors.onPrimaryMuted, letterSpacing: 1.5 },
 });
