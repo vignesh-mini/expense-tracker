@@ -170,6 +170,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
 
       <TextField
         label="Title"
+        labelIcon="pricetag-outline"
         value={title}
         onChangeText={setTitle}
         error={errors.title}
@@ -179,6 +180,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
       />
       <TextField
         label="Amount (₹)"
+        labelIcon="cash-outline"
         value={amount}
         onChangeText={(text) => setAmount(sanitizeAmountInput(text))}
         error={errors.amount}
@@ -282,7 +284,13 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
         </View>
       ) : null}
 
-      <TextField label="Note (optional)" value={note} onChangeText={setNote} placeholder="Added to every entry" />
+      <TextField
+        labelIcon="document-text-outline"
+        label="Note (optional)"
+        value={note}
+        onChangeText={setNote}
+        placeholder="Added to every entry"
+      />
 
       <View style={styles.footer}>
         <Button title={ruleId ? 'Save changes' : 'Add rule'} onPress={onSave} loading={saving} />

@@ -94,6 +94,7 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
     <Screen scroll edges={['bottom']}>
       <TextField
         label="Goal"
+        labelIcon="flag-outline"
         value={title}
         onChangeText={setTitle}
         error={errors.title}
@@ -103,6 +104,7 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
       />
       <TextField
         label="Target (₹)"
+        labelIcon="trophy-outline"
         value={target}
         onChangeText={(text) => setTarget(sanitizeAmountInput(text))}
         error={errors.target}
@@ -111,6 +113,7 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
       />
       <TextField
         label="Already saved (₹)"
+        labelIcon="cash-outline"
         value={starting}
         onChangeText={(text) => setStarting(sanitizeAmountInput(text))}
         keyboardType="decimal-pad"
@@ -165,7 +168,13 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
         </View>
       ) : null}
 
-      <TextField label="Note (optional)" value={note} onChangeText={setNote} placeholder="Why this matters" />
+      <TextField
+        labelIcon="document-text-outline"
+        label="Note (optional)"
+        value={note}
+        onChangeText={setNote}
+        placeholder="Why this matters"
+      />
 
       <View style={styles.footer}>
         <Button title={goalId ? 'Save changes' : 'Add goal'} onPress={onSave} loading={saving} />

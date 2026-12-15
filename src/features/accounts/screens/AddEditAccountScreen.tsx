@@ -78,6 +78,7 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
     <Screen scroll edges={['bottom']}>
       <TextField
         label="Name"
+        labelIcon="pricetag-outline"
         value={name}
         onChangeText={setName}
         error={nameError ?? undefined}
@@ -115,6 +116,7 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
 
       <TextField
         label={type === 'card' ? 'Amount owed when you started' : 'Opening balance'}
+        labelIcon="wallet-outline"
         value={opening}
         onChangeText={(text) => setOpening(sanitizeAmountInput(text))}
         keyboardType="decimal-pad"
@@ -148,7 +150,7 @@ const styles = StyleSheet.create({
   },
   grid: { flexDirection: 'row', marginBottom: spacing.lg },
   tile: { width: '25%', alignItems: 'center', gap: spacing.xs },
-  tileLabel: { fontSize: 11, fontWeight: '500', color: colors.textMuted, textAlign: 'center', paddingHorizontal: 2 },
+  tileLabel: { fontSize: 11.5, fontWeight: '600', color: colors.text, textAlign: 'center', paddingHorizontal: 2 },
   tileLabelSelected: { color: colors.text, fontWeight: '800' },
   sign: { fontSize: 22, fontWeight: '700', color: colors.primaryLight, width: 24, textAlign: 'center' },
   hint: { fontSize: typography.small, color: colors.textMuted, marginTop: -spacing.sm, marginBottom: spacing.lg },

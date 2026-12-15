@@ -164,6 +164,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
 
       <TextField
         label="Title"
+        labelIcon="pricetag-outline"
         value={title}
         onChangeText={setTitle}
         error={errors.title}
@@ -172,6 +173,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
       />
       <TextField
         label={owed ? 'Lender (bank, shop, person)' : 'Borrower'}
+        labelIcon="business-outline"
         value={party}
         onChangeText={setParty}
         placeholder={owed ? 'Muthoot' : 'Suresh'}
@@ -179,6 +181,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
       />
       <TextField
         label={owed ? 'Amount borrowed (₹)' : 'Amount lent (₹)'}
+        labelIcon="cash-outline"
         value={principal}
         onChangeText={(text) => setPrincipal(sanitizeAmountInput(text))}
         error={errors.principal}
@@ -189,6 +192,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
         <View style={styles.half}>
           <TextField
             label="Interest % / year"
+            labelIcon="trending-up-outline"
             value={interestRate}
             onChangeText={(text) => setInterestRate(sanitizeAmountInput(text))}
             keyboardType="decimal-pad"
@@ -198,6 +202,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
         <View style={styles.half}>
           <TextField
             label={owed ? 'EMI (₹)' : 'Instalment (₹)'}
+            labelIcon="calendar-number-outline"
             value={emi}
             onChangeText={(text) => setEmi(sanitizeAmountInput(text))}
             keyboardType="decimal-pad"
@@ -209,6 +214,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
         <View style={styles.half}>
           <TextField
             label="Due day of month"
+            labelIcon="calendar-outline"
             value={dueDay}
             onChangeText={(text) => setDueDay(text.replace(/[^0-9]/g, '').slice(0, 2))}
             error={errors.dueDay}
@@ -219,6 +225,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
         <View style={styles.half}>
           <TextField
             label="Tenure (months)"
+            labelIcon="time-outline"
             value={tenure}
             onChangeText={(text) => setTenure(text.replace(/[^0-9]/g, '').slice(0, 3))}
             keyboardType="number-pad"
@@ -249,6 +256,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
 
       <TextField
         label="Note (optional)"
+        labelIcon="document-text-outline"
         value={note}
         onChangeText={setNote}
         placeholder="Pledged 20 g, receipt no. 1234"
@@ -272,7 +280,7 @@ const styles = StyleSheet.create({
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md, marginBottom: spacing.lg },
   tile: { width: '25%', alignItems: 'center', gap: spacing.xs },
-  tileLabel: { fontSize: 11, fontWeight: '500', color: colors.textMuted, textAlign: 'center', paddingHorizontal: 2 },
+  tileLabel: { fontSize: 11.5, fontWeight: '600', color: colors.text, textAlign: 'center', paddingHorizontal: 2 },
   tileLabelSelected: { color: colors.text, fontWeight: '800' },
   pair: { flexDirection: 'row', gap: spacing.sm },
   half: { flex: 1 },
