@@ -198,7 +198,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     paddingHorizontal: spacing.xs + 2,
     paddingVertical: 2,
-    textTransform: 'uppercase',
   },
   rowAmount: { fontSize: typography.body, fontWeight: '600', color: colors.text },
   footnote: { fontSize: typography.small, color: colors.textMuted, marginTop: spacing.md },

@@ -88,8 +88,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.textMuted,
     marginBottom: spacing.sm,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   chips: { gap: spacing.sm, paddingVertical: 2 },
   chip: {

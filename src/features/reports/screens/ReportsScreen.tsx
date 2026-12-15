@@ -13,6 +13,7 @@ import { Screen } from '@/components/Screen';
 import { SkeletonDashboard } from '@/components/Skeleton';
 import { Segmented } from '@/components/Segmented';
 import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
+import { categoryFill } from '@/features/expenses/categories';
 import { selectAllTransactions, selectTransactionsForMonth } from '@/features/expenses/selectors';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, spacing, typography } from '@/theme';
@@ -132,7 +133,7 @@ export function ReportsScreen(_props: Props) {
             const up = (trend.changePercent ?? 0) > 0;
             return (
               <View key={trend.category} style={styles.row}>
-                <IconTile icon={meta.icon} color={meta.color} size={36} iconSize={18} />
+                <IconTile icon={meta.icon} color={meta.color} tint={categoryFill(meta)} />
                 <View style={styles.rowText}>
                   <Text style={styles.rowTitle}>{meta.label}</Text>
                   <Text style={styles.rowHint}>

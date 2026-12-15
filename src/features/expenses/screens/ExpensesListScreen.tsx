@@ -193,7 +193,14 @@ export function ExpensesListScreen() {
   const renderItem = useCallback(
     ({ item, index, section }: { item: Transaction; index: number; section: ListSection }) => (
       <View style={[styles.slice, index === section.data.length - 1 && styles.sliceLast]}>
-        <ExpenseItem expense={item} onPress={openExpense} variant="plain" showDate={groupBy !== 'day'} />
+        {/* The group already says the day (Days) or the category (Categories); the caption drops it. */}
+        <ExpenseItem
+          expense={item}
+          onPress={openExpense}
+          variant="plain"
+          showDate={groupBy !== 'day'}
+          showCategory={groupBy !== 'category'}
+        />
       </View>
     ),
     [openExpense, groupBy],

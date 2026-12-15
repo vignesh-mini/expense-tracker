@@ -118,6 +118,6 @@ const styles = StyleSheet.create({
   rowRight: { alignItems: 'flex-end' },
   rowBalance: { fontSize: typography.body, fontWeight: '700', color: colors.text },
   owed: { color: colors.danger },
-  owedLabel: { fontSize: 11, color: colors.danger, textTransform: 'uppercase', fontWeight: '700' },
+  owedLabel: { fontSize: 11, color: colors.danger, fontWeight: '700' },
   add: { marginTop: spacing.md },
 });

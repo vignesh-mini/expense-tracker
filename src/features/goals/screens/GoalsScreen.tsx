@@ -72,8 +72,6 @@ const styles = StyleSheet.create({
     fontSize: typography.small,
     fontWeight: '700',
     color: colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
     marginTop: spacing.md,
     marginBottom: spacing.sm,
   },

@@ -8,6 +8,7 @@ import { useAppSelector } from '@/app/hooks';
 import { selectHomeLoading } from '@/app/loadingSelectors';
 import { Card } from '@/components/Card';
 import { ProgressRing } from '@/components/charts/ProgressRing';
+import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
 import { SkeletonCard, SkeletonHero } from '@/components/Skeleton';
 import { selectAccountBalances, selectNetWorth } from '@/features/accounts/selectors';
@@ -102,6 +103,9 @@ export function HomeScreen() {
       income: due.rule.kind === 'income',
       entered: due.entered,
       addRuleId: due.manual && !due.entered ? due.rule.id : null,
+      // Same chip recipe as Recent: a repeat glyph, mint for money in, sand for money out.
+      icon: 'repeat-outline' as IoniconName,
+      tint: (due.rule.kind === 'income' ? 'mint' : 'sand') as TintName,
     })),
     ...loanDues.map((due) => ({
       key: `loan-${due.summary.loan.id}`,
@@ -112,6 +116,8 @@ export function HomeScreen() {
       income: due.summary.loan.direction === 'lent',
       entered: false,
       addRuleId: null,
+      icon: 'calculator-outline' as IoniconName,
+      tint: (due.summary.loan.direction === 'lent' ? 'mint' : 'peach') as TintName,
     })),
   ].sort((a, b) => a.daysUntil - b.daysUntil);
 
@@ -285,8 +291,9 @@ export function HomeScreen() {
 
       {upcomingAll.length > 0 ? (
         <Card title="Upcoming" action={{ label: 'Manage', onPress: () => navigation.navigate('Recurring') }}>
-          {upcomingAll.map(({ key, title, hint, amount, income, entered, addRuleId }, index) => (
+          {upcomingAll.map(({ key, title, hint, amount, income, entered, addRuleId, icon, tint }, index) => (
             <View key={key} style={[styles.upcomingRow, index > 0 && styles.rowDivider]}>
+              <IconTile icon={icon} color={tints[tint].text} tint={tints[tint].fill} />
               <View style={styles.upcomingText}>
                 <Text style={styles.upcomingTitle} numberOfLines={1}>
                   {title}
@@ -521,7 +528,7 @@ const styles = StyleSheet.create({
   recent: { paddingTop: 12, paddingBottom: 4 },
   emptyRecent: { fontSize: 14, fontWeight: '600', color: colors.textMuted, textAlign: 'center', paddingVertical: 16 },
   // ----- upcoming (not in the spec's frame; same row recipe as 8.6) -----
-  upcomingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 50, paddingVertical: 6 },
+  upcomingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 6 },
   rowDivider: { borderTopWidth: 1, borderTopColor: colors.divider },
   upcomingText: { flex: 1 },
   upcomingTitle: { ...type.listTitle, color: colors.text },

@@ -14,6 +14,7 @@ interface IconTileProps {
   /**
    * The chip's fill. List rows pass the category's tint (spec 4.3: a pale fill
    * with a dark icon of the same hue), so every row carries its colour quietly.
+   * Without one, the chip is a 12% wash of `color`, so no chip is ever plain grey.
    */
   tint?: string;
   /** side length of the square */
@@ -44,7 +45,9 @@ export function IconTile({
 }: IconTileProps) {
   // Corner radius scales with the chip (34 -> 11, the spec's ratio) so a 48px chip looks alike.
   const box = { width: size, height: size, borderRadius: Math.round(size * 0.32) };
-  const fill = active ? colors.hero : (tint ?? colors.surfaceElevated);
+  // A 6-digit hex colour can take an alpha suffix; anything else falls back to the neutral chip.
+  const wash = /^#[0-9A-Fa-f]{6}$/.test(color) ? `${color}1F` : colors.surfaceElevated;
+  const fill = active ? colors.hero : (tint ?? wash);
 
   return (
     <View style={[styles.base, box, { backgroundColor: fill }, style]}>

@@ -17,7 +17,7 @@ interface FieldLabelProps {
 }
 
 /**
- * The small uppercase caption above a form field, shared by TextField,
+ * The small sentence-case caption above a form field, shared by TextField,
  * DateField and the category grid so every form speaks one language.
  */
 export function FieldLabel({ text, icon, action, active = false }: FieldLabelProps) {

@@ -12,10 +12,11 @@ import { SkeletonForm } from '@/components/Skeleton';
 import { TextField } from '@/components/TextField';
 import { selectCategoryOptions, type CategoryOption } from '@/features/categories/selectors';
 import { selectMonthTotal, selectMonthTotalsByCategory } from '@/features/expenses/selectors';
+import { categoryFill } from '@/features/expenses/categories';
 import type { ExpenseCategory } from '@/features/expenses/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { requestNotificationPermission } from '@/services/notifications';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, shadow, spacing, type, typography } from '@/theme';
 import { currentMonthKey, formatCurrency, sanitizeAmountInput } from '@/utils/format';
 import { saveBudget, selectBudget, selectBudgetSaving, selectBudgetStatus } from '../budgetSlice';
 import type { Budget } from '../types';
@@ -110,25 +111,28 @@ function BudgetForm({ budget, onSaved }: { budget: Budget; onSaved: () => void }
       />
       <Text style={styles.hint}>Spent so far this month: {formatCurrency(spentTotal)}</Text>
 
+      {/* Lesson 27: the caps are one white card of 8.6-style rows, not lines on the page. */}
       <Text style={styles.sectionLabel}>Category caps (optional)</Text>
-      {options.map(({ id, meta }) => (
-        <View key={id} style={styles.row}>
-          <IconTile icon={meta.icon} color={meta.color} size={40} iconSize={20} />
-          <View style={styles.rowBody}>
-            <Text style={styles.rowLabel}>{meta.label}</Text>
-            <Text style={styles.rowHint}>{formatCurrency(spentFor(id))} this month</Text>
+      <View style={styles.card}>
+        {options.map(({ id, meta }, index) => (
+          <View key={id} style={[styles.row, index > 0 && styles.rowDivider]}>
+            <IconTile icon={meta.icon} color={meta.color} tint={categoryFill(meta)} />
+            <View style={styles.rowBody}>
+              <Text style={styles.rowLabel}>{meta.label}</Text>
+              <Text style={styles.rowHint}>{formatCurrency(spentFor(id))} this month</Text>
+            </View>
+            <TextInput
+              value={limits[id] ?? ''}
+              onChangeText={(text) => setLimits((prev) => ({ ...prev, [id]: sanitizeAmountInput(text) }))}
+              keyboardType="decimal-pad"
+              placeholder="No cap"
+              placeholderTextColor={colors.textMuted}
+              style={styles.rowInput}
+              accessibilityLabel={`${meta.label} cap`}
+            />
           </View>
-          <TextInput
-            value={limits[id] ?? ''}
-            onChangeText={(text) => setLimits((prev) => ({ ...prev, [id]: sanitizeAmountInput(text) }))}
-            keyboardType="decimal-pad"
-            placeholder="No cap"
-            placeholderTextColor={colors.textMuted}
-            style={styles.rowInput}
-            accessibilityLabel={`${meta.label} cap`}
-          />
-        </View>
-      ))}
+        ))}
+      </View>
 
       <Button title="Save budget" onPress={onSave} loading={saving} style={styles.save} />
     </Screen>
@@ -138,35 +142,28 @@ function BudgetForm({ budget, onSaved }: { budget: Budget; onSaved: () => void }
 const styles = StyleSheet.create({
   intro: { fontSize: typography.body, color: colors.textMuted, marginBottom: spacing.lg },
   hint: { fontSize: typography.small, color: colors.textMuted, marginTop: -spacing.sm, marginBottom: spacing.lg },
-  sectionLabel: {
-    fontSize: typography.small,
-    fontWeight: '600',
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  rowBody: { flex: 1 },
-  rowLabel: { fontSize: typography.body, color: colors.text, fontWeight: '500' },
-  rowHint: { fontSize: typography.small, color: colors.textMuted, marginTop: 2 },
-  rowInput: {
-    width: 110,
-    minHeight: 40,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.sm,
-    fontSize: typography.body,
-    color: colors.text,
+  sectionLabel: { fontSize: 12.5, fontWeight: '700', color: colors.textMuted, marginBottom: spacing.sm },
+  card: {
     backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    paddingHorizontal: spacing.md,
+    ...shadow.card,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: spacing.sm },
+  rowDivider: { borderTopWidth: 1, borderTopColor: colors.divider },
+  rowBody: { flex: 1 },
+  rowLabel: { ...type.listTitle, color: colors.text },
+  rowHint: { ...type.rowCaption, color: colors.textMuted, marginTop: 2 },
+  // A pale field inside the white card, so it reads as an input without a heavy border.
+  rowInput: {
+    width: 104,
+    minHeight: 40,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm + 2,
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+    backgroundColor: colors.background,
     textAlign: 'right',
   },
   save: { marginTop: spacing.lg },

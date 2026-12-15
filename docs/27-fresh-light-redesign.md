@@ -76,6 +76,8 @@ The category screen (a "By category" row on Insights) uses the same day cards. I
 
 One deliberate change to the spec's numbers: `IconTile` draws its icon at 19px, not 17. The spec's icons have a 1.8px stroke; Ionicons' outline stroke is thinner, and at 17px the glyphs read faint on device.
 
+A sweep for the dark theme's leftovers found two patterns across many screens. Small UPPERCASE labels with letter-spacing (13 files) became sentence case, as every label in the spec is. And icon chips without a tint (Accounts, Loans, Goals, Recurring, Reports, Budget) rendered as plain grey squares, so `IconTile` now washes its own `color` at 12% when no `tint` is passed: fixing the component fixed every caller, including future ones. The Budget screen's caps moved into one white card of rows with pale input fields.
+
 ## Where the app departs from the spec on purpose
 
 The spec draws a flat, full-width white tab bar with a mint pill behind the active icon. After trying it, the user preferred lesson 26's **floating pill** with the active tab as a raised tile popping above it, so `FloatingTabBar` keeps that shape and takes only Fresh Light's colours: a white pill with the card shadow, a mint tile with an emerald icon, and a 3px white ring that separates the tile from the page where it overhangs. A spec is a starting point, not a contract with the person who uses the app.

@@ -10,6 +10,7 @@ import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
 import { SkeletonRows } from '@/components/Skeleton';
 import { getCategoryMeta, selectCategoryMetaMap, type CategoryMetaMap } from '@/features/categories/selectors';
+import { categoryFill } from '@/features/expenses/categories';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatCurrency, formatDate, todayISO } from '@/utils/format';
@@ -92,7 +93,7 @@ function RuleRow({
       accessibilityRole="button"
       accessibilityLabel={`${rule.title}, ${FREQUENCY_LABEL[rule.frequency]}, ${status}`}
     >
-      <IconTile icon={meta.icon} color={meta.color} size={44} iconSize={22} />
+      <IconTile icon={meta.icon} color={meta.color} tint={categoryFill(meta)} size={40} iconSize={21} />
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={1}>
           {rule.title}
