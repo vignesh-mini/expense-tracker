@@ -226,18 +226,22 @@ export function SettingsScreen() {
             {user?.email}
           </Text>
         </View>
-        <Pressable
-          onPress={() => navigation.navigate('Household')}
-          style={styles.ledgerPill}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={`Ledger: ${scope?.label ?? 'My ledger'}`}
-        >
-          <Ionicons name={scope && !scope.own ? 'home' : 'person'} size={12} color={colors.primaryLight} />
-          <Text style={styles.ledgerPillText} numberOfLines={1}>
-            {scope?.label ?? 'My ledger'}
-          </Text>
-        </Pressable>
+        {/* Only when viewing SOMEONE ELSE'S ledger (lesson 27): on your own it said nothing new.
+            Sand, so "whose money am I looking at?" stands out; tap to switch back in Household. */}
+        {scope && !scope.own ? (
+          <Pressable
+            onPress={() => navigation.navigate('Household')}
+            style={styles.ledgerPill}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={`Viewing ${scope.label}. Switch ledger`}
+          >
+            <Ionicons name="home-outline" size={12} color={tints.sand.text} />
+            <Text style={styles.ledgerPillText} numberOfLines={1}>
+              {scope.label}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {/* ----- sections ----- */}
@@ -356,10 +360,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.full,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: tints.sand.fill,
     maxWidth: 140,
   },
-  ledgerPillText: { fontSize: 11.5, fontWeight: '800', color: colors.primaryLight },
+  ledgerPillText: { fontSize: 11.5, fontWeight: '800', color: tints.sand.text },
   section: {
     backgroundColor: colors.surface,
     borderRadius: radius.card,
