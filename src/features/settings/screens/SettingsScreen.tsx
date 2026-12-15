@@ -272,22 +272,23 @@ export function SettingsScreen() {
         );
       })}
 
-      {/* Sign out is a row in its own card (lesson 27), styled like every other row but in the
-          "spent" peach, instead of a full-width button. Signing out triggers the auth listener,
-          which swaps the navigator back to the Login screen and wipes every data slice. */}
-      <View style={styles.section}>
-        <Pressable
-          onPress={signOut}
-          disabled={loading}
-          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-          accessibilityRole="button"
-          accessibilityState={{ busy: loading }}
-        >
-          <IconTile icon="log-out-outline" color={tints.peach.text} tint={tints.peach.fill} />
-          <Text style={[styles.rowTitle, styles.signOutText]}>Sign out</Text>
-          {loading ? <ActivityIndicator size="small" color={colors.danger} /> : null}
-        </Pressable>
-      </View>
+      {/* Sign out is a compact centred pill in the "spent" peach (lesson 27), not a full-width
+          button: it is the last thing on the page and should not shout. Signing out triggers the
+          auth listener, which swaps the navigator back to Login and wipes every data slice. */}
+      <Pressable
+        onPress={signOut}
+        disabled={loading}
+        style={({ pressed }) => [styles.signOut, pressed && styles.signOutPressed]}
+        accessibilityRole="button"
+        accessibilityState={{ busy: loading }}
+      >
+        {loading ? (
+          <ActivityIndicator size="small" color={colors.danger} />
+        ) : (
+          <Ionicons name="log-out-outline" size={18} color={colors.danger} />
+        )}
+        <Text style={styles.signOutText}>Sign out</Text>
+      </Pressable>
 
       {/* A quiet brand line instead of the big wordmark tile. */}
       <Text style={styles.footer}>Kanaku Vazhaku · Learn · Calculate · Grow</Text>
@@ -389,7 +390,20 @@ const styles = StyleSheet.create({
     maxWidth: 110,
     textAlign: 'right',
   },
-  signOutText: { flex: 1, color: colors.danger },
+  signOut: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    gap: spacing.sm,
+    minHeight: 44,
+    paddingHorizontal: 22,
+    borderRadius: radius.full,
+    backgroundColor: colors.dangerSoft,
+    marginTop: spacing.xs,
+    marginBottom: 14,
+  },
+  signOutPressed: { backgroundColor: colors.dangerSoftPressed },
+  signOutText: { fontSize: 14, fontWeight: '800', color: colors.danger },
   footer: {
     fontSize: 11.5,
     fontWeight: '600',
