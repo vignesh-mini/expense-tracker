@@ -144,6 +144,7 @@ export function DataToolsScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   intro: { fontSize: typography.body, color: colors.textMuted, marginBottom: spacing.lg },
-  rows: { gap: spacing.md },
+  // Each Checkbox is already a 44px row (lesson 27), so the list needs almost no extra gap.
+  rows: { gap: 2 },
   hint: { fontSize: typography.small, color: colors.textMuted, marginTop: spacing.md },
 });

@@ -10,7 +10,7 @@ import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
 import { SkeletonRows } from '@/components/Skeleton';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, tints, type, typography, type TintName } from '@/theme';
 import { formatCurrency, formatDate, todayISO } from '@/utils/format';
 import type { LoanSummary } from '../math';
 import { selectDebtTotals, selectLoanSummaries } from '../selectors';
@@ -44,8 +44,9 @@ export function LoansScreen({ navigation }: Props) {
   return (
     <Screen scroll edges={['bottom']}>
       <View style={styles.totals}>
-        <TotalTile label="I owe" value={totals.owed} color={colors.danger} />
-        <TotalTile label="Owed to me" value={totals.lent} color={colors.success} />
+        {/* Home's tile recipe (spec 8.3): peach for money going out, mint for money coming in. */}
+        <TotalTile label="I owe" value={totals.owed} tint="peach" />
+        <TotalTile label="Owed to me" value={totals.lent} tint="mint" />
       </View>
 
       {summaries.length === 0 ? (
@@ -67,11 +68,11 @@ export function LoansScreen({ navigation }: Props) {
   );
 }
 
-function TotalTile({ label, value, color }: { label: string; value: number; color: string }) {
+function TotalTile({ label, value, tint }: { label: string; value: number; tint: TintName }) {
   return (
-    <View style={styles.tile}>
-      <Text style={styles.tileLabel}>{label}</Text>
-      <Text style={[styles.tileValue, { color }]} numberOfLines={1} adjustsFontSizeToFit>
+    <View style={[styles.tile, { backgroundColor: tints[tint].fill }]}>
+      <Text style={[styles.tileLabel, { color: tints[tint].text }]}>{label}</Text>
+      <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>
         {formatCurrency(value)}
       </Text>
     </View>
@@ -144,21 +145,10 @@ function LoanRow({ summary, dim, onPress }: { summary: LoanSummary; dim?: boolea
 }
 
 const styles = StyleSheet.create({
-  totals: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg },
-  tile: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-  },
-  tileLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textMuted,
-  },
-  tileValue: { fontSize: typography.heading, fontWeight: '700', marginTop: 2 },
+  totals: { flexDirection: 'row', gap: 8, marginBottom: spacing.lg },
+  tile: { flex: 1, minHeight: 64, borderRadius: radius.tile, paddingVertical: 11, paddingHorizontal: 14 },
+  tileLabel: { ...type.label },
+  tileValue: { ...type.stat, color: colors.text, marginTop: 2 },
   section: { marginBottom: spacing.lg },
   sectionTitle: {
     fontSize: typography.small,

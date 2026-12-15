@@ -13,7 +13,7 @@ import { getCategoryMeta, selectCategoryMetaMap, type CategoryMetaMap } from '@/
 import { categoryFill } from '@/features/expenses/categories';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, typography } from '@/theme';
-import { formatCurrency, formatDate, todayISO } from '@/utils/format';
+import { formatDate, formatSignedCurrency, todayISO } from '@/utils/format';
 import { selectRecurringRules } from '../recurringSlice';
 import { nextDueOnOrAfter } from '../schedule';
 import { FREQUENCY_LABEL, type RecurringRule } from '../types';
@@ -104,8 +104,8 @@ function RuleRow({
         </Text>
       </View>
       <Text style={[styles.amount, rule.kind === 'income' && styles.income]}>
-        {rule.kind === 'income' ? '+' : ''}
-        {formatCurrency(rule.amount)}
+        {/* Same direction marks as every list (lesson 27): +₹ in, −₹ out, plain for a transfer. */}
+        {formatSignedCurrency(rule.amount, rule.kind === 'income' ? 'in' : rule.kind === 'transfer' ? 'none' : 'out')}
       </Text>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
     </Pressable>
