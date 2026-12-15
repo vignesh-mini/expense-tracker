@@ -14,4 +14,23 @@ module.exports = defineConfig([
     // build output, source artwork, test coverage, and editor tooling that is not ours
     ignores: ['dist/*', 'design/*', 'coverage/*', '.github/*'],
   },
+  {
+    // Lesson 26 (fonts): all text goes through the app's Text / TextInput so the typeface
+    // is applied everywhere. The two wrappers opt out with an eslint-disable comment.
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['Text', 'TextInput'],
+              message:
+                "Import Text from '@/components/Text' and TextInput from '@/components/TextInput' (app typeface).",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);

@@ -1,5 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useAppSelector } from '@/app/hooks';
 import { selectGoalsLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';

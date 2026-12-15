@@ -1,4 +1,5 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { colors, spacing, typography } from '@/theme';
 
 /** Shown while Firebase tells us whether a user session already exists. */

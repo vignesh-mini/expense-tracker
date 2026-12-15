@@ -5,6 +5,7 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  // eslint-disable-next-line no-restricted-imports -- only for TextInput.State (focus lookup), never rendered
   TextInput,
   View,
   type ScrollViewInstance,

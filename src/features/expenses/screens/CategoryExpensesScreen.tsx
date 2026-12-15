@@ -1,6 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useLayoutEffect } from 'react';
-import { SectionList, StyleSheet, Text, View, type SectionListData } from 'react-native';
+import { SectionList, StyleSheet, View, type SectionListData } from 'react-native';
+import { Text } from '@/components/Text';
 import { useAppSelector } from '@/app/hooks';
 import { EmptyState } from '@/components/EmptyState';
 import { IconTile } from '@/components/IconTile';

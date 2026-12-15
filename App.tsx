@@ -10,8 +10,16 @@
  * inside <Provider>; screens and hooks call useDialog(), so the navigator must
  * be inside <DialogProvider>.
  */
+import { Manrope_400Regular } from '@expo-google-fonts/manrope/400Regular';
+import { Manrope_500Medium } from '@expo-google-fonts/manrope/500Medium';
+import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold';
+import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
+import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold';
 import { DarkTheme, NavigationContainer, type Theme } from '@react-navigation/native';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { store } from '@/app/store';
@@ -21,7 +29,28 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SetupRequiredScreen } from '@/components/SetupRequiredScreen';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { isFirebaseConfigured } from '@/services/firebase';
-import { colors } from '@/theme';
+import { colors, fonts } from '@/theme';
+
+// Keep the native splash up until the typeface is ready, so no screen ever paints in the system font.
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+/**
+ * One family, five faces (SDK 58 `useFonts` form). Declaring the faces under ONE
+ * fontFamily is what lets every stylesheet keep its `fontWeight`: React Native picks
+ * the face from the weight, as it does for the system font.
+ */
+const MANROPE = [
+  {
+    fontFamily: fonts.family,
+    fontDefinitions: [
+      { path: Manrope_400Regular, weight: 400 },
+      { path: Manrope_500Medium, weight: 500 },
+      { path: Manrope_600SemiBold, weight: 600 },
+      { path: Manrope_700Bold, weight: 700 },
+      { path: Manrope_800ExtraBold, weight: 800 },
+    ],
+  },
+];
 
 /**
  * React Navigation paints headers, tab bars and screen backgrounds itself, so
@@ -43,6 +72,15 @@ const navigationTheme: Theme = {
 };
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts(MANROPE);
+  const fontsReady = fontsLoaded || Boolean(fontError); // a failed download still lets the app open
+
+  useEffect(() => {
+    if (fontsReady) SplashScreen.hideAsync().catch(() => undefined);
+  }, [fontsReady]);
+
+  if (!fontsReady) return null; // the splash is still showing
+
   if (!isFirebaseConfigured) {
     return (
       <SafeAreaProvider>

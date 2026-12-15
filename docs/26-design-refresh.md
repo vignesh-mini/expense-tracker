@@ -108,3 +108,9 @@ Why a skeleton and not a spinner: a spinner says "wait", a skeleton says "here i
 ## A third pitfall: a transparent screen is a see-through screen
 
 The first page-gradient design made every screen transparent and painted the gradient once at the root. On Android the native stack keeps the previous screen mounted underneath a pushed one, so the transaction form showed the list through itself. The fix is to paint the page gradient inside `Screen` as well, which makes each screen opaque; the root gradient stays only as the backdrop under the floating tab bar. A screen must own its own background.
+
+## Round six: the typeface
+
+The last thing between the app and the reference mocks was the font. Manrope (via `@expo-google-fonts/manrope`, loaded at runtime with `useFonts`, which works in Expo Go) is declared as **one family with five faces** in `App.tsx`, the SDK 58 form of `useFonts`. That detail is what made the change cheap: React Native picks the face from `fontWeight`, so none of the 128 `fontWeight` entries in the stylesheets had to change.
+
+React Native has no supported default font on the new architecture, so the switch is the import: `src/components/Text.tsx` and `TextInput.tsx` wrap the primitives and apply `fontFamily: 'Manrope'` first, every file imports them instead of the ones from 'react-native', and an ESLint `no-restricted-imports` rule keeps it that way. The native splash stays up until the faces are loaded (`expo-splash-screen`), so no screen ever paints in the system font. Colours did not change; sizes nudged up one step for titles.

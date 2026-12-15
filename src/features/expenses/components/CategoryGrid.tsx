@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { FieldLabel } from '@/components/FieldLabel';
 import { Gradient } from '@/components/Gradient';
 import type { CategoryOption } from '@/features/categories/selectors';

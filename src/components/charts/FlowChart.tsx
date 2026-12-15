@@ -9,7 +9,8 @@
  * and the gap between them is the money that stayed.
  */
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { Text } from '@/components/Text';
 import Svg, { G, Line, Rect, Text as SvgText } from 'react-native-svg';
 import { colors, spacing } from '@/theme';
 import { formatCompact, formatCurrencyShort } from '@/utils/format';

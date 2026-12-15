@@ -12,7 +12,7 @@ import { BudgetScreen } from '@/features/budgets/screens/BudgetScreen';
 import { AddEditExpenseScreen } from '@/features/expenses/screens/AddEditExpenseScreen';
 import { CategoryExpensesScreen } from '@/features/expenses/screens/CategoryExpensesScreen';
 import { ImportExpensesScreen } from '@/features/expenses/screens/ImportExpensesScreen';
-import { colors } from '@/theme';
+import { colors, fonts } from '@/theme';
 import { AccountsScreen } from '@/features/accounts/screens/AccountsScreen';
 import { AddEditAccountScreen } from '@/features/accounts/screens/AddEditAccountScreen';
 import { NotificationsScreen } from '@/features/notifications/screens/NotificationsScreen';
@@ -60,7 +60,7 @@ export function RootNavigator() {
         screenOptions={{
           headerStyle: { backgroundColor: colors.background },
           headerTintColor: colors.text,
-          headerTitleStyle: { fontWeight: '700', fontSize: 18 },
+          headerTitleStyle: { fontFamily: fonts.family, fontWeight: '700', fontSize: 18 },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: 'transparent' },
         }}

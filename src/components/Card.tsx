@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '@/components/Text';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { Gradient, type GradientTone } from './Gradient';
 
@@ -56,8 +57,17 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
   dot: { width: 10, height: 10, borderRadius: radius.full },
-  title: { flex: 1, fontSize: typography.heading, fontWeight: '700', color: colors.text, letterSpacing: -0.2 },
+  title: {
+    flex: 1,
+    flexShrink: 1,
+    fontSize: typography.heading,
+    fontWeight: '700',
+    color: colors.text,
+    letterSpacing: -0.2,
+  },
+  // flexShrink 0: the title yields, never the pill (a wider typeface squeezed "Manage" to "Manag").
   action: {
+    flexShrink: 0,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm + 2,
     borderRadius: radius.full,

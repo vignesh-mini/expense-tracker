@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { Button } from '../Button';
 import { DISMISSED, type DialogAction, type DialogOptions, type DialogTone, type IoniconName } from './types';

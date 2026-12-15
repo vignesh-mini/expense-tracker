@@ -1,4 +1,5 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { colors, shadow, spacing } from '@/theme';
 
 // Metro bundles the images and hands us numeric asset ids; relative because assets/ sits outside src/.

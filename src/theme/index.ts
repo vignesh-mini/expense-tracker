@@ -115,10 +115,19 @@ export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
 
 export const radius = { sm: 8, md: 12, lg: 16, card: 20, xl: 24, full: 999 } as const;
 
+/**
+ * The typeface (lesson 26, fonts): Manrope, loaded in App.tsx as one family with
+ * five faces, so `fontWeight` keeps selecting the face. Every Text and TextInput
+ * goes through src/components/Text.tsx and TextInput.tsx, which apply it.
+ */
+export const fonts = {
+  family: 'Manrope',
+} as const;
+
 export const typography = {
   /** the one big number on a hero card */
   display: 36,
-  title: 28,
+  title: 30,
   heading: 20,
   body: 16,
   small: 13,
