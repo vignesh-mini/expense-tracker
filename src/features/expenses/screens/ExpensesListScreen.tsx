@@ -16,7 +16,14 @@ import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBann
 import { selectBudgetAlerts } from '@/features/budgets/selectors';
 import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
 import { colors, radius, shadow, spacing, type, typography } from '@/theme';
-import { currentMonthKey, formatCurrency, formatDayHeading, formatMonth, shiftMonth } from '@/utils/format';
+import {
+  currentMonthKey,
+  formatCurrency,
+  formatCurrencyShort,
+  formatDayHeading,
+  formatMonth,
+  shiftMonth,
+} from '@/utils/format';
 import { ExpenseItem } from '../components/ExpenseItem';
 import { selectExpenseItems, selectExpensesError, selectExpensesStatus } from '../expensesSlice';
 import { selectMonthCashFlow, selectMonthCategorySections, selectMonthSections } from '../selectors';
@@ -176,9 +183,20 @@ export function ExpensesListScreen() {
     [navigation],
   );
 
+  /**
+   * Lesson 27: a group is ONE white card. SectionList has no "card around a
+   * section", so the pieces build it: the header is the card's top, each row
+   * a white slice, and the last row (`!nextItem`) rounds the bottom. Rows are
+   * the bare 'plain' variant with a divider above each, including the first,
+   * which separates it from the header.
+   */
   const renderItem = useCallback(
-    ({ item }: { item: Transaction }) => <ExpenseItem expense={item} onPress={openExpense} />,
-    [openExpense],
+    ({ item, index, section }: { item: Transaction; index: number; section: ListSection }) => (
+      <View style={[styles.slice, index === section.data.length - 1 && styles.sliceLast]}>
+        <ExpenseItem expense={item} onPress={openExpense} variant="plain" showDate={groupBy !== 'day'} />
+      </View>
+    ),
+    [openExpense, groupBy],
   );
 
   const renderSectionHeader = useCallback(
@@ -192,8 +210,8 @@ export function ExpensesListScreen() {
   const searching = query.trim().length > 0;
 
   return (
-    // The tab navigator draws the header and the tab bar, so no safe-area edges here.
-    <Screen edges={[]} padded={false}>
+    // No navigator header (lesson 27): the screen draws its own title, so it protects the top edge.
+    <Screen edges={['top']} padded={false}>
       <SectionList
         sections={sections}
         keyExtractor={(item) => item.id}
@@ -201,10 +219,12 @@ export function ExpensesListScreen() {
         renderSectionHeader={renderSectionHeader}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={styles.list}
-        ItemSeparatorComponent={Separator}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <>
+            <Text style={styles.screenTitle} accessibilityRole="header">
+              Expenses
+            </Text>
             <PrimaryGradient style={styles.summary}>
               <View style={styles.summaryRow}>
                 <NavArrow
@@ -213,16 +233,16 @@ export function ExpensesListScreen() {
                   onPress={() => changeMonth(shiftMonth(month, -1))}
                 />
                 <View style={styles.summaryCenter}>
-                  <Text style={styles.summaryLabel}>{formatMonth(month)}</Text>
+                  <Text style={styles.summaryLabel}>Spent in {formatMonth(month)}</Text>
                   <Text style={styles.summaryTotal} numberOfLines={1} adjustsFontSizeToFit>
                     {formatCurrency(flow.spent)}
                   </Text>
-                  <Text style={styles.summaryMeta}>
+                  {/* One short line (lesson 27): Home's tiles already show the full breakdown.
+                      Lesson 21: day totals below include savings and investments; the big number does not. */}
+                  <Text style={styles.summaryMeta} numberOfLines={1}>
                     {flow.income > 0
-                      ? `spent · in ${formatCurrency(flow.income)} · ${flow.saved >= 0 ? 'saved' : 'over by'} ${formatCurrency(Math.abs(flow.saved))}`
-                      : `spent · ${monthCount} ${monthCount === 1 ? 'transaction' : 'transactions'}`}
-                    {/* Lesson 21: day totals below include savings and investments; the big number does not. */}
-                    {flow.setAside > 0 ? ` · set aside ${formatCurrency(flow.setAside)}` : ''}
+                      ? `In ${formatCurrencyShort(flow.income)} · ${flow.saved >= 0 ? 'Saved' : 'Over by'} ${formatCurrencyShort(Math.abs(flow.saved))}`
+                      : `${monthCount} ${monthCount === 1 ? 'transaction' : 'transactions'}`}
                   </Text>
                 </View>
                 <NavArrow icon="chevron-forward" label="Next month" onPress={() => changeMonth(shiftMonth(month, 1))} />
@@ -340,8 +360,8 @@ export function ExpensesListScreen() {
 /**
  * A tappable group row: chevron, icon (categories only), "Title · 4 items",
  * spent on the right and "+received" under it when the group has income.
- * Collapsed groups look like cards so a fully collapsed month reads as a
- * tidy breakdown.
+ * Open, it is the top of the group's card; collapsed, it is the whole card,
+ * so a fully collapsed month reads as a tidy breakdown.
  */
 function GroupHeader({ section, onPress }: { section: ListSection; onPress: () => void }) {
   return (
@@ -389,13 +409,12 @@ function NavArrow({ icon, label, onPress }: { icon: IoniconName; label: string; 
   );
 }
 
-function Separator() {
-  return <View style={styles.separator} />;
-}
-
 const styles = StyleSheet.create({
-  list: { padding: spacing.md, paddingBottom: 96 },
-  separator: { height: spacing.sm },
+  list: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 96 },
+  screenTitle: { ...type.screenTitle, color: colors.text, marginBottom: 14 },
+  // A row's slice of its group card; the last one closes the card.
+  slice: { backgroundColor: colors.surface, paddingHorizontal: spacing.md },
+  sliceLast: { borderBottomLeftRadius: radius.tile, borderBottomRightRadius: radius.tile },
   summary: {
     borderRadius: radius.hero,
     padding: 20,
@@ -405,7 +424,7 @@ const styles = StyleSheet.create({
   summaryCenter: { alignItems: 'center', flex: 1 },
   summaryLabel: { color: colors.onPrimaryMuted, fontSize: 13, fontWeight: '600' },
   summaryTotal: { ...type.balance, color: colors.white, marginTop: spacing.xs },
-  summaryMeta: { color: colors.onPrimaryMuted, fontSize: typography.small, marginTop: spacing.xs, textAlign: 'center' },
+  summaryMeta: { color: colors.onPrimaryMuted, fontSize: 12.5, fontWeight: '600', marginTop: spacing.xs },
   // the hero chip's translucent white: a round button that belongs to the green card
   arrow: {
     width: 44,
@@ -445,36 +464,33 @@ const styles = StyleSheet.create({
   kindChipFill: { paddingVertical: spacing.sm - 1, paddingHorizontal: spacing.md },
   kindChipText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
   kindChipTextSelected: { color: colors.white, fontWeight: '800' },
+  // The group card has no shadow: it is built from slices, and a shadow per slice would show seams.
   groupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    minHeight: 48,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.xs,
-    marginTop: spacing.sm,
-    marginBottom: spacing.sm,
-    borderRadius: radius.md,
-  },
-  groupHeaderCollapsed: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.tile,
     paddingHorizontal: spacing.md,
-    marginBottom: 0,
-    ...shadow.card,
+    marginTop: spacing.sm,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.tile,
+    borderTopRightRadius: radius.tile,
   },
-  pressed: { opacity: 0.8 },
+  groupHeaderCollapsed: { borderRadius: radius.tile },
+  pressed: { backgroundColor: colors.pressed },
   groupTitle: { fontSize: 13, fontWeight: '800', flex: 1, color: colors.text },
   groupCount: { color: colors.textMuted, fontWeight: '500' },
   groupAmounts: { alignItems: 'flex-end' },
   groupTotal: { ...type.listAmount, fontSize: 13, color: colors.text },
   groupIncome: { fontSize: 11.5, fontWeight: '700', color: colors.primaryLight },
-  skeleton: { paddingHorizontal: spacing.md },
+  skeleton: { marginTop: spacing.sm },
   fab: {
     position: 'absolute',
-    right: spacing.lg,
-    bottom: spacing.lg,
-    width: 60,
-    height: 60,
+    right: 18,
+    bottom: spacing.md,
+    width: 56,
+    height: 56,
     borderRadius: radius.full,
     overflow: 'hidden',
     ...shadow.control,

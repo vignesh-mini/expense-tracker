@@ -20,6 +20,8 @@ interface ExpenseItemProps {
    */
   variant?: 'card' | 'plain';
   first?: boolean;
+  /** false under a day heading, where the date would only repeat it */
+  showDate?: boolean;
 }
 
 /**
@@ -39,6 +41,7 @@ export const ExpenseItem = memo(function ExpenseItem({
   onPress,
   variant = 'card',
   first = false,
+  showDate = true,
 }: ExpenseItemProps) {
   const metaMap = useAppSelector(selectCategoryMetaMap);
   const accountNames = useAppSelector(selectAccountNameMap);
@@ -70,7 +73,8 @@ export const ExpenseItem = memo(function ExpenseItem({
         <Text style={styles.meta} numberOfLines={1}>
           {expense.recurringId ? '↻ ' : ''}
           {expense.goalId ? '⚑ ' : ''}
-          {detail} · {formatDateShort(expense.date)}
+          {detail}
+          {showDate ? ` · ${formatDateShort(expense.date)}` : ''}
         </Text>
       </View>
       <Text style={[styles.amount, isIncome && styles.income, isTransfer && styles.transfer]}>{amount}</Text>

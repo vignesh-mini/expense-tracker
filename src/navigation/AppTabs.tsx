@@ -49,7 +49,8 @@ export function AppTabs() {
     >
       {/* Home draws its own greeting row, so the navigator header is off for it. */}
       <Tabs.Screen name="Home" component={HomeScreen} options={{ title: 'Home', headerShown: false }} />
-      <Tabs.Screen name="Expenses" component={ExpensesListScreen} options={{ title: 'Expenses' }} />
+      {/* Lesson 27: draws its own 26/800 title, like Insights. */}
+      <Tabs.Screen name="Expenses" component={ExpensesListScreen} options={{ title: 'Expenses', headerShown: false }} />
       {/* Lesson 27: the tab reads "Insights" and draws its own title row; the route keeps its name. */}
       <Tabs.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Insights', headerShown: false }} />
       <Tabs.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
