@@ -57,7 +57,7 @@ Visibility does not matter here. Lesson 05 said it already: these values ship in
 "cli": { "version": ">= 18.0.1", "appVersionSource": "remote" }
 ```
 
-`remote` means the Android `versionCode` lives on EAS, not in `app.json`. The first build asks you to initialise it; `production` has `autoIncrement: true`, so each store build bumps it by itself and you never ship two builds with the same code.
+`remote` means the Android `versionCode` lives on EAS, not in `app.json`. The first build asks you to initialise it; `preview` and `production` both have `autoIncrement: true`, so every build gets a higher `versionCode` and no two builds ever share one. (The preview profile did not have it at first: four builds went out as versionCode 1, and the phone could not tell them apart. See "When the install fails".)
 
 ```json
 "preview": { "distribution": "internal", "environment": "preview", "android": { "buildType": "apk" } }
@@ -108,6 +108,15 @@ Walk through this on a real phone, in order. Every line is something Expo Go cou
 14. Sign out and back in.
 
 Anything that fails here is a lesson 29 bug, not a reason to skip the list.
+
+## When the install fails
+
+Two failures on a OnePlus (Android 16) during this lesson, both reproduced on the emulator with `adb` so the guesses could stop:
+
+- **"There was a problem parsing the package"** means the file on the phone is not the file EAS made. The phone showed 88.84 MB; the artifact is 88,874,949 bytes (88.87 MB). A copy cut 35 KB short fails on the emulator with `Failed to parse APK file`: the APK is signed as a whole (scheme v2), so a single missing byte breaks the signature and Android reports it as a parse error. Downloads opened from a notification before they finished, and files forwarded through chat apps, are the usual sources. Compare the size in the Files app with the artifact before anything else.
+- **"Something went wrong / App not installed"** with a complete file means the package manager refused it. Stock Android (the emulator) accepts an update with the SAME `versionCode`; the OnePlus installer did not. That is why `preview` now has `autoIncrement: true`: every build is a real update. Uninstalling the old build first also works, and nothing is lost, because the data lives in Firestore.
+
+When a phone only says "something went wrong", plug it in with USB debugging on and run `adb install the.apk`: the exact code (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`, `INSTALL_FAILED_VERSION_DOWNGRADE`, `INSTALL_FAILED_INSUFFICIENT_STORAGE`...) names the fix.
 
 ## What the Play Store will still ask for
 
