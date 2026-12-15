@@ -83,6 +83,22 @@ export const requestPasswordReset = createAsyncThunk<string, string, ThunkConfig
   },
 );
 
+/**
+ * Rename (Profile screen). Like the password reset, it is not in the shared
+ * `loading` matchers: the screen awaits `.unwrap()` and shows its own spinner,
+ * so a rename never greys out the Sign in button somewhere else.
+ */
+export const updateDisplayName = createAsyncThunk<AuthUser, string, ThunkConfig>(
+  'auth/updateDisplayName',
+  async (name, { rejectWithValue }) => {
+    try {
+      return await authService.updateDisplayName(name);
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
 export const signOutUser = createAsyncThunk<void, void, ThunkConfig>('auth/signOut', async (_, { rejectWithValue }) => {
   try {
     await authService.signOutUser();
@@ -116,6 +132,9 @@ const authSlice = createSlice({
       .addCase(signIn.fulfilled, (state, action) => {
         state.user = action.payload;
         state.status = 'signedIn';
+      })
+      .addCase(updateDisplayName.fulfilled, (state, action) => {
+        state.user = action.payload;
       })
       .addCase(signOutUser.fulfilled, (state) => {
         state.user = null;

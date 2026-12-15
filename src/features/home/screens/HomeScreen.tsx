@@ -134,17 +134,25 @@ export function HomeScreen() {
 
   const header = (
     <View style={styles.header}>
-      <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text style={styles.avatarText}>{initial}</Text>
-      </View>
-      <View style={styles.headerText}>
-        <Text style={styles.greeting} numberOfLines={1}>
-          {greetingLine}
-        </Text>
-        <Text style={styles.name} numberOfLines={1}>
-          {firstName}
-        </Text>
-      </View>
+      {/* Avatar + greeting are one tap target: they open Profile (lesson 27). */}
+      <Pressable
+        onPress={() => navigation.navigate('Profile')}
+        style={({ pressed }) => [styles.who, pressed && styles.whoPressed]}
+        accessibilityRole="button"
+        accessibilityLabel={`${firstName}. Open profile`}
+      >
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>{initial}</Text>
+        </View>
+        <View style={styles.headerText}>
+          <Text style={styles.greeting} numberOfLines={1}>
+            {greetingLine}
+          </Text>
+          <Text style={styles.name} numberOfLines={1}>
+            {firstName}
+          </Text>
+        </View>
+      </Pressable>
       <Pressable
         onPress={() => navigation.navigate('Notifications')}
         style={({ pressed }) => [styles.bell, pressed && styles.bellPressed]}
@@ -401,6 +409,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { fontSize: 17, fontWeight: '800', color: colors.white },
+  who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  whoPressed: { opacity: 0.7 },
   headerText: { flex: 1 },
   greeting: { ...type.greeting, color: colors.textMuted },
   name: { ...type.name, color: colors.text },

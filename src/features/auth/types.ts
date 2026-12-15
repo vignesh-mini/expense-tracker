@@ -7,6 +7,8 @@ export interface AuthUser {
   uid: string;
   email: string | null;
   displayName: string | null;
+  /** when the account was created, as an ISO string (Profile's "Member since"); null if Firebase did not say */
+  createdAt: string | null;
 }
 
 /**

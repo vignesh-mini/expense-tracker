@@ -78,6 +78,14 @@ One deliberate change to the spec's numbers: `IconTile` draws its icon at 19px, 
 
 A sweep for the dark theme's leftovers found two patterns across many screens. Small UPPERCASE labels with letter-spacing (13 files) became sentence case, as every label in the spec is. And icon chips without a tint (Accounts, Loans, Goals, Recurring, Reports, Budget) rendered as plain grey squares, so `IconTile` now washes its own `color` at 12% when no `tint` is passed: fixing the component fixed every caller, including future ones. The Budget screen's caps moved into one white card of rows with pale input fields.
 
+## A Profile screen
+
+Tapping your name on Home, or your card in Settings, opens `ProfileScreen` (`src/features/profile/`): avatar, name, email and "Member since", a field to rename yourself, four tint tiles (transactions, accounts, active goals, tracking since), and rows for the ledger, a password reset email and sign out, each confirmed first. Three things are worth noticing:
+
+- The numbers come from a pure `summarizeProfile` (tested) wrapped in `selectProfileStats`. The screen counts nothing itself.
+- Firebase's `updateProfile` changes the name but does NOT fire `onAuthStateChanged`, so the `updateDisplayName` thunk returns the new plain user and the slice stores it; otherwise the Home greeting would keep the old name until the next launch.
+- "Member since" needs the account's creation time, so `AuthUser` gained `createdAt`. `metadata.creationTime` is a date string like "Mon, 15 Dec 2026 10:00:00 GMT"; `toAuthUser` converts it to ISO so it stays serializable and sorts and slices like every other date in the app.
+
 ## Where the app departs from the spec on purpose
 
 The spec draws a flat, full-width white tab bar with a mint pill behind the active icon. After trying it, the user preferred lesson 26's **floating pill** with the active tab as a raised tile popping above it, so `FloatingTabBar` keeps that shape and takes only Fresh Light's colours: a white pill with the card shadow, a mint tile with an emerald icon, and a 3px white ring that separates the tile from the page where it overhangs. A spec is a starting point, not a contract with the person who uses the app.

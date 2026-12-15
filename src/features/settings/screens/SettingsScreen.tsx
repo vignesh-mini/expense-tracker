@@ -214,7 +214,13 @@ export function SettingsScreen() {
         Settings
       </Text>
       {/* ----- profile: who, and which ledger ----- */}
-      <View style={styles.profile}>
+      {/* The whole card opens Profile (lesson 27); the ledger pill inside keeps its own tap. */}
+      <Pressable
+        onPress={() => navigation.navigate('Profile')}
+        style={({ pressed }) => [styles.profile, pressed && styles.profilePressed]}
+        accessibilityRole="button"
+        accessibilityLabel="Open profile"
+      >
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{initial}</Text>
         </View>
@@ -242,7 +248,8 @@ export function SettingsScreen() {
             </Text>
           </Pressable>
         ) : null}
-      </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
 
       {/* ----- sections ----- */}
       {sections.map((section) => {
@@ -350,6 +357,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { fontSize: 17, fontWeight: '800', color: colors.white },
+  profilePressed: { backgroundColor: colors.pressed },
   profileText: { flex: 1 },
   name: { ...type.cardTitle, color: colors.text },
   email: { ...type.caption, color: colors.textMuted, marginTop: 2 },

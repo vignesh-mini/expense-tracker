@@ -21,7 +21,14 @@ import type { AuthUser, Credentials, SignUpInput } from './types';
 
 /** Firebase User (class with methods) -> plain serializable object. */
 export function toAuthUser(user: User): AuthUser {
-  return { uid: user.uid, email: user.email, displayName: user.displayName };
+  // metadata.creationTime is a date STRING like "Mon, 15 Dec 2026 10:00:00 GMT"; store ISO, which sorts and slices.
+  const created = user.metadata.creationTime ? new Date(user.metadata.creationTime) : null;
+  return {
+    uid: user.uid,
+    email: user.email,
+    displayName: user.displayName,
+    createdAt: created && !Number.isNaN(created.getTime()) ? created.toISOString() : null,
+  };
 }
 
 export async function signUp({ email, password, displayName }: SignUpInput): Promise<AuthUser> {
@@ -42,6 +49,18 @@ export async function signIn({ email, password }: Credentials): Promise<AuthUser
  */
 export async function sendPasswordReset(email: string): Promise<void> {
   await sendPasswordResetEmail(getFirebaseAuth(), email.trim());
+}
+
+/**
+ * Rename the signed-in user (Profile screen). updateProfile changes the Firebase
+ * profile but does NOT fire onAuthStateChanged, so the caller gets the new
+ * plain user back and the slice stores it.
+ */
+export async function updateDisplayName(name: string): Promise<AuthUser> {
+  const user = getFirebaseAuth().currentUser;
+  if (!user) throw new Error('Not signed in.');
+  await updateProfile(user, { displayName: name.trim() });
+  return { ...toAuthUser(user), displayName: name.trim() };
 }
 
 export async function signOutUser(): Promise<void> {
