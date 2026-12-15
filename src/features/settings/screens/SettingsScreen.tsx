@@ -19,7 +19,7 @@ import { selectLoans } from '@/features/loans/loansSlice';
 import { selectRecurringRules } from '@/features/recurring/recurringSlice';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, layout, radius, shadow, spacing, tints, type, type TintName } from '@/theme';
-import { formatCurrencyShort } from '@/utils/format';
+import { capitalizeWords, formatCurrencyShort } from '@/utils/format';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -204,7 +204,7 @@ export function SettingsScreen() {
         </View>
         <View style={styles.profileText}>
           <Text style={styles.name} numberOfLines={1}>
-            {user?.displayName ?? 'Anonymous'}
+            {capitalizeWords(user?.displayName ?? '') || 'Anonymous'}
           </Text>
           <Text style={styles.email} numberOfLines={1}>
             {user?.email}

@@ -3,6 +3,7 @@ import {
   formatCurrencyShort,
   formatDateShort,
   formatSignedCurrency,
+  capitalizeWords,
   MINUS,
   formatRelativeTime,
   isValidISODate,
@@ -76,5 +77,14 @@ describe('formatSignedCurrency', () => {
     expect(formatSignedCurrency(-140, 'out')).toBe(`${MINUS}₹140.00`);
     expect(formatSignedCurrency(500, 'in')).toBe('+₹500.00');
     expect(formatSignedCurrency(500, 'none')).toBe('₹500.00');
+  });
+});
+
+describe('capitalizeWords', () => {
+  it('uppercases the first letter of each word and leaves the rest as typed', () => {
+    expect(capitalizeWords('vignesh')).toBe('Vignesh');
+    expect(capitalizeWords('vignesh murugan')).toBe('Vignesh Murugan');
+    expect(capitalizeWords('McKenzie')).toBe('McKenzie');
+    expect(capitalizeWords('')).toBe('');
   });
 });

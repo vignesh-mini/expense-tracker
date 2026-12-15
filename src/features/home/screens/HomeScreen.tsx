@@ -33,6 +33,7 @@ import {
   formatCurrencyShort,
   formatDate,
   formatSignedCurrency,
+  capitalizeWords,
   todayISO,
 } from '@/utils/format';
 
@@ -114,7 +115,8 @@ export function HomeScreen() {
     })),
   ].sort((a, b) => a.daysUntil - b.daysUntil);
 
-  const firstName = (user?.displayName ?? '').trim().split(' ')[0] || 'there';
+  // Shown capitalised ("vignesh" -> "Vignesh"); the stored name is left exactly as typed.
+  const firstName = capitalizeWords((user?.displayName ?? '').trim().split(' ')[0]) || 'there';
   const initial = (firstName === 'there' ? (user?.email ?? '?') : firstName).charAt(0).toUpperCase();
   const greetingLine = scope && !scope.own ? `${greeting()} · ${scope.label}` : greeting();
 

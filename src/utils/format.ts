@@ -211,3 +211,12 @@ export function formatSignedCurrency(amount: number, direction: 'out' | 'in' | '
   if (direction === 'in') return `+${value}`;
   return value;
 }
+
+/**
+ * "vignesh murugan" -> "Vignesh Murugan". For DISPLAY only: the name is stored
+ * exactly as the user typed it; we just never show a lowercase name on screen.
+ * Only the first letter of each word changes, so "McKenzie" stays as typed.
+ */
+export function capitalizeWords(text: string): string {
+  return text.replace(/(^|\s)(\S)/g, (_match, space: string, letter: string) => space + letter.toUpperCase());
+}
