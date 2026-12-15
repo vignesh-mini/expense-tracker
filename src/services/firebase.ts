@@ -8,8 +8,8 @@
  * Two real-world details handled here:
  *
  * 1. LAZY initialisation. Nothing touches Firebase until a service actually
- *    needs it. That way the app can start with an empty `.env` and show a
- *    helpful setup screen instead of a red crash box.
+ *    needs it. That way the app can start with an empty `.env` and show the
+ *    setup screen (NotConfiguredScreen, lesson 28) instead of a red crash box.
  *
  * 2. Fast Refresh safety. During development the module can be re-evaluated;
  *    calling initializeApp()/initializeAuth() twice throws, so we reuse the

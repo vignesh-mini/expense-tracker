@@ -1,3 +1,4 @@
+| 28 Release readiness | 30 min | app.json for a real build, EAS env vars, a preview APK, a checklist for the first install |
 # 00 · Start here
 
 ## What you are building
@@ -90,6 +91,7 @@ A bank analogy that holds up well: you never walk into the vault (state) yoursel
 | 25 Household sharing | 60 min | Sharing by rules not by copying, get() in rules, user uid vs ledger uid, idempotent ids |
 | 26 Design refresh | 30 min | Change the design system, not the screens: tones, one page gradient, sheen, press feedback |
 | 27 Fresh Light redesign | 30 min | A whole new theme from a written spec: semantic tokens, tint pairs, spec rules as pure functions |
+| 28 Release readiness | 30 min | app.json for a real build, EAS env vars, a preview APK, a checklist for the first install |
 | 09 Exercises | ongoing | Make it yours |
 
 ## Run it now

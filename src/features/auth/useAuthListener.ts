@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useAppDispatch } from '@/app/hooks';
+import { isFirebaseConfigured } from '@/services/firebase';
 import { signOutUser, subscribeToAuthChanges } from './authService';
 import { userChanged } from './authSlice';
 import { loadRememberMe } from './rememberMe';
@@ -19,6 +20,11 @@ export function useAuthListener(): void {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
+    // Lesson 28: with no config the subscribe call would throw inside this
+    // async block, an unhandled rejection nobody sees. RootNavigator shows the
+    // setup screen instead; there is nothing to listen to.
+    if (!isFirebaseConfigured) return;
+
     let unsubscribe: (() => void) | undefined;
     let cancelled = false;
 

@@ -75,7 +75,9 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 24. [Backup and restore](docs/24-backup-and-restore.md): one JSON file with everything, parsing without trust, idempotent restore by id
 25. [Household sharing](docs/25-household-sharing.md): a household is the owner's ledger, rules that get() a membership list, two uids, deterministic ids against races
 26. [Design refresh](docs/26-design-refresh.md): gradient tones by name, one page gradient, sheened cards, buttons that respond
-27. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+27. [Fresh Light redesign](docs/27-fresh-light-redesign.md): a whole new light theme from a written spec, tint pairs, spec rules as pure functions, a profile screen
+28. [Release readiness](docs/28-release-readiness.md): what a build reads that Expo Go ignored, EAS environment variables, a preview APK, the first-install checklist
+29. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Project map
 
