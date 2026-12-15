@@ -36,7 +36,7 @@ export function Segmented<T extends string>({ options, value, onChange }: Segmen
             accessibilityState={{ selected, checked: selected }}
           >
             {option.icon ? (
-              <Ionicons name={option.icon} size={14} color={selected ? colors.white : colors.textMuted} />
+              <Ionicons name={option.icon} size={16} color={selected ? colors.white : colors.textMuted} />
             ) : null}
             <Text style={[styles.text, selected && styles.textSelected]}>{option.label}</Text>
           </Pressable>

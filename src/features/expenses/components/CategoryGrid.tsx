@@ -51,7 +51,7 @@ export function CategoryGrid({ label, options, value, onChange }: CategoryGridPr
           const tile = (
             <Gradient tone="surface" style={styles.tile}>
               <View style={[styles.iconWash, { backgroundColor: categoryFill(meta) }]}>
-                <Ionicons name={meta.icon} size={24} color={meta.color} />
+                <Ionicons name={meta.icon} size={26} color={meta.color} />
               </View>
               <Text style={[styles.tileLabel, selected && styles.tileLabelSelected]} numberOfLines={2}>
                 {meta.label}
@@ -106,8 +106,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.edgeHighlight,
   },
-  iconWash: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  tileLabel: { fontSize: 11, fontWeight: '600', color: colors.textMuted, textAlign: 'center' },
+  iconWash: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  tileLabel: { fontSize: 11.5, fontWeight: '600', color: colors.text, textAlign: 'center' },
   tileLabelSelected: { color: colors.text },
   badge: {
     position: 'absolute',

@@ -12,7 +12,7 @@ interface FieldLabelProps {
   icon?: IoniconName;
   /** an optional link at the right edge, e.g. "View all" */
   action?: { label: string; onPress: () => void };
-  /** the accent turns primary while the field is focused */
+  /** the label text turns green while the field is focused (the icon is always green, lesson 27) */
   active?: boolean;
 }
 
@@ -23,7 +23,7 @@ interface FieldLabelProps {
 export function FieldLabel({ text, icon, action, active = false }: FieldLabelProps) {
   return (
     <View style={styles.row}>
-      {icon ? <Ionicons name={icon} size={14} color={active ? colors.primaryLight : colors.textMuted} /> : null}
+      {icon ? <Ionicons name={icon} size={16} color={colors.primaryLight} /> : null}
       <Text style={[styles.text, active && styles.textActive]}>{text}</Text>
       {action ? (
         <Pressable onPress={action.onPress} hitSlop={8} accessibilityRole="button" style={styles.action}>
