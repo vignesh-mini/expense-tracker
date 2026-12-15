@@ -12,7 +12,7 @@ import { Screen } from '@/components/Screen';
 import { SkeletonHero, SkeletonRows } from '@/components/Skeleton';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, typography } from '@/theme';
-import { formatCurrency } from '@/utils/format';
+import { formatCurrency, formatCurrencyShort, formatSignedCurrency } from '@/utils/format';
 import { isLiability, selectAccountBalances, selectNetWorth, type AccountBalance } from '../selectors';
 import { ACCOUNT_TYPE_META } from '../types';
 
@@ -70,6 +70,9 @@ export function AccountsScreen({ navigation }: Props) {
 function AccountRow({ row, onPress }: { row: AccountBalance; onPress: () => void }) {
   const meta = ACCOUNT_TYPE_META[row.account.type];
   const owed = isLiability(row.account) && row.balance < 0;
+  // A bank or cash account below zero is overdrawn: show the minus and say so.
+  // (Only a card's negative balance is "owed", which is why that case alone drops the sign.)
+  const overdrawn = !isLiability(row.account) && row.balance < 0;
   return (
     <Pressable
       onPress={onPress}
@@ -82,13 +85,16 @@ function AccountRow({ row, onPress }: { row: AccountBalance; onPress: () => void
         <Text style={styles.rowTitle} numberOfLines={1}>
           {row.account.name}
         </Text>
-        <Text style={styles.rowMeta}>
-          {meta.label} · in {formatCurrency(row.inflow)} · out {formatCurrency(row.outflow)}
+        <Text style={styles.rowMeta} numberOfLines={1}>
+          {meta.label} · in {formatCurrencyShort(row.inflow)} · out {formatCurrencyShort(row.outflow)}
         </Text>
       </View>
       <View style={styles.rowRight}>
-        <Text style={[styles.rowBalance, owed && styles.owed]}>{formatCurrency(Math.abs(row.balance))}</Text>
+        <Text style={[styles.rowBalance, (owed || overdrawn) && styles.owed]}>
+          {overdrawn ? formatSignedCurrency(row.balance, 'out') : formatCurrency(Math.abs(row.balance))}
+        </Text>
         {owed ? <Text style={styles.owedLabel}>owed</Text> : null}
+        {overdrawn ? <Text style={styles.owedLabel}>overdrawn</Text> : null}
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
     </Pressable>
