@@ -11,7 +11,8 @@ import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing } from '@/theme';
 import { clearAuthError, selectAuthError, selectAuthLoading, signUp } from '../authSlice';
 import { AuthBackground } from '../components/AuthBackground';
-import { AuthCard, DividerLink, PagerDots } from '../components/AuthCard';
+import { AuthCard, DividerLink } from '../components/AuthCard';
+import { AuthFooter } from '../components/AuthFooter';
 import { AuthHeader } from '../components/AuthHeader';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SignUp'>;
@@ -126,14 +127,15 @@ export function SignUpScreen({ navigation }: Props) {
           <DividerLink text="Already have an account?" linkText="Sign in" onPress={goBack} />
         </AuthCard>
 
-        <PagerDots active={1} />
+        <AuthFooter />
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.md, paddingBottom: spacing.xl },
+  // flexGrow so AuthFooter can pin its privacy line to the bottom of a tall screen.
+  content: { flexGrow: 1, padding: spacing.md, paddingBottom: spacing.lg },
   input: {
     minHeight: 54,
     backgroundColor: colors.surfaceElevated,

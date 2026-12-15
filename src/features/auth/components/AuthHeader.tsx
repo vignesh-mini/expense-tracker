@@ -1,22 +1,21 @@
 import { Image, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
-import { colors, shadow, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 
-// Metro bundles the images and hands us numeric asset ids; relative because assets/ sits outside src/.
-const LOGO = require('../../../../assets/logo.png');
+// Metro bundles the image and hands us a numeric asset id; relative because assets/ sits outside src/.
 const WORDMARK = require('../../../../assets/wordmark.png');
 
 /**
- * Logo tile, the designed "Kanaku / Vazhaku" wordmark (a transparent PNG,
- * so it sits on any background) and the tagline.
+ * The designed "Kanaku / Vazhaku" wordmark (a transparent PNG with white and
+ * gold letters, so it needs the green panel behind it) and the tagline.
+ *
+ * Lesson 27: the logo tile above it is gone. The logo already spells the name,
+ * so the screen said "Kanaku Vazhaku" twice in a row; the logo is the app icon
+ * the user tapped to get here anyway. Dropping it lifts the form ~100px.
  */
 export function AuthHeader() {
   return (
     <View style={styles.wrapper}>
-      <View style={styles.logoTile}>
-        <Image source={LOGO} style={styles.logo} accessibilityLabel="Kanaku Vazhaku logo" />
-      </View>
-
       <Image source={WORDMARK} style={styles.wordmark} resizeMode="contain" accessibilityLabel="Kanaku Vazhaku" />
 
       <Text style={styles.tagline}>
@@ -28,17 +27,8 @@ export function AuthHeader() {
 
 const styles = StyleSheet.create({
   wrapper: { alignItems: 'center', paddingTop: spacing.lg, paddingBottom: spacing.lg },
-  logoTile: {
-    width: 96,
-    height: 96,
-    borderRadius: 26,
-    overflow: 'hidden',
-    marginBottom: spacing.sm,
-    ...shadow.glow,
-  },
-  logo: { width: 96, height: 96 },
   // the source is 740 x 336, so keep the 2.2 : 1 ratio
-  wordmark: { width: 220, height: 100 },
+  wordmark: { width: 240, height: 109 },
   tagline: { color: colors.onPrimaryMuted, fontSize: 13, fontWeight: '600', letterSpacing: 0.5, marginTop: spacing.xs },
   dot: { color: colors.setAside },
 });

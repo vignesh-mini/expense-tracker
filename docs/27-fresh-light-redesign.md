@@ -61,6 +61,12 @@ Home (spec 9.1) is header → balance card → four tint tiles → quick actions
 
 Forgot password now asks first (`dialog.confirm`, Yes / No) and only then sends the Firebase reset email: an email to the user is an outward action a stray tap should not trigger.
 
+## The space under the auth card
+
+The pager dots under the login card promised swipeable pages that did not exist, so they are gone. `AuthFooter` fills the space with three small pills on one line (Track, Goals, Share, in the same tint pairs Home uses for those ideas) and one quiet privacy line. The screen's content `View` has `flexGrow: 1`, and the footer grows into the leftover space with `justifyContent: 'flex-end'`, so the pills and the privacy line sit together at the foot of a tall screen; on a small one they follow the card and the page scrolls.
+
+The header lost its logo tile too: the logo already spells "Kanaku Vazhaku", so the screen said the name twice in a row. The wordmark alone (on the green panel) is the brand, the panel shrank from 360 to 270px, and the form moved up by about 100px. The short accent bar under the card's subtitle went as well: one accent per area, and the Sign in button is that accent.
+
 ## Try it
 
 1. Change `tints.mint.fill` and watch the In tile, the active tab pill, "Add income" and the Health chips change together.

@@ -13,7 +13,8 @@ import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, typography } from '@/theme';
 import { clearAuthError, requestPasswordReset, selectAuthError, selectAuthLoading, signIn } from '../authSlice';
 import { AuthBackground } from '../components/AuthBackground';
-import { AuthCard, DividerLink, PagerDots } from '../components/AuthCard';
+import { AuthCard, DividerLink } from '../components/AuthCard';
+import { AuthFooter } from '../components/AuthFooter';
 import { AuthHeader } from '../components/AuthHeader';
 import { loadRememberMe, saveRememberMe } from '../rememberMe';
 
@@ -150,14 +151,15 @@ export function LoginScreen({ navigation }: Props) {
           <DividerLink text="New here?" linkText="Create an account" onPress={goToSignUp} />
         </AuthCard>
 
-        <PagerDots active={0} />
+        <AuthFooter />
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.md, paddingBottom: spacing.xl },
+  // flexGrow so AuthFooter can pin its privacy line to the bottom of a tall screen.
+  content: { flexGrow: 1, padding: spacing.md, paddingBottom: spacing.lg },
   input: {
     minHeight: 54,
     backgroundColor: colors.surfaceElevated,

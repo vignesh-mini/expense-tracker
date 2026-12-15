@@ -29,7 +29,8 @@ export function AuthBackground() {
 
 const styles = StyleSheet.create({
   panel: {
-    height: 360,
+    // the header (wordmark + tagline) is ~200px; the card overlaps the last ~60
+    height: 270,
     backgroundColor: colors.hero,
     borderBottomLeftRadius: radius.hero,
     borderBottomRightRadius: radius.hero,
