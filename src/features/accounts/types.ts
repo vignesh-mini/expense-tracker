@@ -22,10 +22,10 @@ export interface AccountTypeMeta {
 }
 
 export const ACCOUNT_TYPE_META: Record<AccountType, AccountTypeMeta> = {
-  cash: { label: 'Cash', icon: 'cash-outline', color: '#34D399', liability: false },
-  bank: { label: 'Bank', icon: 'business-outline', color: '#60A5FA', liability: false },
-  card: { label: 'Credit card', icon: 'card-outline', color: '#F472B6', liability: true },
-  wallet: { label: 'UPI / wallet', icon: 'phone-portrait-outline', color: '#A78BFA', liability: false },
+  cash: { label: 'Cash', icon: 'cash-outline', color: '#1D5A41', liability: false },
+  bank: { label: 'Bank', icon: 'business-outline', color: '#1F5C8A', liability: false },
+  card: { label: 'Credit card', icon: 'card-outline', color: '#8A1F4E', liability: true },
+  wallet: { label: 'UPI / wallet', icon: 'phone-portrait-outline', color: '#3A3F8F', liability: false },
 };
 
 /** What the user fills in on the form. */

@@ -11,7 +11,7 @@ import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
 import { SkeletonHero, SkeletonRows } from '@/components/Skeleton';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius, shadow, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 import { formatCurrency } from '@/utils/format';
 import { isLiability, selectAccountBalances, selectNetWorth, type AccountBalance } from '../selectors';
 import { ACCOUNT_TYPE_META } from '../types';
@@ -96,9 +96,9 @@ function AccountRow({ row, onPress }: { row: AccountBalance; onPress: () => void
 }
 
 const styles = StyleSheet.create({
-  hero: { borderRadius: radius.xl, padding: spacing.lg, marginBottom: spacing.lg, ...shadow.glow },
-  heroLabel: { color: colors.onPrimaryMuted, fontSize: typography.small, textTransform: 'uppercase', letterSpacing: 1 },
-  heroValue: { color: colors.white, fontSize: 36, fontWeight: '700', marginTop: spacing.xs },
+  hero: { borderRadius: radius.hero, padding: 20, marginBottom: 14 },
+  heroLabel: { color: colors.onPrimaryMuted, fontSize: 13, fontWeight: '600' },
+  heroValue: { color: colors.white, fontSize: 36, fontWeight: '800', letterSpacing: -1, marginTop: spacing.xs },
   heroMeta: { color: colors.onPrimaryMuted, fontSize: typography.small, marginTop: spacing.xs },
   row: {
     flexDirection: 'row',

@@ -34,7 +34,8 @@ export function summarizeGoal(goal: Goal, contributions: Transaction[], today: s
   const saved = goal.startingAmount + contributions.reduce((sum, item) => sum + item.amount, 0);
   const remaining = Math.max(goal.targetAmount - saved, 0);
   const done = goal.closed || remaining === 0;
-  const percent = goal.targetAmount > 0 ? Math.min(100, Math.round((saved / goal.targetAmount) * 100)) : 0;
+  // Rounded DOWN (Fresh Light spec 10.1): 99.6% must not read as 100% before the goal is reached.
+  const percent = goal.targetAmount > 0 ? Math.min(100, Math.floor((saved / goal.targetAmount) * 100)) : 0;
   const monthsLeft = goal.targetDate && !done ? monthsToContribute(today, goal.targetDate) : null;
   const neededPerMonth = monthsLeft !== null ? remaining / monthsLeft : null;
   return { goal, saved, remaining, percent, monthsLeft, neededPerMonth, done };

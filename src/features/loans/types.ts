@@ -21,15 +21,15 @@ export const LOAN_TYPES = ['personal', 'gold', 'vehicle', 'home', 'education', '
 export type LoanType = (typeof LOAN_TYPES)[number];
 
 export const LOAN_TYPE_META: Record<LoanType, { label: string; icon: IoniconName; color: string }> = {
-  personal: { label: 'Personal', icon: 'person-outline', color: '#60A5FA' },
-  gold: { label: 'Gold loan', icon: 'diamond-outline', color: '#FACC15' },
-  vehicle: { label: 'Vehicle', icon: 'car-sport-outline', color: '#34D399' },
-  home: { label: 'Home', icon: 'home-outline', color: '#F472B6' },
-  education: { label: 'Education', icon: 'school-outline', color: '#A78BFA' },
-  credit_card: { label: 'Credit card', icon: 'card-outline', color: '#FB923C' },
+  personal: { label: 'Personal', icon: 'person-outline', color: '#1F5C8A' },
+  gold: { label: 'Gold loan', icon: 'diamond-outline', color: '#7A5410' },
+  vehicle: { label: 'Vehicle', icon: 'car-sport-outline', color: '#1D5A41' },
+  home: { label: 'Home', icon: 'home-outline', color: '#8A1F4E' },
+  education: { label: 'Education', icon: 'school-outline', color: '#3A3F8F' },
+  credit_card: { label: 'Credit card', icon: 'card-outline', color: '#8A2F1F' },
   // "kai kadan": an informal loan between people, usually interest-free
-  hand: { label: 'Hand loan', icon: 'people-outline', color: '#2DD4BF' },
-  other: { label: 'Other', icon: 'ellipsis-horizontal-circle-outline', color: '#94A3B8' },
+  hand: { label: 'Hand loan', icon: 'people-outline', color: '#145E5A' },
+  other: { label: 'Other', icon: 'ellipsis-horizontal-circle-outline', color: '#5B6B63' },
 };
 
 export interface LoanInput {

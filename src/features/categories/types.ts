@@ -51,14 +51,15 @@ export const CATEGORY_ICON_CHOICES = [
 
 /** Colours are assigned round-robin, so the user has one less decision to make. */
 export const CATEGORY_COLOR_CHOICES = [
-  '#F472B6',
-  '#2DD4BF',
-  '#A78BFA',
-  '#FB923C',
-  '#60A5FA',
-  '#4ADE80',
-  '#F87171',
-  '#C084FC',
-  '#38BDF8',
-  '#FBBF24',
+  // Mid-dark hues (lesson 27): an icon in these reads on a white card and on its own 12% wash.
+  '#B83A6B',
+  '#14857E',
+  '#5A5FC7',
+  '#C2622D',
+  '#2E78B7',
+  '#2E9A6E',
+  '#C2412D',
+  '#8A4FBF',
+  '#1F8FB0',
+  '#B7861A',
 ] as const;

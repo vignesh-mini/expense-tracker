@@ -8,10 +8,9 @@ import { selectExpensesLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { BarChart, type BarChartPoint } from '@/components/charts/BarChart';
-import { EmptyState } from '@/components/EmptyState';
+import { isDayTick } from '@/components/charts/scale';
 import { Screen } from '@/components/Screen';
 import { SkeletonDashboard } from '@/components/Skeleton';
-import { selectAccountBalances, selectNetWorth } from '@/features/accounts/selectors';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
 import { BudgetProgressRow } from '@/features/budgets/components/BudgetProgressRow';
 import { selectBudgetAlerts, selectBudgetLines, selectHasBudget } from '@/features/budgets/selectors';
@@ -32,38 +31,48 @@ import {
   type MonthComparison,
   type TimePoint,
 } from '@/features/expenses/selectors';
-import { colors, radius, spacing, typography } from '@/theme';
+import { chart, colors, layout, radius, shadow, spacing, type } from '@/theme';
 import {
   currentMonthKey,
   currentYearKey,
   daysInMonth,
   formatCurrency,
-  formatDate,
+  formatCurrencyShort,
+  formatDateShort,
   formatMonth,
   formatMonthShort,
   shiftMonth,
   todayISO,
 } from '@/utils/format';
-import { AccountsCard } from '../components/AccountsCard';
 import { CashFlowCard } from '../components/CashFlowCard';
 import { PeriodHeader, type Period } from '../components/PeriodHeader';
 import { StatTile } from '../components/StatTile';
 
 /**
- * The dashboard contains almost no calculation code. Everything heavy is a
- * memoized selector; what remains here is "which of the two periods am I
- * showing" plus a few one-liners (average, peak) that are cheap enough to
- * recompute on every render.
+ * Insights (the "Dashboard" route; Fresh Light spec 9.2). Top to bottom:
  *
- * Hooks cannot be called conditionally, so BOTH the month and the year
- * selectors run on every render. That is fine: memoized selectors return the
- * cached result instantly when their inputs did not change.
+ *   title + Month | Year     month switcher
+ *   cash-flow card           money in, split into spent / set aside / left
+ *   two stat tiles           daily average, top day
+ *   spending by day          one bar per day so far, the peak in red
+ *   Reports & export         the long view (lesson 22)
+ *
+ * followed by the breakdowns the spec has not drawn yet (by category, income
+ * sources, budget) in plain white cards.
+ *
+ * The screen contains almost no calculation code. Everything heavy is a
+ * memoized selector; what remains is "which of the two periods am I showing"
+ * plus a few one-liners (average, peak). Hooks cannot be called conditionally,
+ * so BOTH the month and the year selectors run on every render; memoized
+ * selectors return their cached result instantly when nothing changed.
  */
 export function DashboardScreen() {
   const navigation = useNavigation();
   const [period, setPeriod] = useState<Period>('month');
   const [month, setMonth] = useState(currentMonthKey);
   const [year, setYear] = useState(currentYearKey);
+  // The tapped bar, shown in the chart header instead of the average (spec 11.1 "tooltip").
+  const [selectedBar, setSelectedBar] = useState<BarChartPoint | null>(null);
 
   // ----- month data -----
   const monthTotal = useAppSelector((state) => selectMonthTotal(state, month));
@@ -83,144 +92,150 @@ export function DashboardScreen() {
   const yearFlow = useAppSelector((state) => selectYearCashFlow(state, year));
   const yearIncomeByCategory = useAppSelector((state) => selectYearIncomeByCategory(state, year));
 
-  // ----- accounts (lesson 15): balances are derived from the same transactions -----
-  const accountRows = useAppSelector(selectAccountBalances);
-  const netWorth = useAppSelector(selectNetWorth);
-
   const isMonth = period === 'month';
   const today = todayISO();
   const thisMonth = currentMonthKey();
   const thisYear = currentYearKey();
 
   const total = isMonth ? monthTotal : yearTotal;
-  const series: TimePoint[] = isMonth ? dailyTotals : monthlyTotals;
   const byCategory = isMonth ? monthByCategory : yearByCategory;
   const flow = isMonth ? monthFlow : yearFlow;
   const incomeByCategory = isMonth ? monthIncomeByCategory : yearIncomeByCategory;
   const isCurrentPeriod = isMonth ? month === thisMonth : year === thisYear;
 
   // Averages only over slots that have HAPPENED: dividing this month's total
-  // by 31 on the 5th would make every month look cheap.
+  // by 31 on the 5th would make every month look cheap. The chart follows the
+  // same rule for days (the spec's December frame, drawn on the 15th, shows 15 bars).
   const elapsed = isMonth ? elapsedDays(month, today) : elapsedMonths(year, thisMonth);
   const average = elapsed > 0 ? total / elapsed : 0;
+  const series: TimePoint[] = isMonth ? dailyTotals.slice(0, elapsed) : monthlyTotals;
   const peak = series.reduce<TimePoint | null>(
     (best, point) => (point.total > (best?.total ?? 0) ? point : best),
     null,
   );
+  const peakName = peak ? (isMonth ? formatDateShort(peak.key, today) : formatMonthShort(peak.key)) : '';
 
-  const chartData: BarChartPoint[] = series.map((point) => ({
+  const chartData: BarChartPoint[] = series.map((point, index) => ({
     key: point.key,
-    label: point.label,
-    title: isMonth ? formatDate(point.key) : formatMonth(point.key),
+    // Days: 1, 5, 10, 15 ... Months: J F M A M J J A S O N D.
+    label: isMonth ? (isDayTick(index + 1) ? String(index + 1) : null) : formatMonthShort(point.key).charAt(0),
+    title: isMonth ? formatDateShort(point.key, today) : formatMonth(point.key),
     value: point.total,
   }));
+  const chartSummary =
+    `Spending by ${isMonth ? 'day' : 'month'}, average ${formatCurrencyShort(average)}` +
+    (peak ? `, highest ${formatCurrencyShort(peak.total)} on ${peakName}` : '');
 
   const budgetStatusByCategory = new Map(budgetLines.map((line) => [line.key, line.status]));
 
+  // Changing what is shown clears the tapped bar in the same event (never in an effect).
   const shift = (delta: number) => {
+    setSelectedBar(null);
     if (isMonth) setMonth(shiftMonth(month, delta));
     else setYear(String(Number(year) + delta));
   };
-  const jumpToNow = () => {
-    setMonth(thisMonth);
-    setYear(thisYear);
+  const changePeriod = (next: Period) => {
+    setSelectedBar(null);
+    setPeriod(next);
   };
   const openBudget = () => navigation.navigate('Budget');
-  const openAccounts = () => navigation.navigate('Accounts');
   const addIncome = () => navigation.navigate('AddEditExpense', { kind: 'income' });
   // The row knows its category, the screen knows the period: together they are the params.
   const openCategory = (category: string) =>
     navigation.navigate('CategoryExpenses', { category, period: isMonth ? month : year });
 
+  const header = (
+    <PeriodHeader
+      title="Insights"
+      period={period}
+      onPeriodChange={changePeriod}
+      label={isMonth ? formatMonth(month) : year}
+      onPrev={() => shift(-1)}
+      onNext={() => shift(1)}
+      canGoNext={!isCurrentPeriod}
+    />
+  );
+
   // First load (lesson 26): grey cards in the real layout instead of a flash of zeros.
   const loading = useAppSelector(selectExpensesLoading);
   if (loading) {
     return (
-      <Screen scroll edges={[]}>
+      <Screen scroll edges={['top']}>
+        <View style={styles.top}>{header}</View>
         <SkeletonDashboard />
       </Screen>
     );
   }
 
   return (
-    <Screen scroll edges={[]}>
-      <PeriodHeader
-        period={period}
-        onPeriodChange={setPeriod}
-        label={isMonth ? formatMonth(month) : year}
-        onPrev={() => shift(-1)}
-        onNext={() => shift(1)}
-        showNow={!isCurrentPeriod}
-        onNow={jumpToNow}
-      />
+    <Screen scroll edges={['top']}>
+      <View style={styles.top}>{header}</View>
 
       {isMonth ? <BudgetAlertBanner alerts={alerts} onPress={openBudget} /> : null}
 
       <CashFlowCard flow={flow} onAddIncome={addIncome} />
-      {/* Lesson 22: the longer view lives on its own screen. */}
-      <View style={styles.reportsRow}>
-        <Button
-          title="Reports & export"
-          variant="secondary"
-          size="sm"
-          icon="trending-up-outline"
-          onPress={() => navigation.navigate('Reports')}
-        />
-      </View>
 
       <View style={styles.tiles}>
-        <StatTile label={isMonth ? 'Daily avg' : 'Monthly avg'} value={formatCurrency(average)} />
         <StatTile
-          label={isMonth ? 'Top day' : 'Top month'}
-          value={peak && peak.total > 0 ? formatCurrency(peak.total) : '-'}
-          hint={peak && peak.total > 0 ? (isMonth ? formatDate(peak.key) : formatMonthShort(peak.key)) : undefined}
+          label={isMonth ? 'Daily average' : 'Monthly average'}
+          value={formatCurrency(average)}
+          tint="lavender"
+        />
+        <StatTile
+          label={peak ? `${isMonth ? 'Top day' : 'Top month'} · ${peakName}` : isMonth ? 'Top day' : 'Top month'}
+          value={peak ? formatCurrency(peak.total) : '—'}
+          tint="peach"
         />
       </View>
 
       {isMonth ? <ComparisonLine comparison={comparison} month={month} /> : null}
 
-      {total === 0 && flow.income === 0 ? (
-        <EmptyState
-          icon="bar-chart-outline"
-          title={`Nothing in ${isMonth ? formatMonth(month) : year}`}
-          message="Add a few expenses to see where your money goes."
-        />
-      ) : (
-        <>
-          <Card title={isMonth ? 'Spending by day' : 'Spending by month'}>
-            <BarChart
-              data={chartData}
-              highlightKey={isMonth ? today : thisMonth}
-              labelEvery={isMonth ? 5 : 1}
-              referenceValue={average}
-              referenceLabel="avg"
-              formatValue={formatCurrency}
+      {/* ----- 8.12 Spending by day ----- */}
+      <View style={styles.chartCard}>
+        <View style={styles.chartHeader}>
+          <Text style={styles.chartTitle}>{isMonth ? 'Spending by day' : 'Spending by month'}</Text>
+          <Text style={styles.chartMeta} numberOfLines={1}>
+            {selectedBar
+              ? `${selectedBar.title} · ${formatCurrency(selectedBar.value)}`
+              : `avg ${formatCurrencyShort(average)}`}
+          </Text>
+        </View>
+        <BarChart data={chartData} average={average} onSelect={setSelectedBar} accessibilityLabel={chartSummary} />
+      </View>
+
+      {/* ----- 8.13 the primary button: label left, arrow right ----- */}
+      <Pressable
+        onPress={() => navigation.navigate('Reports')}
+        style={({ pressed }) => [styles.reports, pressed && styles.reportsPressed]}
+        accessibilityRole="button"
+        accessibilityLabel="Reports and export"
+      >
+        <Text style={styles.reportsText}>Reports & export</Text>
+        <Ionicons name="arrow-up-outline" size={18} color={colors.white} style={styles.reportsArrow} />
+      </Pressable>
+
+      {/* ----- not yet drawn in the spec: the breakdowns, as plain white cards ----- */}
+      {byCategory.length > 0 ? (
+        <Card title="By category">
+          {byCategory.map((row, index) => (
+            <CategoryRow
+              key={row.category}
+              row={row}
+              first={index === 0}
+              budgetStatus={isMonth ? budgetStatusByCategory.get(row.category) : undefined}
+              onPress={() => openCategory(row.category)}
             />
-          </Card>
-
-          <Card title="By category">
-            {byCategory.map((row, index) => (
-              <CategoryRow
-                key={row.category}
-                row={row}
-                rank={index + 1}
-                budgetStatus={isMonth ? budgetStatusByCategory.get(row.category) : undefined}
-                onPress={() => openCategory(row.category)}
-              />
-            ))}
-          </Card>
-        </>
-      )}
-
-      {incomeByCategory.length > 0 ? (
-        <Card title="Income sources">
-          {incomeByCategory.map((row, index) => (
-            <CategoryRow key={row.category} row={row} rank={index + 1} onPress={() => openCategory(row.category)} />
           ))}
         </Card>
       ) : null}
 
-      <AccountsCard rows={accountRows} netWorth={netWorth} onManage={openAccounts} />
+      {incomeByCategory.length > 0 ? (
+        <Card title="Income sources">
+          {incomeByCategory.map((row, index) => (
+            <CategoryRow key={row.category} row={row} first={index === 0} onPress={() => openCategory(row.category)} />
+          ))}
+        </Card>
+      ) : null}
 
       {isMonth ? (
         <Card title="Budget" action={hasBudget ? { label: 'Edit', onPress: openBudget } : undefined}>
@@ -258,15 +273,15 @@ function elapsedMonths(year: string, thisMonth: string): number {
 function ComparisonLine({ comparison, month }: { comparison: MonthComparison; month: string }) {
   const previousName = formatMonthShort(shiftMonth(month, -1));
   if (comparison.changePercent === null) {
-    return <Text style={styles.comparison}>Nothing recorded in {previousName} to compare against.</Text>;
+    return <Text style={styles.comparison}>Nothing recorded in {previousName} to compare against</Text>;
   }
   const up = comparison.changePercent > 0;
   const same = comparison.changePercent === 0;
-  const color = same ? colors.textMuted : up ? colors.danger : colors.success;
+  const color = same ? colors.textMuted : up ? colors.danger : colors.primaryLight;
   return (
     <View style={styles.comparisonRow}>
-      <Ionicons name={same ? 'remove' : up ? 'trending-up' : 'trending-down'} size={18} color={color} />
-      <Text style={[styles.comparison, { color }]}>
+      <Ionicons name={same ? 'remove' : up ? 'trending-up' : 'trending-down'} size={16} color={color} />
+      <Text style={[styles.comparisonText, { color }]}>
         {same
           ? `Same as ${previousName}`
           : `${Math.abs(comparison.changePercent)}% ${up ? 'more' : 'less'} than ${previousName} (${formatCurrency(
@@ -279,61 +294,82 @@ function ComparisonLine({ comparison, month }: { comparison: MonthComparison; mo
 
 interface CategoryRowProps {
   row: CategoryTotal;
-  rank: number;
+  first: boolean;
   budgetStatus?: BudgetStatus;
   onPress: () => void;
 }
 
-/** A breakdown row is also a link: tap it to see the expenses behind the number. */
-function CategoryRow({ row, rank, budgetStatus, onPress }: CategoryRowProps) {
+/** A breakdown row is also a link: tap it to see the transactions behind the number. */
+function CategoryRow({ row, first, budgetStatus, onPress }: CategoryRowProps) {
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.categoryRow, pressed && styles.categoryRowPressed]}
+      style={({ pressed }) => [styles.categoryRow, !first && styles.categoryDivider, pressed && styles.rowPressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${row.label}, ${row.count} expenses, ${formatCurrency(row.total)}. Show them`}
+      accessibilityLabel={`${row.label}, ${row.count} entries, ${formatCurrency(row.total)}. Show them`}
     >
       <View style={styles.categoryHeader}>
         <View style={[styles.dot, { backgroundColor: row.color }]} />
         <Text style={styles.categoryLabel} numberOfLines={1}>
-          {row.label} <Text style={styles.categoryCount}>({row.count})</Text>
+          {row.label} <Text style={styles.categoryCount}>· {row.count}</Text>
         </Text>
-        {budgetStatus === 'over' ? <Text style={styles.overTag}>over budget</Text> : null}
-        <Text style={styles.categoryAmount}>
-          {formatCurrency(row.total)} <Text style={styles.categoryPercent}>{row.percent}%</Text>
-        </Text>
-        <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+        {budgetStatus === 'over' ? <Text style={styles.overTag}>Over budget</Text> : null}
+        <Text style={styles.categoryAmount}>{formatCurrency(row.total)}</Text>
+        <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
       </View>
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${row.percent}%`, backgroundColor: row.color }]} />
       </View>
-      {rank === 1 ? <Text style={styles.topTag}>Biggest category this period</Text> : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  reportsRow: { alignItems: 'flex-end', marginTop: -spacing.xs, marginBottom: spacing.md },
-  tiles: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
-  comparisonRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.md },
-  comparison: { fontSize: typography.small, color: colors.textMuted, marginBottom: spacing.md, flexShrink: 1 },
-  budgetIntro: { fontSize: typography.body, color: colors.textMuted, marginBottom: spacing.md },
-  // Negative margin + equal padding: the pressed tint reaches the card edge without moving the content.
-  categoryRow: {
-    marginBottom: spacing.xs,
-    marginHorizontal: -spacing.sm,
-    padding: spacing.sm,
-    borderRadius: radius.md,
+  // Screen pads 16 on top; the spec's 26 below the status bar is the other 10.
+  top: { paddingTop: layout.screenTop - spacing.md },
+  tiles: { flexDirection: 'row', gap: layout.grid, marginBottom: layout.block },
+  comparison: { fontSize: 12.5, fontWeight: '600', color: colors.textMuted, marginBottom: layout.block },
+  comparisonRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: layout.block },
+  comparisonText: { fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
+  // ----- 8.12 chart card -----
+  chartCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.cardL,
+    paddingTop: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingBottom: 12,
+    marginBottom: layout.block,
+    ...shadow.card,
   },
-  categoryRowPressed: { backgroundColor: colors.surfaceElevated },
-  categoryHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
-  dot: { width: 10, height: 10, borderRadius: radius.full },
-  categoryLabel: { flex: 1, fontSize: typography.body, fontWeight: '500', color: colors.text },
+  chartHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: 14 },
+  chartTitle: { ...type.cardTitle, flex: 1, color: colors.text },
+  chartMeta: { ...type.label, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  // ----- 8.13 primary button -----
+  reports: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    height: 54,
+    paddingHorizontal: 18,
+    borderRadius: radius.tileL,
+    backgroundColor: colors.hero,
+    marginBottom: layout.block,
+  },
+  reportsPressed: { backgroundColor: colors.heroPressed },
+  reportsText: { ...type.button, color: colors.white },
+  // Ionicons has no arrow-up-right; the up arrow turned 45° is the same glyph.
+  reportsArrow: { transform: [{ rotate: '45deg' }] },
+  budgetIntro: { fontSize: 14, color: colors.textMuted, marginBottom: spacing.md, lineHeight: 20 },
+  // ----- breakdown rows: the -16 margins let the pressed tint reach the card's edges -----
+  categoryRow: { paddingVertical: 10, marginHorizontal: -spacing.md, paddingHorizontal: spacing.md },
+  categoryDivider: { borderTopWidth: 1, borderTopColor: colors.divider },
+  rowPressed: { backgroundColor: colors.pressed },
+  categoryHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: 8 },
+  dot: { width: 8, height: 8, borderRadius: radius.full },
+  categoryLabel: { ...type.listTitle, flex: 1, color: colors.text },
   categoryCount: { color: colors.textMuted, fontWeight: '400' },
-  overTag: { fontSize: 11, fontWeight: '700', color: colors.danger, textTransform: 'uppercase' },
-  categoryAmount: { fontSize: typography.small, fontWeight: '600', color: colors.text },
-  categoryPercent: { color: colors.textMuted, fontWeight: '400' },
-  track: { height: 6, borderRadius: radius.full, backgroundColor: colors.border, overflow: 'hidden' },
+  overTag: { fontSize: 11, fontWeight: '800', color: colors.danger },
+  categoryAmount: { ...type.listAmount, color: colors.text },
+  track: { height: 6, borderRadius: radius.full, backgroundColor: chart.track, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.full },
-  topTag: { fontSize: 11, color: colors.textMuted, marginTop: spacing.xs },
 });

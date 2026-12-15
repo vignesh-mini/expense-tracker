@@ -1,6 +1,9 @@
 import {
   daysInMonth,
   formatCurrencyShort,
+  formatDateShort,
+  formatSignedCurrency,
+  MINUS,
   formatRelativeTime,
   isValidISODate,
   sanitizeAmountInput,
@@ -57,5 +60,21 @@ describe('formatCurrencyShort', () => {
     expect(formatCurrencyShort(15000000)).toBe('₹1.5Cr');
     expect(formatCurrencyShort(8000)).toBe('₹8,000');
     expect(formatCurrencyShort(-250000)).toBe('-₹2.5L');
+  });
+});
+
+describe('formatDateShort', () => {
+  it('drops the year only for the current year', () => {
+    expect(formatDateShort('2026-12-14', '2026-12-15')).toBe('14 Dec');
+    expect(formatDateShort('2025-12-14', '2026-12-15')).toBe('14 Dec 2025');
+  });
+});
+
+describe('formatSignedCurrency', () => {
+  it('uses a true minus sign for money out and a plus for money in', () => {
+    expect(formatSignedCurrency(140, 'out')).toBe(`${MINUS}₹140.00`);
+    expect(formatSignedCurrency(-140, 'out')).toBe(`${MINUS}₹140.00`);
+    expect(formatSignedCurrency(500, 'in')).toBe('+₹500.00');
+    expect(formatSignedCurrency(500, 'none')).toBe('₹500.00');
   });
 });

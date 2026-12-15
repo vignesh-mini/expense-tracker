@@ -12,7 +12,7 @@ interface CheckboxProps {
 
 /**
  * React Native has no checkbox primitive (the old one was removed from core),
- * so this is a Pressable that draws one: a filled blue square with a white
+ * so this is a Pressable that draws one: a filled hero-green square with a white
  * tick when checked, an outlined square otherwise. `accessibilityRole`
  * "checkbox" plus `accessibilityState.checked` is what screen readers need.
  */
@@ -45,7 +45,8 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: colors.edgeHighlight,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },

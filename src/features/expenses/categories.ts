@@ -1,5 +1,6 @@
 import type Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
+import { tints, type TintName } from '@/theme';
 import type { BuiltInCategory, IncomeCategory } from './types';
 
 // Pull the icon-name union straight from the Ionicons component props, so a
@@ -9,7 +10,20 @@ type IoniconName = ComponentProps<typeof Ionicons>['name'];
 export interface CategoryMeta {
   label: string;
   icon: IoniconName;
+  /** the icon, chart and dot colour: the TEXT half of a tint pair, readable on white */
   color: string;
+  /** the pale chip behind the icon (spec 4.3); custom categories have none and get a wash */
+  fill?: string;
+}
+
+/** A built-in's colours come from one tint pair (lesson 27), so icon and chip always match. */
+function tinted(label: string, icon: IoniconName, tint: TintName): CategoryMeta {
+  return { label, icon, color: tints[tint].text, fill: tints[tint].fill };
+}
+
+/** The chip behind a category's icon: its own fill, or its colour at 12% for a custom category. */
+export function categoryFill(meta: CategoryMeta): string {
+  return meta.fill ?? (meta.color.length === 7 ? `${meta.color}1F` : tints.neutral.fill);
 }
 
 /**
@@ -21,44 +35,45 @@ export interface CategoryMeta {
  * (features/categories) and are merged with these by selectCategoryMetaMap.
  */
 export const CATEGORY_META: Record<BuiltInCategory, CategoryMeta> = {
-  food: { label: 'Food & drinks', icon: 'fast-food-outline', color: '#F59E0B' },
-  transport: { label: 'Transport', icon: 'car-outline', color: '#3B82F6' },
+  // Spec 10.4 fixes four of these: Food & drinks = sand, Health = mint, Groceries = lavender, Other = neutral.
+  food: tinted('Food & drinks', 'restaurant-outline', 'sand'),
+  transport: tinted('Transport', 'car-outline', 'sky'),
   // Fuel is split out of Transport: for most households it is the single
   // biggest travel cost and deserves its own budget cap.
-  petrol: { label: 'Petrol', icon: 'speedometer-outline', color: '#14B8A6' },
-  shopping: { label: 'Shopping', icon: 'bag-handle-outline', color: '#EC4899' },
-  bills: { label: 'Bills & utilities', icon: 'receipt-outline', color: '#8B5CF6' },
-  health: { label: 'Health', icon: 'medkit-outline', color: '#10B981' },
-  entertainment: { label: 'Entertainment', icon: 'game-controller-outline', color: '#F97316' },
-  groceries: { label: 'Groceries', icon: 'cart-outline', color: '#22D3EE' },
+  petrol: tinted('Petrol', 'speedometer-outline', 'teal'),
+  shopping: tinted('Shopping', 'bag-handle-outline', 'rose'),
+  bills: tinted('Bills & utilities', 'receipt-outline', 'lavender'),
+  health: tinted('Health', 'medkit-outline', 'mint'),
+  entertainment: tinted('Entertainment', 'game-controller-outline', 'peach'),
+  groceries: tinted('Groceries', 'cart-outline', 'lavender'),
   // Ionicons has no fruit glyph; 'nutrition' is its apple.
-  fruits: { label: 'Fruits', icon: 'nutrition-outline', color: '#FB7185' },
-  vegetables: { label: 'Vegetables', icon: 'leaf-outline', color: '#A3E635' },
-  // Money set aside, not spent. It still counts toward the month total; see lesson 09's stretch ideas.
-  savings: { label: 'Savings', icon: 'cash-outline', color: '#FACC15' },
+  fruits: tinted('Fruits', 'nutrition-outline', 'rose'),
+  vegetables: tinted('Vegetables', 'leaf-outline', 'mint'),
+  // Money set aside, not spent (lesson 21): sand, the "set aside" tint.
+  savings: tinted('Savings', 'cash-outline', 'sand'),
   // Savings = money parked (FD, RD, chit); Investment = money put at risk (SIP, stocks, gold).
-  investment: { label: 'Investment', icon: 'trending-up-outline', color: '#818CF8' },
-  loan: { label: 'Loan & EMI', icon: 'calculator-outline', color: '#D946EF' },
-  other: { label: 'Other', icon: 'ellipsis-horizontal-circle-outline', color: '#94A3B8' },
+  investment: tinted('Investment', 'trending-up-outline', 'sand'),
+  loan: tinted('Loan & EMI', 'calculator-outline', 'peach'),
+  other: tinted('Other', 'ellipsis-horizontal', 'neutral'),
 };
 
 /**
  * Income sources (lesson 15). Same shape as the expense table so the list,
  * the registry and the form treat both kinds the same way. Greens and teals
- * so income reads as "in" next to the warmer expense colours.
+ * so income reads as "in" next to the warmer expense colours (mint and teal tints).
  */
 export const INCOME_META: Record<IncomeCategory, CategoryMeta> = {
-  salary: { label: 'Salary', icon: 'briefcase-outline', color: '#34D399' },
-  business: { label: 'Business', icon: 'storefront-outline', color: '#2DD4BF' },
-  freelance: { label: 'Freelance', icon: 'laptop-outline', color: '#4ADE80' },
-  interest: { label: 'Interest', icon: 'analytics-outline', color: '#A3E635' },
-  rental: { label: 'Rent received', icon: 'home-outline', color: '#86EFAC' },
-  provident_fund: { label: 'PF / retirement', icon: 'shield-checkmark-outline', color: '#FCD34D' },
-  gift: { label: 'Gift', icon: 'gift-outline', color: '#F472B6' },
-  refund: { label: 'Refund', icon: 'return-down-back-outline', color: '#60A5FA' },
-  loan_repaid: { label: 'Loan repaid to me', icon: 'return-up-back-outline', color: '#5EEAD4' },
-  other_income: { label: 'Other income', icon: 'add-circle-outline', color: '#94A3B8' },
+  salary: tinted('Salary', 'briefcase-outline', 'mint'),
+  business: tinted('Business', 'storefront-outline', 'teal'),
+  freelance: tinted('Freelance', 'laptop-outline', 'mint'),
+  interest: tinted('Interest', 'analytics-outline', 'sky'),
+  rental: tinted('Rent received', 'home-outline', 'teal'),
+  provident_fund: tinted('PF / retirement', 'shield-checkmark-outline', 'sand'),
+  gift: tinted('Gift', 'gift-outline', 'rose'),
+  refund: tinted('Refund', 'return-down-back-outline', 'sky'),
+  loan_repaid: tinted('Loan repaid to me', 'return-up-back-outline', 'teal'),
+  other_income: tinted('Other income', 'add-circle-outline', 'neutral'),
 };
 
 /** Money moved between two of your own accounts: neither spent nor earned. */
-export const TRANSFER_META: CategoryMeta = { label: 'Transfer', icon: 'swap-horizontal-outline', color: '#60A5FA' };
+export const TRANSFER_META: CategoryMeta = tinted('Transfer', 'swap-horizontal-outline', 'lavender');

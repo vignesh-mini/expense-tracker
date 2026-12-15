@@ -5,7 +5,8 @@ import { Text } from '@/components/Text';
 import { FieldLabel } from '@/components/FieldLabel';
 import { Gradient } from '@/components/Gradient';
 import type { CategoryOption } from '@/features/categories/selectors';
-import { colors, radius, shadow, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
+import { categoryFill } from '../categories';
 import type { ExpenseCategory } from '../types';
 
 interface CategoryGridProps {
@@ -14,9 +15,6 @@ interface CategoryGridProps {
   value: ExpenseCategory;
   onChange: (id: ExpenseCategory) => void;
 }
-
-/** "#D946EF" -> "#D946EF29": the category colour at 16% alpha, the same wash the list rows use. */
-const wash = (hex: string) => (hex.length === 7 ? `${hex}29` : colors.primarySoft);
 
 /** Two rows of four stay visible; "View all" unfolds the rest. */
 const VISIBLE = 8;
@@ -52,7 +50,7 @@ export function CategoryGrid({ label, options, value, onChange }: CategoryGridPr
           const selected = id === value;
           const tile = (
             <Gradient tone="surface" style={styles.tile}>
-              <View style={[styles.iconWash, { backgroundColor: wash(meta.color) }]}>
+              <View style={[styles.iconWash, { backgroundColor: categoryFill(meta) }]}>
                 <Ionicons name={meta.icon} size={24} color={meta.color} />
               </View>
               <Text style={[styles.tileLabel, selected && styles.tileLabelSelected]} numberOfLines={2}>
@@ -95,7 +93,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
   cell: { width: '25%', padding: spacing.xs },
   cellPressed: { opacity: 0.75, transform: [{ scale: 0.97 }] },
-  frame: { borderRadius: radius.lg + FRAME, padding: FRAME, ...shadow.glow },
+  frame: { borderRadius: radius.lg + FRAME, padding: FRAME },
   frameQuiet: { borderRadius: radius.lg + FRAME, padding: FRAME },
   tile: {
     alignItems: 'center',

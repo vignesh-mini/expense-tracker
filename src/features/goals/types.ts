@@ -44,13 +44,14 @@ export const GOAL_ICON_CHOICES = [
   'heart-outline',
 ] as const satisfies readonly IoniconName[];
 
+// Mid-dark hues (lesson 27) so the ring and icon read on white; the first is the spec's emerald.
 export const GOAL_COLOR_CHOICES = [
-  '#34D399',
-  '#60A5FA',
-  '#F472B6',
-  '#FBBF24',
-  '#A78BFA',
-  '#2DD4BF',
-  '#FB923C',
-  '#38BDF8',
+  '#0B8A5F',
+  '#2E78B7',
+  '#B83A6B',
+  '#B7861A',
+  '#5A5FC7',
+  '#14857E',
+  '#C2622D',
+  '#1F8FB0',
 ] as const;

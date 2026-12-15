@@ -2,8 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
-import { colors, radius, spacing, typography } from '@/theme';
-import { Gradient } from './Gradient';
+import { colors, radius, spacing } from '@/theme';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -14,17 +13,17 @@ interface EmptyStateProps {
 }
 
 /**
- * "Nothing here yet", said kindly. The icon sits in a sheened disc with a
- * faint accent halo (design refresh, lesson 26) so an empty screen still
- * looks designed rather than broken.
+ * "Nothing here yet", said kindly. The icon sits in a white disc inside a
+ * mint halo (Fresh Light, lesson 27) so an empty screen still looks designed
+ * rather than broken.
  */
 export function EmptyState({ icon, title, message }: EmptyStateProps) {
   return (
     <View style={styles.wrapper}>
       <View style={styles.halo}>
-        <Gradient tone="surface" style={styles.disc}>
+        <View style={styles.disc}>
           <Ionicons name={icon} size={30} color={colors.primaryLight} />
-        </Gradient>
+        </View>
       </View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.message}>{message}</Text>
@@ -47,11 +46,10 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.edgeHighlight,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontSize: typography.heading, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  message: { fontSize: typography.body, color: colors.textMuted, textAlign: 'center', maxWidth: 280, lineHeight: 22 },
+  title: { fontSize: 17, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  message: { fontSize: 14, color: colors.textMuted, textAlign: 'center', maxWidth: 280, lineHeight: 20 },
 });

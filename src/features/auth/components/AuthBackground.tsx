@@ -1,30 +1,41 @@
-import { Image, StyleSheet, View } from 'react-native';
-
-// Metro bundles the image and hands us a numeric asset id; relative because assets/ sits outside src/.
-const BACKGROUND = require('../../../../assets/auth-background.png');
+import { StyleSheet, View } from 'react-native';
+import { colors, radius } from '@/theme';
 
 /**
- * The designed background behind the auth screens: one painted image
- * (charcoal and slate with cool-blue sweeps and a dark dome), exported at
- * 1080 x 2160 so it stays sharp on any phone without weighing down the bundle.
+ * The backdrop behind the auth screens.
  *
- * `resizeMode="cover"` scales it to fill whatever size the wrapper measures,
- * cropping a little at the edges on phones with a different aspect ratio;
- * the artwork keeps its important shapes near the centre and corners, so
- * the crop is never noticeable. `pointerEvents="none"` lets taps through.
- *
- * Why an image rather than the SVG layers it replaced? The designer's file
- * has soft, blurred transitions that would take dozens of gradient stops to
- * fake. When the art is the point, ship the art.
+ * Lesson 26 shipped a painted dark image here. Fresh Light (lesson 27) has no
+ * dark pages, so the backdrop is now a hero-green panel across the top, with
+ * the same two decorative rings as Home's balance card. The logo and the
+ * wordmark (white "Kanaku", gold "Vazhaku": art made for a dark ground) sit on
+ * the panel; the white form card overlaps its lower edge onto the pale page.
+ * `pointerEvents="none"` lets taps through; the rings are hidden from screen readers.
  */
 export function AuthBackground() {
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Image source={BACKGROUND} style={styles.image} resizeMode="cover" accessibilityIgnoresInvertColors />
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View style={styles.panel}>
+        <View style={[styles.ring, styles.ringOuter]} />
+        <View style={[styles.ring, styles.ringInner]} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  image: { width: '100%', height: '100%' },
+  panel: {
+    height: 360,
+    backgroundColor: colors.hero,
+    borderBottomLeftRadius: radius.hero,
+    borderBottomRightRadius: radius.hero,
+    overflow: 'hidden',
+  },
+  ring: { position: 'absolute', borderRadius: radius.full, borderColor: colors.whiteFaint },
+  ringOuter: { width: 260, height: 260, top: -90, right: -90, borderWidth: 34 },
+  ringInner: { width: 96, height: 96, top: -8, right: -8, borderWidth: 14 },
 });

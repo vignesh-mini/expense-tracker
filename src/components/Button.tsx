@@ -2,10 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '@/components/Text';
-import { colors, radius, shadow, spacing, typography } from '@/theme';
-import { Gradient } from './Gradient';
+import { colors, radius, shadow, spacing, type } from '@/theme';
 
-/** primary = gradient with a glow, secondary = accent tint, danger = red tint, ghost = glass */
+/** primary = hero green, secondary = mint tint, danger = peach tint, ghost = white with a hairline */
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 type Variant = ButtonVariant;
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -32,18 +31,25 @@ const LABEL_COLOR: Record<Variant, string> = {
   ghost: colors.text,
 };
 
+/** Fill at rest and while pressed (spec 11.2: darken one step, no scale). */
+const FILL: Record<Variant, { rest: string; pressed: string }> = {
+  primary: { rest: colors.hero, pressed: colors.heroPressed },
+  secondary: { rest: colors.primarySoft, pressed: colors.primarySoftPressed },
+  danger: { rest: colors.dangerSoft, pressed: colors.dangerSoftPressed },
+  ghost: { rest: colors.surface, pressed: colors.background },
+};
+
 /**
  * A reusable button.
  *
  * - `Pressable` is the modern press primitive (TouchableOpacity is legacy).
  * - The style prop can be a FUNCTION that receives `{ pressed }`, so we can
- *   give visual feedback without any state: a slight shrink plus a dim.
+ *   give visual feedback without any state.
  * - `loading` swaps the label for a spinner AND disables presses, so a user
  *   cannot double-submit a form while a network request is in flight.
- * - The primary variant is a gradient with a glow (design refresh, lesson
- *   26); the glow is dropped while disabled so a greyed button looks grey.
- *   Secondary and danger are tints; ghost is a glass surface for the quiet
- *   option (a dialog's "Cancel").
+ * - Fresh Light (lesson 27, spec 8.13): the primary button is the flat hero
+ *   green, 54px high, radius 20, label 14.5/800. Pressed darkens the fill one
+ *   step instead of shrinking; disabled is 40% opacity with no shadow.
  */
 export function Button({
   title,
@@ -60,16 +66,6 @@ export function Button({
   const labelColor = LABEL_COLOR[variant];
   const small = size === 'sm';
 
-  const content = loading ? (
-    <ActivityIndicator color={labelColor} />
-  ) : (
-    <View style={styles.row}>
-      {icon && iconPosition === 'left' ? <Ionicons name={icon} size={small ? 16 : 20} color={labelColor} /> : null}
-      <Text style={[styles.label, small && styles.labelSmall, { color: labelColor }]}>{title}</Text>
-      {icon && iconPosition === 'right' ? <Ionicons name={icon} size={small ? 16 : 20} color={labelColor} /> : null}
-    </View>
-  );
-
   return (
     <Pressable
       accessibilityRole="button"
@@ -77,40 +73,40 @@ export function Button({
       onPress={onPress}
       disabled={isDisabled}
       style={({ pressed }) => [
-        styles.wrapper,
-        variant === 'primary' && !isDisabled && styles.glow,
-        pressed && styles.pressed,
+        styles.base,
+        small && styles.baseSmall,
+        { backgroundColor: pressed ? FILL[variant].pressed : FILL[variant].rest },
+        variant === 'ghost' && styles.ghost,
+        variant === 'ghost' && !isDisabled && shadow.card,
         isDisabled && styles.disabled,
         style,
       ]}
     >
-      {variant === 'primary' ? (
-        <Gradient style={[styles.base, small && styles.baseSmall]}>{content}</Gradient>
+      {loading ? (
+        <ActivityIndicator color={labelColor} />
       ) : (
-        <View style={[styles.base, small && styles.baseSmall, styles[variant]]}>{content}</View>
+        <View style={styles.row}>
+          {icon && iconPosition === 'left' ? <Ionicons name={icon} size={small ? 16 : 18} color={labelColor} /> : null}
+          <Text style={[styles.label, small && styles.labelSmall, { color: labelColor }]}>{title}</Text>
+          {icon && iconPosition === 'right' ? <Ionicons name={icon} size={small ? 16 : 18} color={labelColor} /> : null}
+        </View>
       )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: { borderRadius: radius.lg },
-  glow: { ...shadow.glow },
   base: {
-    minHeight: 52,
-    borderRadius: radius.lg,
+    minHeight: 54,
+    borderRadius: radius.tileL,
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
-  baseSmall: { minHeight: 38, paddingHorizontal: spacing.md, borderRadius: radius.md },
+  baseSmall: { minHeight: 40, paddingHorizontal: spacing.md, borderRadius: radius.full },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  secondary: { backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primary },
-  danger: { backgroundColor: colors.dangerSoft, borderWidth: 1, borderColor: colors.danger },
-  ghost: { backgroundColor: colors.whiteFaint, borderWidth: 1, borderColor: colors.edgeHighlight },
-  pressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
-  disabled: { opacity: 0.5 },
-  label: { fontSize: typography.body, fontWeight: '700', letterSpacing: 0.2 },
-  labelSmall: { fontSize: typography.small },
+  ghost: { borderWidth: 1, borderColor: colors.border },
+  disabled: { opacity: 0.4 },
+  label: { ...type.button },
+  labelSmall: { fontSize: 12.5 },
 });

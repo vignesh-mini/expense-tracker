@@ -12,7 +12,7 @@ import { Screen } from '@/components/Screen';
 import { getAccountName, selectAccountNameMap } from '@/features/accounts/selectors';
 import { ExpenseItem } from '@/features/expenses/components/ExpenseItem';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius, shadow, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 import { formatCurrency, formatDate, formatMonth, todayISO } from '@/utils/format';
 import { summarizeLoan } from '../math';
 import { selectLoanById, selectLoanPayments, selectRuleForLoan } from '../selectors';
@@ -154,14 +154,14 @@ function Row({ label, value, highlight }: { label: string; value: string; highli
 
 const styles = StyleSheet.create({
   headerAction: { color: colors.primaryLight, fontWeight: '600', fontSize: typography.body },
-  hero: { borderRadius: radius.xl, padding: spacing.lg, marginBottom: spacing.md, ...shadow.glow },
-  heroLabel: { color: colors.onPrimaryMuted, fontSize: typography.small, textTransform: 'uppercase', letterSpacing: 1 },
-  heroValue: { color: colors.white, fontSize: 36, fontWeight: '700', marginTop: spacing.xs },
+  hero: { borderRadius: radius.hero, padding: 20, marginBottom: 14 },
+  heroLabel: { color: colors.onPrimaryMuted, fontSize: 13, fontWeight: '600' },
+  heroValue: { color: colors.white, fontSize: 36, fontWeight: '800', letterSpacing: -1, marginTop: spacing.xs },
   heroMeta: { color: colors.onPrimaryMuted, fontSize: typography.small, marginTop: spacing.xs },
   track: {
     height: 8,
     borderRadius: radius.full,
-    backgroundColor: '#FFFFFF33',
+    backgroundColor: colors.whiteSoft,
     overflow: 'hidden',
     marginTop: spacing.md,
   },

@@ -2,29 +2,31 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppSelector } from '@/app/hooks';
-import { Gradient } from '@/components/Gradient';
 import { IconTile } from '@/components/IconTile';
 import { getAccountName, selectAccountNameMap } from '@/features/accounts/selectors';
 import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
-import { colors, radius, spacing, typography } from '@/theme';
-import { formatCurrency, formatDate } from '@/utils/format';
+import { colors, radius, shadow, spacing, type } from '@/theme';
+import { formatDateShort, formatSignedCurrency } from '@/utils/format';
+import { categoryFill } from '../categories';
 import type { Transaction } from '../types';
 
 interface ExpenseItemProps {
   expense: Transaction;
   onPress: (id: string) => void;
+  /**
+   * 'card' (default): a white card of its own, for the long lists.
+   * 'plain': a bare row with a divider above it, to sit inside a card (Home's
+   * Recent). `first` drops that divider (spec 8.6: none before the first row).
+   */
+  variant?: 'card' | 'plain';
+  first?: boolean;
 }
 
-/** "#D946EF" -> "#D946EF29": the category colour at 16% alpha, for the tile wash. */
-const wash = (hex: string) => (hex.length === 7 ? `${hex}29` : colors.primarySoft);
-
 /**
- * One row for any kind of transaction. Expenses look as they always did;
- * income is green with a "+"; a transfer shows "From → To" and a muted amount
- * because it is neither spent nor earned.
- *
- * Design refresh (lesson 26): the row is a sheened surface and the icon sits
- * on a wash of its category colour, so a list scans by colour before by text.
+ * One row for any kind of transaction (Fresh Light spec 8.6): a 34px chip in
+ * the category's tint, the title over "Category · 14 Dec", and the amount on
+ * the right with its direction: "−₹140.00" out (a TRUE minus sign), "+₹500.00"
+ * in, plain for a transfer, which is neither spent nor earned.
  *
  * `memo` skips re-rendering this row when its props are unchanged. In a list
  * of 200 rows, editing ONE expense re-renders one row instead of 200.
@@ -32,7 +34,12 @@ const wash = (hex: string) => (hex.length === 7 ? `${hex}29` : colors.primarySof
  * ExpensesListScreen). The registries it reads are memoized selectors, so
  * their identity only changes when a category or account is added.
  */
-export const ExpenseItem = memo(function ExpenseItem({ expense, onPress }: ExpenseItemProps) {
+export const ExpenseItem = memo(function ExpenseItem({
+  expense,
+  onPress,
+  variant = 'card',
+  first = false,
+}: ExpenseItemProps) {
   const metaMap = useAppSelector(selectCategoryMetaMap);
   const accountNames = useAppSelector(selectAccountNameMap);
   const meta = getCategoryMeta(metaMap, expense.category);
@@ -41,54 +48,63 @@ export const ExpenseItem = memo(function ExpenseItem({ expense, onPress }: Expen
   const isTransfer = expense.kind === 'transfer';
   const detail = isTransfer
     ? `${getAccountName(accountNames, expense.accountId)} → ${getAccountName(accountNames, expense.toAccountId)}`
-    : expense.accountId
-      ? `${meta.label} · ${getAccountName(accountNames, expense.accountId)}`
-      : meta.label;
+    : meta.label;
+  const amount = formatSignedCurrency(expense.amount, isIncome ? 'in' : isTransfer ? 'none' : 'out');
 
   return (
     <Pressable
       onPress={() => onPress(expense.id)}
-      style={({ pressed }) => [styles.wrapper, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        variant === 'card' ? styles.card : styles.plain,
+        variant === 'plain' && !first && styles.divider,
+        pressed && styles.pressed,
+      ]}
       accessibilityRole="button"
-      accessibilityLabel={`${expense.title}, ${isIncome ? 'received' : isTransfer ? 'transferred' : 'spent'} ${formatCurrency(expense.amount)}`}
+      accessibilityLabel={`${expense.title}, ${isIncome ? 'received' : isTransfer ? 'transferred' : 'spent'} ${amount}`}
     >
-      <Gradient tone="surface" style={styles.row}>
-        <IconTile icon={meta.icon} color={meta.color} tint={wash(meta.color)} size={44} iconSize={22} />
-        <View style={styles.body}>
-          <Text style={styles.title} numberOfLines={1}>
-            {expense.title}
-          </Text>
-          <Text style={styles.meta} numberOfLines={1}>
-            {expense.recurringId ? '↻ ' : ''}
-            {expense.goalId ? '⚑ ' : ''}
-            {detail} · {formatDate(expense.date)}
-          </Text>
-        </View>
-        <Text style={[styles.amount, isIncome && styles.income, isTransfer && styles.transfer]}>
-          {isIncome ? '+' : ''}
-          {formatCurrency(expense.amount)}
+      <IconTile icon={meta.icon} color={meta.color} tint={categoryFill(meta)} />
+      <View style={styles.body}>
+        <Text style={styles.title} numberOfLines={1}>
+          {expense.title}
         </Text>
-      </Gradient>
+        <Text style={styles.meta} numberOfLines={1}>
+          {expense.recurringId ? '↻ ' : ''}
+          {expense.goalId ? '⚑ ' : ''}
+          {detail} · {formatDateShort(expense.date)}
+        </Text>
+      </View>
+      <Text style={[styles.amount, isIncome && styles.income, isTransfer && styles.transfer]}>{amount}</Text>
     </Pressable>
   );
 });
 
 const styles = StyleSheet.create({
-  wrapper: { borderRadius: radius.lg },
-  pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
-  row: {
+  card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.edgeHighlight,
+    gap: spacing.md - 4,
+    paddingVertical: spacing.md - 4,
+    paddingHorizontal: spacing.md - 2,
+    borderRadius: radius.tile,
+    backgroundColor: colors.surface,
+    ...shadow.card,
   },
+  // Spec 8.6: 50px rows; the -16 margins let the pressed tint reach the card's edges.
+  plain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md - 4,
+    minHeight: 50,
+    paddingVertical: spacing.sm,
+    marginHorizontal: -spacing.md,
+    paddingHorizontal: spacing.md,
+  },
+  divider: { borderTopWidth: 1, borderTopColor: colors.divider },
+  pressed: { backgroundColor: colors.pressed },
   body: { flex: 1 },
-  title: { fontSize: typography.body, fontWeight: '600', color: colors.text },
-  meta: { fontSize: typography.small, color: colors.textMuted, marginTop: 2 },
-  amount: { fontSize: typography.body, fontWeight: '700', color: colors.text },
-  income: { color: colors.success },
-  transfer: { color: colors.textMuted, fontWeight: '600' },
+  title: { ...type.listTitle, color: colors.text },
+  meta: { ...type.rowCaption, color: colors.textMuted, marginTop: 2 },
+  amount: { ...type.listAmount, color: colors.text, textAlign: 'right' },
+  income: { color: colors.primaryLight },
+  transfer: { color: colors.textMuted },
 });

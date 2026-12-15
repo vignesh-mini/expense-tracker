@@ -15,7 +15,7 @@ import { Manrope_500Medium } from '@expo-google-fonts/manrope/500Medium';
 import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold';
 import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
 import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold';
-import { DarkTheme, NavigationContainer, type Theme } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer, type Theme } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -54,13 +54,15 @@ const MANROPE = [
 
 /**
  * React Navigation paints headers, tab bars and screen backgrounds itself, so
- * it needs our tokens too. Starting from DarkTheme keeps its fonts and spacing;
- * we only override the colours (lesson 12).
+ * it needs our tokens too. Starting from DefaultTheme (the light one, since
+ * Fresh Light in lesson 27) keeps its fonts and spacing; we only override the
+ * colours (lesson 12).
  */
 const navigationTheme: Theme = {
-  ...DarkTheme,
+  ...DefaultTheme,
+  dark: false,
   colors: {
-    ...DarkTheme.colors,
+    ...DefaultTheme.colors,
     primary: colors.primary,
     // Transparent, so the page gradient below the navigator shows through every screen.
     background: 'transparent',
@@ -85,7 +87,7 @@ export default function App() {
     return (
       <SafeAreaProvider>
         <SetupRequiredScreen />
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
       </SafeAreaProvider>
     );
   }
@@ -105,8 +107,8 @@ export default function App() {
             </ErrorBoundary>
           </Gradient>
         </DialogProvider>
-        {/* light = white icons, for a dark background */}
-        <StatusBar style="light" />
+        {/* dark = ink icons, for the light page (lesson 27) */}
+        <StatusBar style="dark" />
       </SafeAreaProvider>
     </Provider>
   );

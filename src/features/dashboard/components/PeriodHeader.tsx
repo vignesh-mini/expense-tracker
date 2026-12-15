@@ -1,114 +1,102 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
-import { colors, radius, shadow, spacing, typography } from '@/theme';
+import { Segmented } from '@/components/Segmented';
+import { colors, layout, radius, shadow, type } from '@/theme';
 
 export type Period = 'month' | 'year';
 
+const PERIOD_OPTIONS = [
+  { key: 'month', label: 'Month' },
+  { key: 'year', label: 'Year' },
+] as const;
+
 interface PeriodHeaderProps {
+  /** the screen title on the left of the Month / Year switch */
+  title: string;
   period: Period;
   onPeriodChange: (period: Period) => void;
-  /** "December 2025" or "2025" */
+  /** "December 2026" or "2026" */
   label: string;
   onPrev: () => void;
   onNext: () => void;
-  /** show the "Now" shortcut when the user has navigated away from the current period */
-  showNow: boolean;
-  onNow: () => void;
+  /** false on the current period: there is no future to look at (spec 9.2) */
+  canGoNext: boolean;
 }
 
-/** Segmented Month / Year switch plus previous / next arrows. Pure UI: no Redux. */
-export function PeriodHeader({ period, onPeriodChange, label, onPrev, onNext, showNow, onNow }: PeriodHeaderProps) {
+/**
+ * The top of Insights (Fresh Light spec 9.2, blocks 1 and 2): the screen title
+ * with the Month | Year segmented control, then the switcher row, previous /
+ * centred title / next, in 44px white circles. Pure UI: no Redux.
+ */
+export function PeriodHeader({ title, period, onPeriodChange, label, onPrev, onNext, canGoNext }: PeriodHeaderProps) {
+  const unit = period === 'month' ? 'month' : 'year';
   return (
-    <View style={styles.wrapper}>
-      <View style={styles.segments}>
-        {(['month', 'year'] as const).map((option) => {
-          const selected = option === period;
-          return (
-            <Pressable
-              key={option}
-              onPress={() => onPeriodChange(option)}
-              style={[styles.segment, selected && styles.segmentSelected]}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-            >
-              <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
-                {option === 'month' ? 'Month' : 'Year'}
-              </Text>
-            </Pressable>
-          );
-        })}
+    <View>
+      <View style={styles.titleRow}>
+        <Text style={styles.title} accessibilityRole="header">
+          {title}
+        </Text>
+        <Segmented options={PERIOD_OPTIONS} value={period} onChange={onPeriodChange} />
       </View>
 
-      <View style={styles.nav}>
-        <NavArrow icon="chevron-back" label="Previous" onPress={onPrev} />
-        <View style={styles.labelWrap}>
-          <Text style={styles.label}>{label}</Text>
-          {showNow ? (
-            <Pressable onPress={onNow} hitSlop={8}>
-              <Text style={styles.now}>Back to now</Text>
-            </Pressable>
-          ) : null}
-        </View>
-        <NavArrow icon="chevron-forward" label="Next" onPress={onNext} />
+      <View style={styles.switcher}>
+        <RoundButton icon="chevron-back" label={`Previous ${unit}`} onPress={onPrev} />
+        <Text style={styles.label} numberOfLines={1}>
+          {label}
+        </Text>
+        <RoundButton icon="chevron-forward" label={`Next ${unit}`} onPress={onNext} disabled={!canGoNext} />
       </View>
     </View>
   );
 }
 
-function NavArrow({
+function RoundButton({
   icon,
   label,
   onPress,
+  disabled = false,
 }: {
   icon: 'chevron-back' | 'chevron-forward';
   label: string;
   onPress: () => void;
+  disabled?: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
-      hitSlop={8}
-      style={({ pressed }) => [styles.arrow, pressed && styles.arrowPressed]}
+      disabled={disabled}
+      style={({ pressed }) => [styles.round, pressed && styles.roundPressed, disabled && styles.roundDisabled]}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
     >
-      <Ionicons name={icon} size={22} color={colors.text} />
+      <Ionicons name={icon} size={18} color={colors.text} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: { marginBottom: spacing.md },
-  segments: {
+  titleRow: {
     flexDirection: 'row',
-    alignSelf: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.full,
-    padding: 3,
-    marginBottom: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 42,
+    marginBottom: layout.block,
   },
-  segment: { paddingVertical: spacing.xs + 2, paddingHorizontal: spacing.lg, borderRadius: radius.full },
-  segmentSelected: { backgroundColor: colors.primary },
-  segmentText: { fontSize: typography.small, fontWeight: '600', color: colors.textMuted },
-  segmentTextSelected: { color: colors.white },
-  nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  // the same raised-tile look as IconTile, for the two arrows
-  arrow: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.edgeHighlight,
+  title: { ...type.screenTitle, color: colors.text },
+  switcher: { flexDirection: 'row', alignItems: 'center', marginBottom: layout.block },
+  label: { ...type.monthTitle, flex: 1, textAlign: 'center', color: colors.text },
+  round: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    ...shadow.raised,
+    ...shadow.control,
   },
-  arrowPressed: { backgroundColor: colors.surfaceElevated },
-  labelWrap: { alignItems: 'center' },
-  label: { fontSize: typography.heading, fontWeight: '700', color: colors.text },
-  now: { fontSize: typography.small, fontWeight: '600', color: colors.primaryLight, marginTop: 2 },
+  roundPressed: { backgroundColor: colors.edgeHighlight },
+  // Spec 11.2: disabled = 40% opacity and no shadow.
+  roundDisabled: { opacity: 0.4, shadowOpacity: 0, elevation: 0 },
 });

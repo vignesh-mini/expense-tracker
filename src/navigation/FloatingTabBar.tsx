@@ -3,25 +3,28 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconTile } from '@/components/IconTile';
-import { colors, radius, shadow, spacing } from '@/theme';
+import { colors, layout, radius } from '@/theme';
 import type { AppTabsParamList } from './types';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
-const TAB_ICONS: Record<keyof AppTabsParamList, { active: IoniconName; inactive: IoniconName }> = {
-  Home: { active: 'home', inactive: 'home-outline' },
-  Expenses: { active: 'wallet', inactive: 'wallet-outline' },
-  Dashboard: { active: 'stats-chart', inactive: 'stats-chart-outline' },
-  Settings: { active: 'settings', inactive: 'settings-outline' },
+/**
+ * Outline icons only (spec 7): the active tab is marked by the mint pill and
+ * the colour, not by switching to a filled glyph. These are the Ionicons
+ * closest to the spec's Lucide set (house, wallet, three bars, sliders).
+ */
+const TAB_ICONS: Record<keyof AppTabsParamList, IoniconName> = {
+  Home: 'home-outline',
+  Expenses: 'wallet-outline',
+  Dashboard: 'stats-chart-outline',
+  Settings: 'options-outline',
 };
 
-/** How far the active tile pops above the pill. */
-const POP = 14;
-
 /**
- * A CUSTOM tab bar: the floating pill from the Figma file, with the focused
- * tab drawn as a raised gradient tile and the others as plain icons.
+ * A CUSTOM tab bar. Lesson 26 drew a floating dark pill with a raised gradient
+ * tile; Fresh Light (lesson 27, spec 8.7) is calmer: a full-width white bar,
+ * 68px high, a hairline on top, and the focused tab sits in a 64 x 48 mint
+ * pill. (The file keeps its old name so the history in the docs still reads.)
  *
  * React Navigation hands a custom bar three things:
  *   state       which routes exist and which index is focused
@@ -32,19 +35,19 @@ const POP = 14;
  * bar does.
  *
  * The bar is in normal layout flow (not absolutely positioned), so the
- * navigator keeps screen content above it automatically. The pop-out tile
- * lives in the wrapper's top padding.
+ * navigator keeps screen content above it automatically. The home-indicator
+ * inset is added BELOW the 68px row, so the row itself never shrinks.
  */
 export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
-      <View style={styles.pill}>
+    <View style={[styles.bar, { paddingBottom: insets.bottom }]} accessibilityRole="tablist">
+      <View style={styles.row}>
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const { options } = descriptors[route.key];
-          const icons = TAB_ICONS[route.name as keyof AppTabsParamList];
+          const icon = TAB_ICONS[route.name as keyof AppTabsParamList];
 
           const onPress = () => {
             const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -56,16 +59,13 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
               key={route.key}
               onPress={onPress}
               style={styles.tab}
-              hitSlop={8}
-              accessibilityRole="button"
+              accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
               accessibilityLabel={options.tabBarAccessibilityLabel ?? options.title ?? route.name}
             >
-              {focused ? (
-                <IconTile icon={icons.active} active size={50} iconSize={24} style={styles.raised} />
-              ) : (
-                <Ionicons name={icons.inactive} size={24} color={colors.textMuted} />
-              )}
+              <View style={[styles.pill, focused && styles.pillActive]}>
+                <Ionicons name={icon} size={22} color={focused ? colors.primaryLight : colors.textMuted} />
+              </View>
             </Pressable>
           );
         })}
@@ -75,21 +75,14 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
-    paddingHorizontal: spacing.md,
-    paddingTop: POP + spacing.xs,
-    backgroundColor: 'transparent', // the page gradient shows through (lesson 26)
-  },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 64,
-    borderRadius: radius.xl,
+  bar: {
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.edgeHighlight,
-    ...shadow.soft,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
+  row: { flexDirection: 'row', alignItems: 'center', height: layout.navHeight },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' },
-  raised: { transform: [{ translateY: -POP }] },
+  // 64 x 48 is the spec's hit box for every item; only the active one is filled.
+  pill: { width: 64, height: 48, borderRadius: radius.nav, alignItems: 'center', justifyContent: 'center' },
+  pillActive: { backgroundColor: colors.primarySoft },
 });

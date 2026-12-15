@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', marginBottom: spacing.lg },
   tile: { width: '25%', alignItems: 'center', gap: spacing.xs },
   tileLabel: { fontSize: 11, fontWeight: '500', color: colors.textMuted, textAlign: 'center', paddingHorizontal: 2 },
-  tileLabelSelected: { color: colors.white, fontWeight: '700' },
+  tileLabelSelected: { color: colors.text, fontWeight: '800' },
   sign: { fontSize: 22, fontWeight: '700', color: colors.primaryLight, width: 24, textAlign: 'center' },
   hint: { fontSize: typography.small, color: colors.textMuted, marginTop: -spacing.sm, marginBottom: spacing.lg },
   footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },

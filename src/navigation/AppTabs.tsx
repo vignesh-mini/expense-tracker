@@ -37,12 +37,12 @@ export function AppTabs() {
   return (
     <Tabs.Navigator
       initialRouteName="Home"
-      // Replace the stock bar with our floating pill (see FloatingTabBar.tsx).
+      // Replace the stock bar with our own (see FloatingTabBar.tsx).
       tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
         // Header blends into the page.
         headerStyle: { backgroundColor: colors.background },
-        headerTitleStyle: { fontWeight: '700', color: colors.text },
+        headerTitleStyle: { fontWeight: '800', color: colors.text },
         headerShadowVisible: false,
         sceneStyle: { backgroundColor: colors.background },
       }}
@@ -50,7 +50,8 @@ export function AppTabs() {
       {/* Home draws its own greeting row, so the navigator header is off for it. */}
       <Tabs.Screen name="Home" component={HomeScreen} options={{ title: 'Home', headerShown: false }} />
       <Tabs.Screen name="Expenses" component={ExpensesListScreen} options={{ title: 'Expenses' }} />
-      <Tabs.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Dashboard' }} />
+      {/* Lesson 27: the tab reads "Insights" and draws its own title row; the route keeps its name. */}
+      <Tabs.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Insights', headerShown: false }} />
       <Tabs.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
     </Tabs.Navigator>
   );

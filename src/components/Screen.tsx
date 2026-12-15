@@ -11,7 +11,7 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { spacing } from '@/theme';
+import { layout, spacing } from '@/theme';
 import { Gradient } from './Gradient';
 
 interface ScreenProps {
@@ -85,7 +85,7 @@ export function Screen({ children, scroll = false, padded = true, edges = ['top'
   );
 
   return (
-    // Each screen paints its own page gradient (lesson 26 fix): the native stack keeps the
+    // Each screen paints its own page background (lesson 26 fix; a flat colour since lesson 27): the native stack keeps the
     // previous screen mounted underneath a pushed one, so a transparent screen would show the
     // list through the form. Opaque here, and the root gradient in App.tsx only backs the tab bar.
     <Gradient tone="page" direction="vertical" style={styles.fill}>
@@ -108,7 +108,8 @@ export function Screen({ children, scroll = false, padded = true, edges = ['top'
 const styles = StyleSheet.create({
   // Transparent so the page gradient wrapping each screen shows through its safe areas.
   fill: { flex: 1, backgroundColor: 'transparent' },
-  padded: { padding: spacing.md },
+  // Fresh Light (spec 6.1): 18px at the sides, 16 top and bottom.
+  padded: { paddingHorizontal: layout.screenX, paddingVertical: spacing.md },
   // Breathing room under the last field so it can scroll clear of the keyboard.
   scrollContent: { flexGrow: 1, paddingBottom: spacing.xl },
 });

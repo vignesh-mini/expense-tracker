@@ -1,73 +1,61 @@
 /**
- * A bar chart drawn with react-native-svg. No charting library, about 150 lines.
+ * A bar chart drawn with react-native-svg. No charting library, about 120 lines.
  *
  * Why hand-rolled? Chart libraries hide the one idea worth learning: a chart
  * is just a SCALE (data value -> pixel) applied to rectangles. Once you can
- * write `y(value)`, every chart type is a variation on it.
+ * write `height(value)`, every chart type is a variation on it.
  *
- * Design rules applied (explained in docs/11-dashboard-and-charts.md):
- *   - one series, one hue; the current period is emphasised, the rest dimmed
- *   - grid lines and axis text are recessive (muted colour, thin stroke)
- *   - the axis max is rounded to a "nice" number so labels read 0 / 500 / 1k
- *   - tapping a column shows the exact value (the mobile version of hover)
+ * Fresh Light (lesson 27, spec 8.12) simplified it further:
+ *   - no y axis or grid: the card header carries the average, a tap the exact value
+ *   - bars grow from the baseline, fully rounded, at least 6px high, so an
+ *     empty day is a small pill and the row reads as a timeline
+ *   - ONE bar is emphasised, the highest, in the "spent" red; the rest are a
+ *     pale green (decorative: every value is also available as text)
+ *   - a dashed average line sits BEHIND the bars
+ * The geometry (barHeight, isDayTick) is pure and tested in charts/scale.ts.
  */
 import { useState } from 'react';
-import { Pressable, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
-import Svg, { G, Line, Rect, Text as SvgText } from 'react-native-svg';
-import { colors } from '@/theme';
-import { formatCompact } from '@/utils/format';
-import { niceCeil } from './scale';
+import { Pressable, StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import Svg, { Line, Rect } from 'react-native-svg';
+import { Text } from '@/components/Text';
+import { chart, colors, type } from '@/theme';
+import { barHeight } from './scale';
 
 export interface BarChartPoint {
   key: string;
-  /** short axis label, e.g. "7" or "Dec" */
-  label: string;
-  /** full name for the tooltip, e.g. "7 Dec 2025" */
+  /** x-axis label, or null to leave that slot unlabelled */
+  label: string | null;
+  /** full name for the tapped value, e.g. "7 Dec" */
   title: string;
   value: number;
 }
 
 interface BarChartProps {
   data: BarChartPoint[];
-  /** the bar to emphasise (today / this month) */
-  highlightKey?: string;
-  height?: number;
-  /** draw an x-axis label every n bars (31 day labels do not fit) */
-  labelEvery?: number;
   /** dashed reference line, e.g. the daily average */
-  referenceValue?: number;
-  referenceLabel?: string;
-  /** full-precision formatter for the tapped value */
-  formatValue?: (value: number) => string;
+  average?: number;
+  /** called with the tapped bar (or null when the same bar is tapped again) */
+  onSelect?: (point: BarChartPoint | null) => void;
+  /** spoken instead of 31 separate bars (spec 11.4) */
+  accessibilityLabel: string;
 }
 
-const PAD = { top: 30, right: 8, bottom: 22, left: 40 };
-const GRID_STEPS = 2;
+const PLOT = 110;
+const GAP = 6;
+const MIN_BAR = 6;
+const AXIS = 20;
 
-export function BarChart({
-  data,
-  highlightKey,
-  height = 200,
-  labelEvery = 1,
-  referenceValue,
-  referenceLabel = 'avg',
-  formatValue = formatCompact,
-}: BarChartProps) {
+export function BarChart({ data, average, onSelect, accessibilityLabel }: BarChartProps) {
   // SVG needs pixel sizes, so we measure the container once it lays out.
   const [width, setWidth] = useState(0);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
-  const plotWidth = Math.max(width - PAD.left - PAD.right, 0);
-  const plotHeight = height - PAD.top - PAD.bottom;
-  const baseline = PAD.top + plotHeight;
-  const maxValue = niceCeil(Math.max(0, ...data.map((d) => d.value), referenceValue ?? 0));
-  const slot = data.length > 0 ? plotWidth / data.length : 0;
-  const gap = Math.min(4, slot * 0.3);
-  const barWidth = Math.max(slot - gap, 1);
-
-  // THE scale: a value becomes a y pixel. SVG y grows downward, hence the subtraction.
-  const y = (value: number) => baseline - (value / maxValue) * plotHeight;
-  const x = (index: number) => PAD.left + index * slot + gap / 2;
+  const highest = Math.max(0, ...data.map((d) => d.value));
+  const slot = data.length > 0 ? width / data.length : 0;
+  const barWidth = Math.max(slot - Math.min(GAP, slot * 0.4), 1);
+  const x = (index: number) => index * slot + (slot - barWidth) / 2;
+  // The peak is the first slot holding the highest value; nothing is a peak in an empty period.
+  const peakIndex = highest > 0 ? data.findIndex((d) => d.value === highest) : -1;
 
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
 
@@ -75,130 +63,75 @@ export function BarChart({
   // from the x coordinate. Simpler and more reliable than a target per bar.
   const onPress = (event: GestureResponderEvent) => {
     if (slot === 0) return;
-    const index = Math.floor((event.nativeEvent.locationX - PAD.left) / slot);
-    const point = data[index];
-    setSelectedKey((current) => (point && current !== point.key ? point.key : null));
+    const point = data[Math.floor(event.nativeEvent.locationX / slot)];
+    const next = point && point.key !== selectedKey ? point : null;
+    setSelectedKey(next?.key ?? null);
+    onSelect?.(next);
   };
 
-  const selectedIndex = data.findIndex((d) => d.key === selectedKey);
-  const selected = selectedIndex >= 0 ? data[selectedIndex] : undefined;
-  const hasHighlight = data.some((d) => d.key === highlightKey);
-  const dimOthers = hasHighlight || selected !== undefined;
+  const avgY = average && highest > 0 ? PLOT - barHeight(average, highest, PLOT, 0) : null;
 
   return (
-    <Pressable onLayout={onLayout} onPress={onPress} style={{ height }} accessibilityLabel="Spending chart">
-      {width > 0 ? (
-        <Svg width={width} height={height}>
-          {/* grid lines + y labels (recessive) */}
-          {Array.from({ length: GRID_STEPS + 1 }, (_, i) => {
-            const value = (maxValue / GRID_STEPS) * i;
-            return (
-              <G key={`grid-${i}`}>
-                <Line
-                  x1={PAD.left}
-                  x2={width - PAD.right}
-                  y1={y(value)}
-                  y2={y(value)}
-                  stroke={colors.border}
-                  strokeWidth={1}
-                />
-                <SvgText x={PAD.left - 6} y={y(value) + 4} fontSize={10} fill={colors.textMuted} textAnchor="end">
-                  {formatCompact(value)}
-                </SvgText>
-              </G>
-            );
-          })}
-
-          {/* bars + x labels */}
-          {data.map((point, i) => {
-            const isHighlight = point.key === highlightKey;
-            const emphasised = isHighlight || point.key === selectedKey;
-            const barHeight = baseline - y(point.value);
-            return (
-              <G key={point.key}>
-                {point.value > 0 ? (
-                  <Rect
-                    x={x(i)}
-                    y={baseline - barHeight}
-                    width={barWidth}
-                    height={barHeight}
-                    rx={Math.min(3, barWidth / 2)}
-                    fill={colors.primary}
-                    opacity={dimOthers && !emphasised ? 0.45 : 1}
-                  />
-                ) : null}
-                {i % labelEvery === 0 ? (
-                  <SvgText
-                    x={x(i) + barWidth / 2}
-                    y={height - 6}
-                    fontSize={10}
-                    fill={isHighlight ? colors.text : colors.textMuted}
-                    fontWeight={isHighlight ? '700' : '400'}
-                    textAnchor="middle"
-                  >
-                    {point.label}
-                  </SvgText>
-                ) : null}
-              </G>
-            );
-          })}
-
-          {/* dashed reference line */}
-          {referenceValue !== undefined && referenceValue > 0 ? (
-            <G>
+    <Pressable onLayout={onLayout} onPress={onPress} accessibilityLabel={accessibilityLabel}>
+      <View style={styles.plot}>
+        {width > 0 ? (
+          <Svg width={width} height={PLOT}>
+            {avgY !== null ? (
               <Line
-                x1={PAD.left}
-                x2={width - PAD.right}
-                y1={y(referenceValue)}
-                y2={y(referenceValue)}
-                stroke={colors.textMuted}
-                strokeWidth={1}
-                strokeDasharray="4 3"
+                x1={0}
+                x2={width}
+                y1={avgY}
+                y2={avgY}
+                stroke={chart.avgLine}
+                strokeWidth={1.5}
+                strokeDasharray="4 4"
               />
-              <SvgText
-                x={width - PAD.right}
-                y={y(referenceValue) - 4}
-                fontSize={10}
-                fill={colors.textMuted}
-                textAnchor="end"
-              >
-                {`${referenceLabel} ${formatCompact(referenceValue)}`}
-              </SvgText>
-            </G>
-          ) : null}
-
-          {/* tooltip for the tapped column */}
-          {selected ? (
-            <Tooltip
-              text={`${selected.title}: ${formatValue(selected.value)}`}
-              anchorX={x(selectedIndex) + barWidth / 2}
-              chartWidth={width}
-            />
-          ) : null}
-        </Svg>
-      ) : null}
+            ) : null}
+            {data.map((point, i) => {
+              const h = barHeight(point.value, highest, PLOT, MIN_BAR);
+              const faded = selectedKey !== null && point.key !== selectedKey;
+              return (
+                <Rect
+                  key={point.key}
+                  x={x(i)}
+                  y={PLOT - h}
+                  width={barWidth}
+                  height={h}
+                  rx={Math.min(barWidth / 2, h / 2)}
+                  fill={i === peakIndex ? chart.peak : chart.bar}
+                  opacity={faded ? 0.45 : 1}
+                />
+              );
+            })}
+          </Svg>
+        ) : null}
+      </View>
+      {/* Axis labels as Text (not SvgText) so they get Manrope and tabular figures. */}
+      <View style={styles.axis}>
+        {width > 0
+          ? data.map((point, i) =>
+              point.label ? (
+                <Text key={point.key} style={[styles.axisLabel, { left: x(i) + barWidth / 2 - 15 }]}>
+                  {point.label}
+                </Text>
+              ) : null,
+            )
+          : null}
+      </View>
     </Pressable>
   );
 }
 
-function Tooltip({ text, anchorX, chartWidth }: { text: string; anchorX: number; chartWidth: number }) {
-  const boxWidth = text.length * 6.2 + 16; // rough text measure, good enough for a label
-  const boxHeight = 22;
-  // keep the box inside the chart even for the first and last columns
-  const left = Math.min(Math.max(anchorX - boxWidth / 2, 2), chartWidth - boxWidth - 2);
-  return (
-    <G>
-      <Rect x={left} y={4} width={boxWidth} height={boxHeight} rx={6} fill={colors.text} />
-      <SvgText
-        x={left + boxWidth / 2}
-        y={4 + boxHeight / 2 + 4}
-        fontSize={11}
-        fontWeight="600"
-        fill={colors.background}
-        textAnchor="middle"
-      >
-        {text}
-      </SvgText>
-    </G>
-  );
-}
+const styles = StyleSheet.create({
+  plot: { height: PLOT },
+  axis: { height: AXIS },
+  axisLabel: {
+    ...type.axis,
+    position: 'absolute',
+    top: 6,
+    width: 30,
+    textAlign: 'center',
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+});

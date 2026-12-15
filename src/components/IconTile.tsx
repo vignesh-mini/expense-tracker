@@ -1,22 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, shadow } from '@/theme';
-import { Gradient } from './Gradient';
-import { PrimaryGradient } from './PrimaryGradient';
+import { colors } from '@/theme';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 interface IconTileProps {
   icon: IoniconName;
-  /** the "selected" look from the design: glossy gradient square, white icon */
+  /** the "selected" look: hero-green square, white icon */
   active?: boolean;
   /** icon colour at rest; defaults to muted text */
   color?: string;
   /**
-   * A translucent fill behind the icon instead of the raised sheen (design
-   * refresh, lesson 26): list rows pass the category colour at low alpha so
-   * every row carries its colour without shouting.
+   * The chip's fill. List rows pass the category's tint (spec 4.3: a pale fill
+   * with a dark icon of the same hue), so every row carries its colour quietly.
    */
   tint?: string;
   /** side length of the square */
@@ -26,53 +23,34 @@ interface IconTileProps {
 }
 
 /**
- * The rounded-square icon tile from the Figma file. At rest it is a raised
- * dark square with the card sheen (a lit top edge plus a short drop shadow
- * stand in for the neumorphic blur). Active, it is the cyan-to-indigo
- * gradient with a glow. Tinted, it is a soft wash of one colour.
+ * The rounded-square icon chip (spec 8.6: 34px, radius 11, 17px icon). At rest
+ * it is a pale neutral square; tinted, a pale wash of one hue; active, the
+ * hero green with a white icon. Flat in every state: Fresh Light (lesson 27)
+ * has no raised tiles or glows.
  *
  * One component used everywhere an icon sits in a box (category picker, list
- * rows, settings rows, auth badge, tab bar), so the app has ONE icon language.
+ * rows, settings rows), so the app has ONE icon language.
  */
 export function IconTile({
   icon,
   active = false,
   color = colors.textMuted,
   tint,
-  size = 48,
-  iconSize = 22,
+  size = 34,
+  iconSize = 17,
   style,
 }: IconTileProps) {
-  // Corner radius scales with the tile so a 64px badge and a 40px row icon look alike.
-  const box = { width: size, height: size, borderRadius: Math.round(size * 0.3) };
+  // Corner radius scales with the chip (34 -> 11, the spec's ratio) so a 48px chip looks alike.
+  const box = { width: size, height: size, borderRadius: Math.round(size * 0.32) };
+  const fill = active ? colors.hero : (tint ?? colors.surfaceElevated);
 
-  if (active) {
-    return (
-      <PrimaryGradient style={[styles.base, box, styles.active, style]}>
-        <Ionicons name={icon} size={iconSize} color={colors.white} />
-      </PrimaryGradient>
-    );
-  }
-  if (tint) {
-    return (
-      <View style={[styles.base, box, { backgroundColor: tint }, style]}>
-        <Ionicons name={icon} size={iconSize} color={color} />
-      </View>
-    );
-  }
   return (
-    <Gradient tone="surface" style={[styles.base, box, styles.rest, style]}>
-      <Ionicons name={icon} size={iconSize} color={color} />
-    </Gradient>
+    <View style={[styles.base, box, { backgroundColor: fill }, style]}>
+      <Ionicons name={icon} size={iconSize} color={active ? colors.white : color} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   base: { alignItems: 'center', justifyContent: 'center' },
-  rest: {
-    borderWidth: 1,
-    borderColor: colors.edgeHighlight,
-    ...shadow.raised,
-  },
-  active: { ...shadow.glow },
 });

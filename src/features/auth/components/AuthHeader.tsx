@@ -39,6 +39,6 @@ const styles = StyleSheet.create({
   logo: { width: 96, height: 96 },
   // the source is 740 x 336, so keep the 2.2 : 1 ratio
   wordmark: { width: 220, height: 100 },
-  tagline: { color: '#D5DCEA', fontSize: 13, letterSpacing: 0.5, marginTop: spacing.xs },
-  dot: { color: colors.primary },
+  tagline: { color: colors.onPrimaryMuted, fontSize: 13, fontWeight: '600', letterSpacing: 0.5, marginTop: spacing.xs },
+  dot: { color: colors.setAside },
 });

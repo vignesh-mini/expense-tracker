@@ -7,7 +7,6 @@ import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { IconTile } from '@/components/IconTile';
-import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { selectNetWorth } from '@/features/accounts/selectors';
@@ -19,7 +18,7 @@ import { selectLedgerScope } from '@/features/household/selectors';
 import { selectLoans } from '@/features/loans/loansSlice';
 import { selectRecurringRules } from '@/features/recurring/recurringSlice';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius, shadow, spacing, typography } from '@/theme';
+import { colors, layout, radius, shadow, spacing, tints, type, type TintName } from '@/theme';
 import { formatCurrencyShort } from '@/utils/format';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -46,8 +45,8 @@ interface SettingsSection {
   key: string;
   title: string;
   icon: IoniconName;
-  color: string;
-  tint: string;
+  /** the section's tint pair (lesson 27): its header chip and its rows' icon chips */
+  tint: TintName;
   rows: SettingsRow[];
 }
 
@@ -89,8 +88,7 @@ export function SettingsScreen() {
       key: 'money',
       title: 'Money',
       icon: 'wallet-outline',
-      color: colors.primaryLight,
-      tint: colors.primarySoft,
+      tint: 'mint',
       rows: [
         {
           icon: 'business-outline',
@@ -133,8 +131,7 @@ export function SettingsScreen() {
       key: 'insights',
       title: 'Insights',
       icon: 'analytics-outline',
-      color: colors.success,
-      tint: colors.successSoft,
+      tint: 'lavender',
       rows: [
         {
           icon: 'trending-up-outline',
@@ -148,8 +145,7 @@ export function SettingsScreen() {
       key: 'sharing',
       title: 'Sharing',
       icon: 'people-outline',
-      color: colors.warning,
-      tint: colors.warningSoft,
+      tint: 'sand',
       rows: [
         {
           icon: 'home-outline',
@@ -164,8 +160,7 @@ export function SettingsScreen() {
       key: 'data',
       title: 'Data',
       icon: 'server-outline',
-      color: colors.primary,
-      tint: colors.primarySoft,
+      tint: 'sky',
       rows: [
         {
           icon: 'document-text-outline',
@@ -204,9 +199,9 @@ export function SettingsScreen() {
     <Screen scroll edges={[]}>
       {/* ----- profile: who, and which ledger ----- */}
       <View style={styles.profile}>
-        <PrimaryGradient style={styles.avatar}>
+        <View style={styles.avatar}>
           <Text style={styles.avatarText}>{initial}</Text>
-        </PrimaryGradient>
+        </View>
         <View style={styles.profileText}>
           <Text style={styles.name} numberOfLines={1}>
             {user?.displayName ?? 'Anonymous'}
@@ -241,8 +236,8 @@ export function SettingsScreen() {
               accessibilityState={{ expanded: open }}
               accessibilityLabel={`${section.title}, ${section.rows.length} items`}
             >
-              <View style={[styles.sectionIcon, { backgroundColor: section.tint }]}>
-                <Ionicons name={section.icon} size={16} color={section.color} />
+              <View style={[styles.sectionIcon, { backgroundColor: tints[section.tint].fill }]}>
+                <Ionicons name={section.icon} size={16} color={tints[section.tint].text} />
               </View>
               <Text style={styles.sectionTitle}>{section.title}</Text>
               <Text style={styles.sectionCount}>{section.rows.length}</Text>
@@ -253,7 +248,7 @@ export function SettingsScreen() {
               ? section.rows.map((row) => (
                   <View key={row.route}>
                     <View style={styles.divider} />
-                    <MenuRow row={row} accent={section.color} onPress={() => navigation.navigate(row.route)} />
+                    <MenuRow row={row} tint={section.tint} onPress={() => navigation.navigate(row.route)} />
                   </View>
                 ))
               : null}
@@ -264,21 +259,24 @@ export function SettingsScreen() {
       {/* Signing out triggers the auth listener, which swaps the navigator
           back to the Login screen and wipes every data slice. */}
       <Button title="Sign out" variant="secondary" onPress={() => dispatch(signOutUser())} loading={loading} />
-      {/* Brand footer: the wordmark alone (the same art as the sign-in header), then the tagline. */}
+      {/* Brand footer: the wordmark (white + gold art, so it sits on a hero-green tile), then the tagline. */}
       <View style={styles.footer}>
-        <Image
-          source={WORDMARK}
-          style={styles.footerWordmark}
-          resizeMode="contain"
-          accessibilityLabel="Kanaku Vazhaku"
-        />
-        <Text style={styles.footerTagline}>Learn · Calculate · Grow</Text>
+        <View style={styles.footerTile}>
+          <Image
+            source={WORDMARK}
+            style={styles.footerWordmark}
+            resizeMode="contain"
+            accessibilityLabel="Kanaku Vazhaku"
+          />
+          <Text style={styles.footerTagline}>Learn · Calculate · Grow</Text>
+        </View>
       </View>
     </Screen>
   );
 }
 
-function MenuRow({ row, accent, onPress }: { row: SettingsRow; accent: string; onPress: () => void }) {
+function MenuRow({ row, tint, onPress }: { row: SettingsRow; tint: TintName; onPress: () => void }) {
+  const pair = tints[row.danger ? 'peach' : tint];
   return (
     <Pressable
       onPress={onPress}
@@ -286,7 +284,7 @@ function MenuRow({ row, accent, onPress }: { row: SettingsRow; accent: string; o
       accessibilityRole="button"
       accessibilityLabel={row.value ? `${row.title}, ${row.value}` : row.title}
     >
-      <IconTile icon={row.icon} color={row.danger ? colors.danger : accent} size={40} iconSize={20} />
+      <IconTile icon={row.icon} color={pair.text} tint={pair.fill} />
       <View style={styles.rowBody}>
         <Text style={styles.rowTitle}>{row.title}</Text>
         <Text style={styles.rowSubtitle} numberOfLines={2}>
@@ -307,20 +305,26 @@ const styles = StyleSheet.create({
   profile: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 12,
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.edgeHighlight,
+    borderRadius: radius.card,
     padding: spacing.md,
-    marginBottom: spacing.lg,
-    ...shadow.raised,
+    marginBottom: layout.block,
+    ...shadow.card,
   },
-  avatar: { width: 52, height: 52, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: typography.heading, fontWeight: '700', color: colors.white },
+  // primaryText, not primary: white on #0B8A5F is 4.4:1, just under AA (spec 4.6).
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontSize: 17, fontWeight: '800', color: colors.white },
   profileText: { flex: 1 },
-  name: { fontSize: typography.body, fontWeight: '700', color: colors.text },
-  email: { fontSize: typography.small, color: colors.textMuted, marginTop: 2 },
+  name: { ...type.cardTitle, color: colors.text },
+  email: { ...type.caption, color: colors.textMuted, marginTop: 2 },
   ledgerPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -331,14 +335,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
     maxWidth: 140,
   },
-  ledgerPillText: { fontSize: 11, fontWeight: '700', color: colors.primaryLight },
+  ledgerPillText: { fontSize: 11.5, fontWeight: '800', color: colors.primaryLight },
   section: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.md,
+    borderRadius: radius.card,
+    marginBottom: layout.block,
     overflow: 'hidden',
+    ...shadow.card,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -348,30 +351,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   sectionIcon: { width: 28, height: 28, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
-  sectionTitle: {
-    flex: 1,
-    fontSize: typography.small,
-    fontWeight: '700',
-    color: colors.text,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-  },
-  sectionCount: { fontSize: typography.small, color: colors.textMuted, marginRight: spacing.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
-  divider: { height: 1, backgroundColor: colors.border, marginHorizontal: spacing.md },
-  rowPressed: { backgroundColor: colors.surfaceElevated },
+  sectionTitle: { ...type.cardTitle, flex: 1, color: colors.text },
+  sectionCount: { ...type.label, color: colors.textMuted, marginRight: spacing.xs },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: spacing.md },
+  divider: { height: 1, backgroundColor: colors.divider, marginHorizontal: spacing.md },
+  rowPressed: { backgroundColor: colors.pressed },
   rowBody: { flex: 1 },
-  rowTitle: { fontSize: typography.body, fontWeight: '600', color: colors.text },
-  rowSubtitle: { fontSize: typography.small, color: colors.textMuted, marginTop: 2 },
+  rowTitle: { ...type.listTitle, color: colors.text },
+  rowSubtitle: { ...type.rowCaption, color: colors.textMuted, marginTop: 2 },
   rowValue: {
-    fontSize: typography.small,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
     color: colors.textMuted,
     maxWidth: 110,
     textAlign: 'right',
   },
-  footer: { alignItems: 'center', gap: spacing.xs, marginTop: spacing.xl, marginBottom: spacing.sm },
+  footer: { alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.sm },
+  footerTile: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.tileL,
+    backgroundColor: colors.hero,
+  },
   // the source is 740 x 336, so keep the 2.2 : 1 ratio
-  footerWordmark: { width: 154, height: 70 },
-  footerTagline: { fontSize: 11, fontWeight: '600', color: colors.warning, letterSpacing: 1.5 },
+  footerWordmark: { width: 132, height: 60 },
+  footerTagline: { fontSize: 11, fontWeight: '700', color: colors.onPrimaryMuted, letterSpacing: 1.5 },
 });

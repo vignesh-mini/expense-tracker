@@ -18,8 +18,9 @@ type IoniconName = ComponentProps<typeof Ionicons>['name'];
  * Two looks from one component: with a `label` above (forms), or label-less
  * with a `leftIcon` and the placeholder doing the talking (the auth screens).
  *
- * Design refresh (lesson 26): a focused field gets an accent RING and a glow,
- * and its label and icon light up. The ring is drawn by the wrapper View, not
+ * Design refresh (lesson 26): a focused field gets an accent RING (and on
+ * iOS a soft shadow), and its label and icon light up. Fresh Light (lesson 27):
+ * a white field with the track-coloured border, the ring in emerald. The ring is drawn by the wrapper View, not
  * by the TextInput: on Android, changing a secure (password) input's own
  * style while it is focused re-creates the native field and eats the
  * keyboard. The TextInput's style therefore never depends on focus.
@@ -104,14 +105,15 @@ const styles = StyleSheet.create({
   // Found on device: adding `elevation` (part of shadow.glow) to the wrapper the moment a field
   // focuses makes Android re-create the view group and the EditText loses focus before the
   // keyboard opens. So the glow is iOS-only; Android gets the ring alone.
-  ringFocused: { borderColor: colors.primary, ...(Platform.OS === 'ios' ? shadow.glow : null) },
+  ringFocused: { borderColor: colors.primary, ...(Platform.OS === 'ios' ? shadow.control : null) },
   input: {
     minHeight: 50,
     borderWidth: 1,
-    borderColor: colors.edgeHighlight,
+    borderColor: colors.border,
     borderRadius: radius.lg,
     paddingHorizontal: spacing.md,
     fontSize: typography.body,
+    fontWeight: '600',
     color: colors.text,
     backgroundColor: colors.surface,
   },

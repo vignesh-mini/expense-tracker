@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md, marginBottom: spacing.lg },
   tile: { width: '25%', alignItems: 'center', gap: spacing.xs },
   tileLabel: { fontSize: 11, fontWeight: '500', color: colors.textMuted, textAlign: 'center', paddingHorizontal: 2 },
-  tileLabelSelected: { color: colors.white, fontWeight: '700' },
+  tileLabelSelected: { color: colors.text, fontWeight: '800' },
   pair: { flexDirection: 'row', gap: spacing.sm },
   half: { flex: 1 },
   checkRow: { marginBottom: spacing.md, gap: spacing.xs },

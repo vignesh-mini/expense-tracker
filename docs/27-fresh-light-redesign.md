@@ -1,0 +1,64 @@
+# 27 · Fresh Light: a full redesign from a spec
+
+Files covered: `src/theme/index.ts` (new values, `tints`, `chart`, `layout`, `type`), `src/components/Gradient.tsx`, `Button.tsx`, `Card.tsx`, `Segmented.tsx`, `IconTile.tsx`, `TextField.tsx`, `Skeleton.tsx`, `charts/BarChart.tsx`, `charts/ProgressRing.tsx`, `charts/scale.ts`, `navigation/FloatingTabBar.tsx`, `features/home/screens/HomeScreen.tsx`, `features/dashboard/*` (now titled Insights), `features/expenses/categories.ts`, `expenses/cashFlow.ts` (`toFlowBar`), `utils/format.ts` (`formatDateShort`, `formatSignedCurrency`), the auth backdrop, Settings
+
+## What this lesson changes
+
+The whole app moves from the dark navy theme (lessons 12 and 26) to **Fresh Light**, a written design spec (15 Dec 2026): a pale green-grey page, white cards, one deep-green hero colour, and four tint pairs that carry meaning. Home and Insights were rebuilt to the spec's exact layouts; every other screen changed by inheriting the new tokens and components.
+
+Lesson 26 said "change the design system, not the screens". This lesson is the stress test of that rule: a light-to-dark-sized change, and most screens did not need a single edit.
+
+## Semantic names paid off
+
+The dark theme had `colors.textMuted`, `colors.surface`, `colors.onPrimaryMuted`. None of those say "grey" or "navy", so they could keep their names and take new values:
+
+| Token          | Dark (26) | Fresh Light (27)               |
+| -------------- | --------- | ------------------------------ |
+| `background`   | `#222834` | `#F2F5F0`                      |
+| `surface`      | `#242C3B` | `#FFFFFF`                      |
+| `text`         | `#F5F7FB` | `#12261E` (ink)                |
+| `primaryLight` | `#7FD0F5` | `#0B7A55` (spec "primaryText") |
+
+One name moved in the _opposite_ direction, which is worth noticing: `primaryLight` meant "accent text that reads on the background". On navy it had to be lighter than the accent; on white it has to be darker. The meaning held, so the name held.
+
+## Tint pairs
+
+Spec 4.3 gives every meaning a **pair**: a pale fill for a tile and a dark text colour of the same hue for its label and icon.
+
+| Tint     | Means                      | Fill / text           |
+| -------- | -------------------------- | --------------------- |
+| mint     | money in, kept, active nav | `#D9F2E5` / `#1D5A41` |
+| peach    | spent                      | `#FBE3DC` / `#8A2F1F` |
+| lavender | saved, averages            | `#E4E6FA` / `#3A3F8F` |
+| sand     | set aside                  | `#FAEFCF` / `#7A5410` |
+
+They live in `tints` in the theme. Built-in categories now take their colours from a pair through `tinted('Food & drinks', 'restaurant-outline', 'sand')`, so the icon and its chip can never drift apart. Custom categories only have one colour, so `categoryFill(meta)` falls back to that colour at 12%.
+
+## The gradient component without gradients
+
+Fresh Light has **no** gradients. `Gradient.tsx` kept its name and its `tone` prop, and its body became a plain `View` with one background colour from `gradients[tone]`. Thirty call sites, zero edits. When a component is the only door to a feature, you can replace the feature behind the door.
+
+## Numbers that follow the spec, in pure functions
+
+Three spec rules became small, tested functions instead of screen code:
+
+- `toFlowBar(flow)` (spec 10.2): Spent and Set aside are rounded percentages of income, Left takes the rest, so the bar always adds to exactly 100. December 2026 gives 34 / 18 / 48.
+- `formatSignedCurrency(amount, 'out')` (spec 10.3): `−₹140.00` with a true minus sign (U+2212), so amounts line up and screen readers say "minus".
+- `barHeight` and `isDayTick` (spec 8.12): value ÷ highest × 110px with a 6px minimum, labels on day 1 and every fifth day.
+
+The goal percentage now rounds **down** (`Math.floor` in `goals/math.ts`): 99.6% must not read as 100% before the goal is reached.
+
+## Home and Insights
+
+Home (spec 9.1) is header → balance card → four tint tiles → quick actions → the first goal as a ring → the latest three transactions. Budget alerts and upcoming dues still appear, but only when they have something to say. Insights (spec 9.2) is the old Dashboard route with its own title row: Month | Year, a month switcher whose next arrow is disabled on the current month, the cash-flow card, two stat tiles, the new spending-by-day chart and the Reports button. The chart shows only the days that have happened, so on 15 December it has 15 bars, as in the spec's frame.
+
+## Two things that broke, and why
+
+- **White text on the page.** Selected tile labels in the forms were `colors.white`, which only worked because the page was navy. Any style that hard-codes white must sit on a surface that is guaranteed dark (the hero, a selected chip).
+- **Art made for a dark ground.** The wordmark has white "Kanaku" letters. It now always sits on a hero-green surface (the auth panel, the Settings footer tile) instead of on the page.
+
+## Try it
+
+1. Change `tints.mint.fill` and watch the In tile, the active tab pill, "Add income" and the Health chips change together.
+2. Make `toFlowBar` return `null` for every input and check the empty grey bar and the "—" legend.
+3. Add a new tint pair to the theme and give two categories to it.

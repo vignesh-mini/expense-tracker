@@ -23,7 +23,7 @@ interface FieldLabelProps {
 export function FieldLabel({ text, icon, action, active = false }: FieldLabelProps) {
   return (
     <View style={styles.row}>
-      {icon ? <Ionicons name={icon} size={13} color={active ? colors.primaryLight : colors.primary} /> : null}
+      {icon ? <Ionicons name={icon} size={14} color={active ? colors.primaryLight : colors.textMuted} /> : null}
       <Text style={[styles.text, active && styles.textActive]}>{text}</Text>
       {action ? (
         <Pressable onPress={action.onPress} hitSlop={8} accessibilityRole="button" style={styles.action}>
@@ -36,14 +36,8 @@ export function FieldLabel({ text, icon, action, active = false }: FieldLabelPro
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2, marginBottom: spacing.sm },
-  text: {
-    fontSize: typography.small,
-    fontWeight: '700',
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
+  text: { fontSize: 12.5, fontWeight: '700', color: colors.textMuted },
   textActive: { color: colors.primaryLight },
   action: { marginLeft: 'auto' },
-  actionText: { fontSize: typography.small, fontWeight: '600', color: colors.primary },
+  actionText: { fontSize: typography.small, fontWeight: '700', color: colors.primaryLight },
 });

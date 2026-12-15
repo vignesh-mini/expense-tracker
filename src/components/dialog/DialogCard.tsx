@@ -107,10 +107,9 @@ export function DialogCard({
       </Animated.View>
 
       <Animated.View style={[styles.card, cardStyle]} accessibilityViewIsModal accessibilityRole="alert">
-        {/* The icon halo: the 16% tint drawn twice (ring, then circle) gives
-            a soft two-step glow using only theme tokens, no blur library. */}
+        {/* The icon halo: the tone's pale fill as a ring, with a white circle inside. */}
         <View style={[styles.halo, { backgroundColor: palette.soft }]}>
-          <View style={[styles.iconCircle, { backgroundColor: palette.soft, shadowColor: palette.color }]}>
+          <View style={[styles.iconCircle, { backgroundColor: colors.surface }]}>
             <Ionicons name={icon ?? palette.icon} size={30} color={palette.color} />
           </View>
         </View>
@@ -143,12 +142,10 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 340,
     alignItems: 'center',
-    backgroundColor: colors.surfaceSheen,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.edgeHighlight,
+    backgroundColor: colors.surface,
+    borderRadius: radius.cardL,
     padding: spacing.lg,
-    ...shadow.soft,
+    ...shadow.card,
   },
   halo: {
     width: 84,
@@ -164,10 +161,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    ...shadow.glow,
-    elevation: 0, // Android would draw a grey blob through the translucent tint
   },
-  title: { fontSize: typography.heading, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  title: { fontSize: 18, fontWeight: '800', color: colors.text, textAlign: 'center' },
   message: {
     fontSize: typography.body,
     lineHeight: 23,

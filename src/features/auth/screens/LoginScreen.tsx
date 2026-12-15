@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
     marginTop: -spacing.xs,
     marginBottom: spacing.lg,
   },
-  forgot: { color: colors.primary, fontSize: typography.small, fontWeight: '700' },
+  forgot: { color: colors.primaryLight, fontSize: typography.small, fontWeight: '700' },
   serverError: {
     color: colors.danger,
     backgroundColor: colors.dangerSoft,

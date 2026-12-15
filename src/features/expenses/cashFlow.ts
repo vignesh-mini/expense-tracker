@@ -33,3 +33,25 @@ export function toCashFlow(income: number, spent: number, setAside: number): Cas
     savingsRate: income > 0 ? Math.round((saved / income) * 100) : null,
   };
 }
+
+/** The three segments of the cash-flow bar, as whole percentages of income. */
+export interface FlowBar {
+  spent: number;
+  setAside: number;
+  left: number;
+}
+
+/**
+ * Bar widths (Fresh Light spec 10.2): Spent and Set aside are each
+ * round(amount / income * 100); Left fills whatever remains, so the bar always
+ * adds up to exactly 100. Overspending clamps instead of overflowing: Spent
+ * takes the whole bar and the others shrink to 0. No income -> null (the
+ * screen draws an empty grey bar).
+ */
+export function toFlowBar(flow: Pick<CashFlow, 'income' | 'spent' | 'setAside'>): FlowBar | null {
+  if (flow.income <= 0) return null;
+  const pct = (value: number) => Math.round((Math.max(0, value) / flow.income) * 100);
+  const spent = Math.min(pct(flow.spent), 100);
+  const setAside = Math.min(pct(flow.setAside), 100 - spent);
+  return { spent, setAside, left: 100 - spent - setAside };
+}

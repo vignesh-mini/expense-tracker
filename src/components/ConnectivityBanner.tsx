@@ -3,7 +3,7 @@ import { useNetworkState } from 'expo-network';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing, typography } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 /**
  * A strip above the navigator while the device is offline (lesson 23).
@@ -19,7 +19,7 @@ export function ConnectivityBanner() {
 
   return (
     <View style={[styles.banner, { paddingTop: insets.top + spacing.xs }]} accessibilityRole="alert">
-      <Ionicons name="cloud-offline-outline" size={16} color={colors.text} />
+      <Ionicons name="cloud-offline-outline" size={16} color={colors.warning} />
       <Text style={styles.text}>Offline · what you add now syncs when you are back</Text>
     </View>
   );
@@ -35,5 +35,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     backgroundColor: colors.warningSoft,
   },
-  text: { fontSize: typography.small, color: colors.text, fontWeight: '600' },
+  text: { fontSize: 12.5, color: colors.warning, fontWeight: '700' },
 });

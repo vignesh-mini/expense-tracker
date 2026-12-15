@@ -183,3 +183,31 @@ export function formatRelativeTime(iso: string, now = new Date()): string {
   if (toISODate(then) === daysAgoISO(1)) return 'Yesterday';
   return formatDate(toISODate(then));
 }
+
+/**
+ * "2026-12-14" -> "14 Dec"; "2025-12-14" -> "14 Dec 2025". The year appears only
+ * when it is not the current one (spec 10.3), so list captions stay short.
+ */
+export function formatDateShort(iso: string, today = todayISO(), locale = 'en-IN'): string {
+  const sameYear = iso.slice(0, 4) === today.slice(0, 4);
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  });
+}
+
+/** U+2212, the true minus sign: the same width as "+", unlike a hyphen. */
+export const MINUS = '\u2212';
+
+/**
+ * An amount with its direction (spec 10.3): 140 out -> "−₹140.00", 500 in ->
+ * "+₹500.00", a transfer -> "₹500.00". Expenses use a TRUE minus sign, so a
+ * column of amounts lines up and a screen reader says "minus".
+ */
+export function formatSignedCurrency(amount: number, direction: 'out' | 'in' | 'none'): string {
+  const value = formatCurrency(Math.abs(amount));
+  if (direction === 'out') return `${MINUS}${value}`;
+  if (direction === 'in') return `+${value}`;
+  return value;
+}

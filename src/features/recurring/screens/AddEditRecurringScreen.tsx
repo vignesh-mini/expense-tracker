@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipSelected: { backgroundColor: colors.hero, borderColor: colors.hero },
   chipText: { fontSize: typography.small, fontWeight: '600', color: colors.textMuted },
   chipTextSelected: { color: colors.white },
   footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },
