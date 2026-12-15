@@ -7,6 +7,7 @@ import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useDialog } from '@/components/dialog';
 import { IconTile } from '@/components/IconTile';
+import { ProfileAvatar } from '@/features/profile/components/ProfileAvatar';
 import { Screen } from '@/components/Screen';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { selectNetWorth } from '@/features/accounts/selectors';
@@ -221,9 +222,7 @@ export function SettingsScreen() {
         accessibilityRole="button"
         accessibilityLabel="Open profile"
       >
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initial}</Text>
-        </View>
+        <ProfileAvatar initial={initial} />
         <View style={styles.profileText}>
           <Text style={styles.name} numberOfLines={1}>
             {capitalizeWords(user?.displayName ?? '') || 'Anonymous'}
@@ -347,16 +346,6 @@ const styles = StyleSheet.create({
     marginBottom: layout.block,
     ...shadow.card,
   },
-  // primaryText, not primary: white on #0B8A5F is 4.4:1, just under AA (spec 4.6).
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.full,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { fontSize: 17, fontWeight: '800', color: colors.white },
   profilePressed: { backgroundColor: colors.pressed },
   profileText: { flex: 1 },
   name: { ...type.cardTitle, color: colors.text },

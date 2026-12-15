@@ -7,6 +7,7 @@ import { useGoalsLoader } from '@/features/goals/useGoalsLoader';
 import { useHouseholdLoader } from '@/features/household/useHouseholdLoader';
 import { useLoansLoader } from '@/features/loans/useLoansLoader';
 import { useNotificationsSync } from '@/features/notifications/useNotificationsSync';
+import { useProfileLoader } from '@/features/profile/useProfileLoader';
 import { useRecurringProcessor } from '@/features/recurring/useRecurringProcessor';
 import { useCategoriesLoader } from '@/features/categories/useCategoriesLoader';
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
@@ -33,6 +34,7 @@ export function AppTabs() {
   useRecurringProcessor();
   useLoansLoader();
   useGoalsLoader();
+  useProfileLoader();
 
   return (
     <Tabs.Navigator

@@ -20,6 +20,9 @@ import {
 import { selectLedgerScope } from '@/features/household/selectors';
 import { colors, layout, radius, shadow, spacing, tints, type, type TintName } from '@/theme';
 import { capitalizeWords, formatMonth } from '@/utils/format';
+import { ProfileAvatar } from '../components/ProfileAvatar';
+import { pickProfilePhoto, type PhotoSource } from '../profilePhoto';
+import { saveProfilePhoto, selectProfilePhoto, selectProfileSaving } from '../profileSlice';
 import { selectProfileStats } from '../selectors';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -30,7 +33,7 @@ const MAX_NAME = 40;
  * Profile (lesson 27): who you are in the app, opened by tapping your name on
  * Home or your card in Settings. Top to bottom:
  *
- *   identity   avatar, name, email, "Member since"
+ *   identity   a hero card: photo (tap to change or remove), name, email, "Member since"
  *   your name  rename yourself (the Home greeting and household invites use it)
  *   snapshot   four tint tiles counting what you have built
  *   ledger     which ledger you are looking at, and a way to switch
@@ -48,6 +51,8 @@ export function ProfileScreen() {
   const signingOut = useAppSelector(selectAuthLoading);
   const stats = useAppSelector(selectProfileStats);
   const scope = useAppSelector(selectLedgerScope);
+  const photo = useAppSelector(selectProfilePhoto);
+  const savingPhoto = useAppSelector(selectProfileSaving);
 
   const savedName = user?.displayName ?? '';
   const [name, setName] = useState(savedName);
@@ -77,6 +82,60 @@ export function ProfileScreen() {
     } finally {
       setSavingName(false);
     }
+  }
+
+  /** Pick (or take) a photo and save it; the live snapshot then updates every avatar. */
+  async function choosePhoto(source: PhotoSource) {
+    try {
+      const result = await pickProfilePhoto(source);
+      if (result.status === 'denied') {
+        void dialog.alert('Camera access is off', 'Allow camera access in your phone settings to take a photo.', {
+          tone: 'warning',
+        });
+        return;
+      }
+      if (result.status === 'cancelled') return;
+      await dispatch(saveProfilePhoto(result.base64)).unwrap();
+    } catch (error) {
+      void dialog.alert('Could not update your photo', String(error), { tone: 'danger' });
+    }
+  }
+
+  async function removePhoto() {
+    const confirmed = await dialog.confirm({
+      title: 'Remove your photo?',
+      message: 'Your initial will show instead.',
+      icon: 'trash-outline',
+      confirmLabel: 'Remove',
+      cancelLabel: 'Keep',
+      destructive: true,
+    });
+    if (!confirmed) return;
+    try {
+      await dispatch(saveProfilePhoto(null)).unwrap();
+    } catch (error) {
+      void dialog.alert('Could not remove your photo', String(error), { tone: 'danger' });
+    }
+  }
+
+  /** One sheet for the three photo actions; "Remove" only when there is a photo to remove. */
+  async function editPhoto() {
+    const actions = [
+      { label: 'Choose from gallery', variant: 'primary' as const },
+      { label: 'Take a photo', variant: 'secondary' as const },
+      ...(photo ? [{ label: 'Remove photo', variant: 'danger' as const }] : []),
+      { label: 'Cancel', variant: 'ghost' as const },
+    ];
+    const index = await dialog.show({
+      title: 'Profile picture',
+      message: 'Shown on Home, in Settings and here.',
+      icon: 'camera-outline',
+      actions,
+    });
+    const picked = actions[index]?.label;
+    if (picked === 'Choose from gallery') await choosePhoto('library');
+    else if (picked === 'Take a photo') await choosePhoto('camera');
+    else if (picked === 'Remove photo') await removePhoto();
   }
 
   async function resetPassword() {
@@ -112,11 +171,34 @@ export function ProfileScreen() {
 
   return (
     <Screen scroll edges={['bottom']}>
-      {/* ----- identity ----- */}
+      {/* ----- identity: the Home balance card's recipe (hero green, two rings) ----- */}
       <View style={styles.identity}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initial}</Text>
+        <View
+          style={styles.rings}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <View style={styles.ringOuter} />
+          <View style={styles.ringInner} />
         </View>
+        <Pressable
+          onPress={editPhoto}
+          disabled={savingPhoto}
+          style={({ pressed }) => pressed && styles.avatarPressed}
+          accessibilityRole="button"
+          accessibilityLabel={photo ? 'Change or remove profile picture' : 'Add a profile picture'}
+        >
+          <ProfileAvatar initial={initial} size={84} style={styles.avatar} />
+          {savingPhoto ? (
+            <View style={styles.avatarBusy}>
+              <ActivityIndicator color={colors.white} />
+            </View>
+          ) : null}
+          <View style={styles.cameraBadge}>
+            <Ionicons name="camera" size={15} color={colors.hero} />
+          </View>
+        </Pressable>
         <Text style={styles.name} numberOfLines={1}>
           {displayName}
         </Text>
@@ -125,7 +207,7 @@ export function ProfileScreen() {
         </Text>
         {memberSince ? (
           <View style={styles.sincePill}>
-            <Ionicons name="calendar-outline" size={12} color={colors.primaryLight} />
+            <Ionicons name="calendar-outline" size={12} color={colors.white} />
             <Text style={styles.sinceText}>Member since {memberSince}</Text>
           </View>
         ) : null}
@@ -146,17 +228,18 @@ export function ProfileScreen() {
           returnKeyType="done"
           onSubmitEditing={() => (dirty ? void saveName() : undefined)}
         />
-        <Button
-          title="Save name"
-          size="sm"
-          variant="secondary"
-          icon="checkmark"
-          iconPosition="left"
-          onPress={saveName}
-          loading={savingName}
-          disabled={!dirty}
-          style={styles.saveName}
-        />
+        {/* Only once there is something to save: a disabled button just looked broken. */}
+        {dirty || savingName ? (
+          <Button
+            title="Save name"
+            size="sm"
+            icon="checkmark"
+            iconPosition="left"
+            onPress={saveName}
+            loading={savingName}
+            style={styles.saveName}
+          />
+        ) : null}
       </View>
 
       {/* ----- snapshot: the Home tile recipe, four tints ----- */}
@@ -260,33 +343,79 @@ function Row({
 }
 
 const styles = StyleSheet.create({
-  identity: { alignItems: 'center', paddingTop: spacing.sm, marginBottom: 20 },
-  // primaryText, not primary: white on #0B8A5F is 4.4:1, just under AA (spec 4.6).
-  avatar: {
-    width: 76,
-    height: 76,
+  identity: {
+    alignItems: 'center',
+    backgroundColor: colors.hero,
+    borderRadius: radius.hero,
+    paddingTop: 22,
+    paddingBottom: 20,
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.xs,
+    marginBottom: layout.block,
+    overflow: 'hidden',
+  },
+  // Two concentric decorative rings, as on Home's balance card.
+  rings: { position: 'absolute', top: 40, right: 50, width: 0, height: 0 },
+  ringOuter: {
+    position: 'absolute',
+    width: 190,
+    height: 190,
+    left: -95,
+    top: -95,
     borderRadius: radius.full,
-    backgroundColor: colors.primaryLight,
+    borderWidth: 26,
+    borderColor: colors.whiteFaint,
+  },
+  ringInner: {
+    position: 'absolute',
+    width: 70,
+    height: 70,
+    left: -35,
+    top: -35,
+    borderRadius: radius.full,
+    borderWidth: 12,
+    borderColor: colors.whiteFaint,
+  },
+  avatar: { borderWidth: 3, borderColor: colors.whiteSoft },
+  avatarPressed: { opacity: 0.85 },
+  avatarBusy: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: radius.full,
+    backgroundColor: colors.scrim,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 4,
-    borderColor: colors.surface,
-    ...shadow.control,
   },
-  avatarText: { fontSize: 30, fontWeight: '800', color: colors.white },
-  name: { ...type.name, fontSize: 22, color: colors.text, marginTop: 12 },
-  email: { ...type.caption, color: colors.textMuted, marginTop: 2 },
+  // A mint camera disc on the avatar's corner says "tap to change".
+  cameraBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 30,
+    height: 30,
+    borderRadius: radius.full,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 2.5,
+    borderColor: colors.hero,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  name: { ...type.name, fontSize: 22, color: colors.white, marginTop: 12 },
+  email: { ...type.caption, color: colors.onPrimaryMuted, marginTop: 2 },
   sincePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    marginTop: 10,
+    marginTop: 12,
     paddingVertical: 5,
     paddingHorizontal: 12,
     borderRadius: radius.full,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.whiteSoft,
   },
-  sinceText: { fontSize: 12, fontWeight: '700', color: colors.primaryLight },
+  sinceText: { fontSize: 12, fontWeight: '700', color: colors.white },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.card,

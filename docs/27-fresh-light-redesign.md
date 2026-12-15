@@ -86,6 +86,14 @@ Tapping your name on Home, or your card in Settings, opens `ProfileScreen` (`src
 - Firebase's `updateProfile` changes the name but does NOT fire `onAuthStateChanged`, so the `updateDisplayName` thunk returns the new plain user and the slice stores it; otherwise the Home greeting would keep the old name until the next launch.
 - "Member since" needs the account's creation time, so `AuthUser` gained `createdAt`. `metadata.creationTime` is a date string like "Mon, 15 Dec 2026 10:00:00 GMT"; `toAuthUser` converts it to ISO so it stays serializable and sorts and slices like every other date in the app.
 
+### A profile picture without Firebase Storage
+
+Tapping the avatar on Profile offers Choose from gallery, Take a photo and Remove photo. `profilePhoto.ts` (the only importer of `expo-image-picker` and `expo-image-manipulator`, both in Expo Go) lets the picker crop the photo square, then shrinks it to 256px and re-encodes it as JPEG with base64 output using SDK 58's contextual API: `ImageManipulator.manipulate(uri)`, `.resize(...)`, `await renderAsync()`, `await saveAsync({ base64: true })`.
+
+The result, about 15-30 KB, is stored as a string in `users/{uid}/settings/profile`. Firebase Storage would be the textbook place for images, but it is another product to enable (new projects need the paid plan), and one small picture per user fits comfortably under Firestore's 1 MB document limit and is already covered by the `settings/{docId}` rule. Rule of thumb: small, few, per-user images may live in a document; anything bigger or numerous belongs in Storage.
+
+The photo is a live document like everything else (lesson 23), subscribed with scope `'user'` because it is yours whichever household ledger you view. `ProfileAvatar` shows it as a `data:image/jpeg;base64,...` URI on Home, Settings and Profile, or the initial when there is none.
+
 ## Where the app departs from the spec on purpose
 
 The spec draws a flat, full-width white tab bar with a mint pill behind the active icon. After trying it, the user preferred lesson 26's **floating pill** with the active tab as a raised tile popping above it, so `FloatingTabBar` keeps that shape and takes only Fresh Light's colours: a white pill with the card shadow, a mint tile with an emerald icon, and a 3px white ring that separates the tile from the page where it overhangs. A spec is a starting point, not a contract with the person who uses the app.

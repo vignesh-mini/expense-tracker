@@ -9,6 +9,7 @@ import { selectHomeLoading } from '@/app/loadingSelectors';
 import { Card } from '@/components/Card';
 import { ProgressRing } from '@/components/charts/ProgressRing';
 import { IconTile } from '@/components/IconTile';
+import { ProfileAvatar } from '@/features/profile/components/ProfileAvatar';
 import { Screen } from '@/components/Screen';
 import { SkeletonCard, SkeletonHero } from '@/components/Skeleton';
 import { selectAccountBalances, selectNetWorth } from '@/features/accounts/selectors';
@@ -141,9 +142,7 @@ export function HomeScreen() {
         accessibilityRole="button"
         accessibilityLabel={`${firstName}. Open profile`}
       >
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initial}</Text>
-        </View>
+        <ProfileAvatar initial={initial} />
         <View style={styles.headerText}>
           <Text style={styles.greeting} numberOfLines={1}>
             {greetingLine}
@@ -399,16 +398,6 @@ const styles = StyleSheet.create({
   top: { paddingTop: layout.screenTop - spacing.md },
   // ----- 8.1 header -----
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: layout.block },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.full,
-    // primaryText, not primary: white on #0B8A5F is 4.4:1, just under AA (spec 4.6).
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { fontSize: 17, fontWeight: '800', color: colors.white },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   whoPressed: { opacity: 0.7 },
   headerText: { flex: 1 },

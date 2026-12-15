@@ -21,6 +21,7 @@ import goalsReducer from '@/features/goals/goalsSlice';
 import householdReducer from '@/features/household/householdSlice';
 import loansReducer from '@/features/loans/loansSlice';
 import notificationsReducer from '@/features/notifications/notificationsSlice';
+import profileReducer from '@/features/profile/profileSlice';
 import recurringReducer from '@/features/recurring/recurringSlice';
 
 export const store = configureStore({
@@ -46,6 +47,8 @@ export const store = configureStore({
     goals: goalsReducer,
     //   state.household -> managed by householdSlice (lesson 25): which ledger is shown, who shares it
     household: householdReducer,
+    //   state.profile -> managed by profileSlice (lesson 27): the user's photo
+    profile: profileReducer,
   },
 });
 

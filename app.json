@@ -26,9 +26,17 @@
       "expo-font",
       "@react-native-community/datetimepicker",
       "expo-sharing",
-      "expo-splash-screen"
+      "expo-splash-screen",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Kanaku Vazhaku uses your photos so you can choose a profile picture.",
+          "cameraPermission": "Kanaku Vazhaku uses the camera so you can take a profile picture.",
+          "microphonePermission": false
+        }
+      ]
     ],
-    "backgroundColor": "#222834",
+    "backgroundColor": "#F2F5F0",
     "extra": {
       "eas": {
         "projectId": "6f6bdfe3-aac4-483d-b238-c9d78d2045ca"
