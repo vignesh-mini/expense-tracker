@@ -34,7 +34,10 @@ const TILE = 50;
  * it from the page where it overhangs the pill.
  *
  * "Liquid glass" (lesson 27): the pill is translucent white with an emerald
- * rim and a lit top half (the sheen). It is FAKED with layered fills, not a
+ * rim and a thin lit line along its top edge, inset from the rounded corners.
+ * (A first try lit the whole top HALF; its hard edge ran through the middle
+ * of the icons as a visible seam, so only the edge is lit now.) It is FAKED
+ * with layered fills, not a
  * real blur: the bar sits in normal layout flow, so nothing ever scrolls
  * behind it and expo-blur would only blur the plain page colour.
  *
@@ -56,7 +59,7 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
   return (
     <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
       <View style={styles.pill} accessibilityRole="tablist">
-        {/* the sheen: the top half lit, as light catches the upper edge of glass */}
+        {/* the highlight: light catching the upper edge of the glass */}
         <View style={styles.sheen} pointerEvents="none" />
         {state.routes.map((route, index) => {
           const focused = state.index === index;
@@ -109,18 +112,15 @@ const styles = StyleSheet.create({
     borderColor: colors.glassBorder,
     ...shadow.control,
   },
+  // Inset by the corner radius so the line never pokes past the curve.
   sheen: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: '50%',
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    backgroundColor: colors.glassHighlight,
-    opacity: 0.55,
-    borderTopWidth: 1,
-    borderTopColor: colors.white,
+    top: 1,
+    left: radius.xl,
+    right: radius.xl,
+    height: 1.5,
+    borderRadius: 1,
+    backgroundColor: colors.white,
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' },
   tile: {
