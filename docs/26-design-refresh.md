@@ -104,3 +104,7 @@ The mock's "View all" is the one behaviour, not just a look, that was added: the
 Every data screen used to render its real layout with zeros and "nothing yet" for the half second before the first snapshot. Now each one draws its own shape in grey (`src/components/Skeleton.tsx`: `SkeletonHero`, `SkeletonCard`, `SkeletonRows`, `SkeletonDashboard`, `SkeletonForm`), pulsing softly, until the slice is `cached` or `succeeded`. The rule "is this screen still waiting for its first data" lives in `src/app/loadingSelectors.ts`, one line per slice, so screens never retype the status check.
 
 Why a skeleton and not a spinner: a spinner says "wait", a skeleton says "here is where it will be". Nothing jumps when the data lands, and a cached ledger (lesson 23) never shows one at all, because `cached` is not waiting.
+
+## A third pitfall: a transparent screen is a see-through screen
+
+The first page-gradient design made every screen transparent and painted the gradient once at the root. On Android the native stack keeps the previous screen mounted underneath a pushed one, so the transaction form showed the list through itself. The fix is to paint the page gradient inside `Screen` as well, which makes each screen opaque; the root gradient stays only as the backdrop under the floating tab bar. A screen must own its own background.

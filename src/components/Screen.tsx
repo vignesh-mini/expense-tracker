@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { spacing } from '@/theme';
+import { Gradient } from './Gradient';
 
 interface ScreenProps {
   children: ReactNode;
@@ -83,23 +84,28 @@ export function Screen({ children, scroll = false, padded = true, edges = ['top'
   );
 
   return (
-    <SafeAreaView style={styles.fill} edges={edges}>
-      {/*
+    // Each screen paints its own page gradient (lesson 26 fix): the native stack keeps the
+    // previous screen mounted underneath a pushed one, so a transparent screen would show the
+    // list through the form. Opaque here, and the root gradient in App.tsx only backs the tab bar.
+    <Gradient tone="page" direction="vertical" style={styles.fill}>
+      <SafeAreaView style={styles.fill} edges={edges}>
+        {/*
         iOS only. Measured on device (lesson 26): on Android with Expo SDK 58 the window already
         resizes for the keyboard (the ScrollView ends exactly at the keyboard's top with no help),
         and adding 'padding' on top of that shrank the viewport TWICE for a frame, which made the
         native ScrollView fling the focused field ~600px up and leave it there: the "flicker" on
         every tap. With no behavior the KeyboardAvoidingView is a plain View on Android.
       */}
-      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {content}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          {content}
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </Gradient>
   );
 }
 
 const styles = StyleSheet.create({
-  // Transparent since the design refresh (lesson 26): the page gradient is drawn once in App.tsx.
+  // Transparent so the page gradient wrapping each screen shows through its safe areas.
   fill: { flex: 1, backgroundColor: 'transparent' },
   padded: { padding: spacing.md },
   // Breathing room under the last field so it can scroll clear of the keyboard.

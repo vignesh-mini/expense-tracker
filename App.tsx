@@ -57,7 +57,8 @@ export default function App() {
       <SafeAreaProvider>
         <DialogProvider>
           {/* Catches render errors from any screen; see ErrorBoundary.tsx */}
-          {/* Design refresh (lesson 26): one vertical gradient behind the whole app. */}
+          {/* Design refresh (lesson 26): the page gradient behind the navigator, for the tab bar strip;
+              every Screen paints the same gradient itself so pushed screens stay opaque. */}
           <Gradient tone="page" direction="vertical" style={{ flex: 1 }}>
             <ErrorBoundary>
               <NavigationContainer theme={navigationTheme}>
