@@ -67,6 +67,10 @@ The pager dots under the login card promised swipeable pages that did not exist,
 
 The header lost its logo tile too: the logo already spells "Kanaku Vazhaku", so the screen said the name twice in a row. The wordmark alone (on the green panel) is the brand, the panel shrank from 360 to 270px, and the form moved up by about 100px. The short accent bar under the card's subtitle went as well: one accent per area, and the Sign in button is that accent.
 
+## Where the app departs from the spec on purpose
+
+The spec draws a flat, full-width white tab bar with a mint pill behind the active icon. After trying it, the user preferred lesson 26's **floating pill** with the active tab as a raised tile popping above it, so `FloatingTabBar` keeps that shape and takes only Fresh Light's colours: a white pill with the card shadow, a mint tile with an emerald icon, and a 3px white ring that separates the tile from the page where it overhangs. A spec is a starting point, not a contract with the person who uses the app.
+
 ## Try it
 
 1. Change `tints.mint.fill` and watch the In tile, the active tab pill, "Add income" and the Health chips change together.
