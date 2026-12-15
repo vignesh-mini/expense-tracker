@@ -71,6 +71,8 @@ The header lost its logo tile too: the logo already spells "Kanaku Vazhaku", so 
 
 The spec draws a flat, full-width white tab bar with a mint pill behind the active icon. After trying it, the user preferred lesson 26's **floating pill** with the active tab as a raised tile popping above it, so `FloatingTabBar` keeps that shape and takes only Fresh Light's colours: a white pill with the card shadow, a mint tile with an emerald icon, and a 3px white ring that separates the tile from the page where it overhangs. A spec is a starting point, not a contract with the person who uses the app.
 
+The pill then got a "liquid glass" finish: white at 72% (`colors.glassFill`), an emerald rim at 18% (`glassBorder`) so it stands out on the pale page, and a lit top half (`glassHighlight`). It is faked with layered fills, not `expo-blur`: the bar sits in normal layout flow, so nothing ever scrolls behind it and a real blur would only blur a flat colour. Real glass would mean positioning the bar absolutely over the content and padding every screen's bottom to match.
+
 ## Try it
 
 1. Change `tints.mint.fill` and watch the In tile, the active tab pill, "Add income" and the Health chips change together.

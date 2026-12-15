@@ -33,6 +33,11 @@ const TILE = 50;
  * icon, muted icons for the rest. A 3px white ring around the tile separates
  * it from the page where it overhangs the pill.
  *
+ * "Liquid glass" (lesson 27): the pill is translucent white with an emerald
+ * rim and a lit top half (the sheen). It is FAKED with layered fills, not a
+ * real blur: the bar sits in normal layout flow, so nothing ever scrolls
+ * behind it and expo-blur would only blur the plain page colour.
+ *
  * React Navigation hands a custom bar three things:
  *   state       which routes exist and which index is focused
  *   descriptors each route's options (title, accessibility label, ...)
@@ -51,6 +56,8 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
   return (
     <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
       <View style={styles.pill} accessibilityRole="tablist">
+        {/* the sheen: the top half lit, as light catches the upper edge of glass */}
+        <View style={styles.sheen} pointerEvents="none" />
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const { options } = descriptors[route.key];
@@ -97,10 +104,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     height: 64,
     borderRadius: radius.xl,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadow.card,
+    backgroundColor: colors.glassFill,
+    borderWidth: 1.5,
+    borderColor: colors.glassBorder,
+    ...shadow.control,
+  },
+  sheen: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '50%',
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    backgroundColor: colors.glassHighlight,
+    opacity: 0.55,
+    borderTopWidth: 1,
+    borderTopColor: colors.white,
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' },
   tile: {
@@ -109,7 +129,7 @@ const styles = StyleSheet.create({
     borderRadius: Math.round(TILE * 0.32),
     backgroundColor: colors.primarySoft,
     borderWidth: 3,
-    borderColor: colors.surface,
+    borderColor: colors.glassHighlight,
     alignItems: 'center',
     justifyContent: 'center',
     transform: [{ translateY: -POP }],

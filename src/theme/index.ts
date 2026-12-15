@@ -96,6 +96,14 @@ export const colors = {
   setAside: '#D9A92E',
   /** spec 4.4: the transfer icon */
   transfer: '#3A3F8F',
+
+  /* ----- the "liquid glass" tab bar (not in the spec; the user's choice) ----- */
+  /** white at 72%: the page tints through the pill */
+  glassFill: '#FFFFFFB8',
+  /** emerald at 18%: a soft coloured rim that makes the pill visible on the pale page */
+  glassBorder: '#0B8A5F2E',
+  /** white at 85%: the lit top edge and the ring around the raised tile */
+  glassHighlight: '#FFFFFFD9',
 } as const;
 
 /**
