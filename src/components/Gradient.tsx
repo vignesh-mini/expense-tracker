@@ -20,7 +20,14 @@ interface GradientProps extends ViewProps {
  * became a plain View with one background colour. Not one of the 30-odd
  * screens that render <Gradient tone="..."> had to change: that is the payoff
  * of routing every gradient through one component.
+ *
+ * Almost. The fill goes LAST in the style array, after the caller's style. A
+ * LinearGradient ignored `backgroundColor`, so callers could pass styles that
+ * said `backgroundColor: 'transparent'` (Screen did) and nothing happened. A
+ * View obeys it: with the fill first, Screen's transparent style won, every
+ * pushed screen went see-through and the form showed the tab underneath.
+ * When you swap an implementation, the props the OLD one ignored become live.
  */
 export function Gradient({ tone = 'primary', direction: _direction, style, ...props }: GradientProps) {
-  return <View style={[{ backgroundColor: gradients[tone] }, style]} {...props} />;
+  return <View style={[style, { backgroundColor: gradients[tone] }]} {...props} />;
 }
