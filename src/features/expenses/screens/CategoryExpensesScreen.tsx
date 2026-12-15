@@ -5,10 +5,11 @@ import { Text } from '@/components/Text';
 import { useAppSelector } from '@/app/hooks';
 import { EmptyState } from '@/components/EmptyState';
 import { IconTile } from '@/components/IconTile';
+import { categoryFill } from '../categories';
 import { Screen } from '@/components/Screen';
 import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius, shadow, spacing, typography } from '@/theme';
+import { colors, radius, shadow, spacing, type } from '@/theme';
 import { formatCurrency, formatDayHeading, formatMonth } from '@/utils/format';
 import { ExpenseItem } from '../components/ExpenseItem';
 import { selectCategorySectionsInPeriod, type ExpenseSection } from '../selectors';
@@ -55,8 +56,18 @@ export function CategoryExpensesScreen({ navigation, route }: Props) {
     (id: string) => navigation.navigate('AddEditExpense', { expenseId: id }),
     [navigation],
   );
+  /**
+   * Lesson 27: each day is ONE white card, built the same way as the Expenses
+   * list (header = top, rows = white slices, the last slice rounds the bottom).
+   * The caption drops the category (it is the screen) and the date (it is the
+   * heading), and names the account instead.
+   */
   const renderItem = useCallback(
-    ({ item }: { item: Transaction }) => <ExpenseItem expense={item} onPress={openExpense} />,
+    ({ item, index, section }: { item: Transaction; index: number; section: ExpenseSection }) => (
+      <View style={[styles.slice, index === section.data.length - 1 && styles.sliceLast]}>
+        <ExpenseItem expense={item} onPress={openExpense} variant="plain" showDate={false} showCategory={false} />
+      </View>
+    ),
     [openExpense],
   );
   const renderSectionHeader = useCallback(({ section }: SectionHeaderInfo) => <DayHeader section={section} />, []);
@@ -71,10 +82,9 @@ export function CategoryExpensesScreen({ navigation, route }: Props) {
         renderSectionHeader={renderSectionHeader}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={styles.list}
-        ItemSeparatorComponent={Separator}
         ListHeaderComponent={
           <View style={styles.summary}>
-            <IconTile icon={meta.icon} color={meta.color} size={56} iconSize={28} />
+            <IconTile icon={meta.icon} color={meta.color} tint={categoryFill(meta)} size={52} iconSize={26} />
             <View style={styles.summaryBody}>
               <Text style={styles.summaryLabel}>{formatPeriod(period)}</Text>
               <Text style={styles.summaryTotal} numberOfLines={1} adjustsFontSizeToFit>
@@ -109,48 +119,36 @@ function DayHeader({ section }: { section: ExpenseSection }) {
   );
 }
 
-function Separator() {
-  return <View style={styles.separator} />;
-}
-
 const styles = StyleSheet.create({
-  list: { padding: spacing.md, paddingBottom: spacing.xl },
-  separator: { height: spacing.sm },
+  list: { paddingHorizontal: 18, paddingTop: spacing.md, paddingBottom: spacing.xl },
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
+    gap: 14,
+    padding: 18,
+    marginBottom: spacing.xs,
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadow.soft,
+    borderRadius: radius.cardL,
+    ...shadow.card,
   },
   summaryBody: { flex: 1 },
-  summaryLabel: {
-    color: colors.textMuted,
-    fontSize: typography.small,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  summaryTotal: { color: colors.text, fontSize: typography.title, fontWeight: '700', marginTop: 2 },
-  summaryMeta: { color: colors.textMuted, fontSize: typography.small, marginTop: 2 },
+  summaryLabel: { color: colors.textMuted, fontSize: 12.5, fontWeight: '700' },
+  summaryTotal: { ...type.amountXL, color: colors.text, marginTop: 2 },
+  summaryMeta: { ...type.caption, color: colors.textMuted, marginTop: 2 },
+  // The top of a day's card (no shadow: a shadow per slice would show seams).
   dayHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.xs,
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.sm + 2,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.tile,
+    borderTopRightRadius: radius.tile,
   },
-  dayTitle: {
-    fontSize: typography.small,
-    fontWeight: '700',
-    color: colors.text,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  dayTotal: { fontSize: typography.small, fontWeight: '600', color: colors.text },
+  dayTitle: { fontSize: 13, fontWeight: '800', color: colors.text },
+  dayTotal: { ...type.listAmount, fontSize: 13, color: colors.text },
+  slice: { backgroundColor: colors.surface, paddingHorizontal: spacing.md },
+  sliceLast: { borderBottomLeftRadius: radius.tile, borderBottomRightRadius: radius.tile },
 });

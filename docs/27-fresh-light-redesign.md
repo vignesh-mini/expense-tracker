@@ -72,6 +72,10 @@ The header lost its logo tile too: the logo already spells "Kanaku Vazhaku", so 
 
 Spec section 13 asks for the 8.6 rows on the list. Each day (or category) is now ONE white card: the group header is its top, every transaction is a white slice with a divider above it, and the last slice rounds the bottom. `SectionList` has no "card around a section", so `renderItem` reads its `index` and `section` to know which slice closes the card. The card has no shadow, because a shadow per slice would draw seams between them. Under a day heading the row caption drops its date (it would only repeat the heading); the Categories view keeps it. The screen draws its own 26/800 title like Insights, and the hero's crowded "spent · in · saved · set aside" line became one short line, since Home's tiles already show the full breakdown.
 
+The category screen (a "By category" row on Insights) uses the same day cards. Its row caption drops both the category (the screen is the category) and the date (the heading is the date) and names the account instead, so `ExpenseItem` now builds its caption from parts that a screen can switch off (`showCategory`, `showDate`).
+
+One deliberate change to the spec's numbers: `IconTile` draws its icon at 19px, not 17. The spec's icons have a 1.8px stroke; Ionicons' outline stroke is thinner, and at 17px the glyphs read faint on device.
+
 ## Where the app departs from the spec on purpose
 
 The spec draws a flat, full-width white tab bar with a mint pill behind the active icon. After trying it, the user preferred lesson 26's **floating pill** with the active tab as a raised tile popping above it, so `FloatingTabBar` keeps that shape and takes only Fresh Light's colours: a white pill with the card shadow, a mint tile with an emerald icon, and a 3px white ring that separates the tile from the page where it overhangs. A spec is a starting point, not a contract with the person who uses the app.

@@ -22,6 +22,11 @@ interface ExpenseItemProps {
   first?: boolean;
   /** false under a day heading, where the date would only repeat it */
   showDate?: boolean;
+  /**
+   * false on a one-category screen, where the label would only repeat the
+   * title; the caption then names the account instead ("KOTAK").
+   */
+  showCategory?: boolean;
 }
 
 /**
@@ -42,6 +47,7 @@ export const ExpenseItem = memo(function ExpenseItem({
   variant = 'card',
   first = false,
   showDate = true,
+  showCategory = true,
 }: ExpenseItemProps) {
   const metaMap = useAppSelector(selectCategoryMetaMap);
   const accountNames = useAppSelector(selectAccountNameMap);
@@ -49,9 +55,20 @@ export const ExpenseItem = memo(function ExpenseItem({
 
   const isIncome = expense.kind === 'income';
   const isTransfer = expense.kind === 'transfer';
-  const detail = isTransfer
-    ? `${getAccountName(accountNames, expense.accountId)} → ${getAccountName(accountNames, expense.toAccountId)}`
-    : meta.label;
+  // The caption is built from parts, so a screen can drop the ones it already shows.
+  const caption = [
+    isTransfer
+      ? `${getAccountName(accountNames, expense.accountId)} → ${getAccountName(accountNames, expense.toAccountId)}`
+      : showCategory
+        ? meta.label
+        : expense.accountId
+          ? getAccountName(accountNames, expense.accountId)
+          : null,
+    showDate ? formatDateShort(expense.date) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const marks = `${expense.recurringId ? '↻ ' : ''}${expense.goalId ? '⚑ ' : ''}`;
   const amount = formatSignedCurrency(expense.amount, isIncome ? 'in' : isTransfer ? 'none' : 'out');
 
   return (
@@ -70,12 +87,12 @@ export const ExpenseItem = memo(function ExpenseItem({
         <Text style={styles.title} numberOfLines={1}>
           {expense.title}
         </Text>
-        <Text style={styles.meta} numberOfLines={1}>
-          {expense.recurringId ? '↻ ' : ''}
-          {expense.goalId ? '⚑ ' : ''}
-          {detail}
-          {showDate ? ` · ${formatDateShort(expense.date)}` : ''}
-        </Text>
+        {caption || marks ? (
+          <Text style={styles.meta} numberOfLines={1}>
+            {marks}
+            {caption}
+          </Text>
+        ) : null}
       </View>
       <Text style={[styles.amount, isIncome && styles.income, isTransfer && styles.transfer]}>{amount}</Text>
     </Pressable>

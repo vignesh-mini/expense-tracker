@@ -37,7 +37,9 @@ export function IconTile({
   color = colors.textMuted,
   tint,
   size = 34,
-  iconSize = 17,
+  // The spec says 17, but its icons have a 1.8px stroke; Ionicons' outline stroke is
+  // thinner, so at 17 the glyphs read faint. 19 brings the stroke close to the spec's weight.
+  iconSize = 19,
   style,
 }: IconTileProps) {
   // Corner radius scales with the chip (34 -> 11, the spec's ratio) so a 48px chip looks alike.
