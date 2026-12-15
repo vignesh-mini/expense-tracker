@@ -53,7 +53,7 @@ export function AppTabs() {
       <Tabs.Screen name="Expenses" component={ExpensesListScreen} options={{ title: 'Expenses', headerShown: false }} />
       {/* Lesson 27: the tab reads "Insights" and draws its own title row; the route keeps its name. */}
       <Tabs.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Insights', headerShown: false }} />
-      <Tabs.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
+      <Tabs.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings', headerShown: false }} />
     </Tabs.Navigator>
   );
 }

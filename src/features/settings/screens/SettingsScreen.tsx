@@ -93,35 +93,35 @@ export function SettingsScreen() {
         {
           icon: 'business-outline',
           title: 'Accounts',
-          subtitle: 'Cash, bank, cards: balances and net worth',
+          subtitle: 'Balances and net worth',
           value: accounts.length > 0 ? `${accounts.length} · ${formatCurrencyShort(netWorth)}` : 'None',
           route: 'Accounts',
         },
         {
           icon: 'repeat-outline',
           title: 'Recurring & reminders',
-          subtitle: 'Rent, salary, EMIs: entered for you, with a heads-up',
+          subtitle: 'Rent, salary, EMIs, auto-entered',
           value: count(rules.length, 'rule'),
           route: 'Recurring',
         },
         {
           icon: 'calculator-outline',
           title: 'Loans & debts',
-          subtitle: 'What you owe, what others owe you, EMIs',
+          subtitle: 'What you owe and are owed',
           value: openLoans > 0 ? `${openLoans} open` : 'None',
           route: 'Loans',
         },
         {
           icon: 'flag-outline',
           title: 'Savings goals',
-          subtitle: 'A target, a date, and how much a month gets you there',
+          subtitle: 'Targets and monthly pace',
           value: openGoals > 0 ? `${openGoals} active` : 'None',
           route: 'Goals',
         },
         {
           icon: 'speedometer-outline',
           title: 'Monthly budget',
-          subtitle: hasBudget ? 'Caps and alerts are on' : 'Set a cap for the month or per category',
+          subtitle: hasBudget ? 'Caps and alerts are on' : 'Set a monthly cap',
           value: hasBudget ? 'On' : 'Off',
           route: 'Budget',
         },
@@ -136,7 +136,7 @@ export function SettingsScreen() {
         {
           icon: 'trending-up-outline',
           title: 'Reports & export',
-          subtitle: 'Month by month, category trends, CSV for Excel or Sheets',
+          subtitle: 'Trends and CSV export',
           route: 'Reports',
         },
       ],
@@ -150,7 +150,7 @@ export function SettingsScreen() {
         {
           icon: 'home-outline',
           title: 'Household',
-          subtitle: 'Share your ledger with family; switch between ledgers',
+          subtitle: 'Share your ledger with family',
           value: scope && !scope.own ? scope.label : count(household.members.length, 'member'),
           route: 'Household',
         },
@@ -165,19 +165,19 @@ export function SettingsScreen() {
         {
           icon: 'document-text-outline',
           title: 'Import from notes',
-          subtitle: 'Paste a month of expenses from your notes app',
+          subtitle: 'Paste expenses from your notes',
           route: 'ImportExpenses',
         },
         {
           icon: 'cloud-upload-outline',
           title: 'Backup & restore',
-          subtitle: 'One file with everything; bring it back on any phone',
+          subtitle: 'One file, restore anywhere',
           route: 'Backup',
         },
         {
           icon: 'trash-outline',
           title: 'Data tools',
-          subtitle: 'Remove income, accounts, rules, loans or goals to start over',
+          subtitle: 'Clear data to start over',
           route: 'DataTools',
           danger: true,
         },
@@ -196,7 +196,11 @@ export function SettingsScreen() {
   };
 
   return (
-    <Screen scroll edges={[]}>
+    // No navigator header (lesson 27): the screen draws its own title, like Insights and Expenses.
+    <Screen scroll edges={['top']}>
+      <Text style={styles.screenTitle} accessibilityRole="header">
+        Settings
+      </Text>
       {/* ----- profile: who, and which ledger ----- */}
       <View style={styles.profile}>
         <View style={styles.avatar}>
@@ -287,7 +291,8 @@ function MenuRow({ row, tint, onPress }: { row: SettingsRow; tint: TintName; onP
       <IconTile icon={row.icon} color={pair.text} tint={pair.fill} />
       <View style={styles.rowBody}>
         <Text style={styles.rowTitle}>{row.title}</Text>
-        <Text style={styles.rowSubtitle} numberOfLines={2}>
+        {/* Lesson 27: one short line per row, so the list scans like the spec's 8.6 rows. */}
+        <Text style={styles.rowSubtitle} numberOfLines={1}>
           {row.subtitle}
         </Text>
       </View>
@@ -302,6 +307,8 @@ function MenuRow({ row, tint, onPress }: { row: SettingsRow; tint: TintName; onP
 }
 
 const styles = StyleSheet.create({
+  // Screen pads 16 on top; the spec's 26 below the status bar is the other 10.
+  screenTitle: { ...type.screenTitle, color: colors.text, marginTop: 10, marginBottom: 14 },
   profile: {
     flexDirection: 'row',
     alignItems: 'center',
