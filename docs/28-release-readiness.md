@@ -12,16 +12,20 @@ The lesson is in two halves: what the repo now contains (done for you), and the 
 
 Expo Go is a finished app. It has its own name, icon, splash screen, permissions and notification icon, and it merely _loads your JavaScript_ inside. So the values in `app.json` that describe the native shell were never exercised. A build is the first time they matter:
 
-| Key                            | Before     | Now                                                     | Why                                                                                                                                                                                  |
-| ------------------------------ | ---------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `userInterfaceStyle`           | `"dark"`   | `"light"`                                               | Left over from the navy theme. It decides the OS side of the UI: the date picker, permission dialogs, the keyboard's hint. Android needs `expo-system-ui` installed for it to apply. |
-| splash                         | none       | `expo-splash-screen` plugin: logo at 200px on `#F2F5F0` | With no config the plugin draws a white screen. The page colour makes the splash dissolve into Home; `App.tsx` already holds it until the fonts load (lesson 26).                    |
-| `expo-notifications`           | no options | `icon` + `color: #0B8A5F`                               | Android's small notification icon is a **silhouette**: it keeps only the alpha channel and tints it. Our icon is a full-colour painting, so it would show as a blank square.         |
-| `adaptiveIcon.backgroundColor` | `#02370E`  | unchanged                                               | It matches the green of the icon painting. The hero green (`#0F3D2E`) looks right in the theme but would show a seam around the rounded square on launchers that mask it.            |
+| Key                  | Before     | Now                                                          | Why                                                                                                                                                                                            |
+| -------------------- | ---------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `userInterfaceStyle` | `"dark"`   | `"light"`                                                    | Left over from the navy theme. It decides the OS side of the UI: the date picker, permission dialogs, the keyboard's hint. Android needs `expo-system-ui` installed for it to apply.           |
+| splash               | none       | `expo-splash-screen` plugin: the glyph at 200px on `#F2F5F0` | With no config the plugin draws a white screen. The page colour makes the splash dissolve into Home; `App.tsx` already holds it until the fonts load (lesson 26).                              |
+| `expo-notifications` | no options | `icon` + `color: #0B8A5F`                                    | Android's small notification icon is a **silhouette**: it keeps only the alpha channel and tints it. A full-colour icon would show as a blank square, so the script below renders a white one. |
+| `adaptiveIcon`       | one colour | `foregroundImage` + `backgroundImage` + `monochromeImage`    | Three layers: the glyph, the green tile, and a white silhouette for Android 13+ themed icons. Launchers mask the result to a circle or a squircle, so the glyph keeps to the centre 66%.       |
 
-### A notification icon made from the logo
+### The icon set, from one drawing
 
-`scripts/make-notification-icon.js` crops the lamp and open book from `assets/logo.png`, keeps the bright pixels (pages, flame, glow) as white, lets the dark green fall to transparent, and writes a 96×96 PNG. Two thresholds give a soft ramp so the edges stay anti-aliased. It uses `jimp-compact`, which Expo's own icon generator ships, so nothing was installed. Run it once, commit the PNG, rerun only when the logo changes.
+The painted logo (lamp, book, lotus and the name) is lovely at 512px and mud at 48px, which is the size a launcher actually shows; the first preview build made that plain. Modern icons are one bold shape on a simple ground, so the icon is now the lamp and the open book alone, on a deep green tile with the auth header's faint rings. The wordmark stays on the auth screen, where there is room to read it.
+
+The icon is **drawn as SVG inside `scripts/make-icons.js`** and rendered with `sharp` (a dev dependency; librsvg inside) to every PNG the app needs: `icon.png`, the three adaptive layers, `splash-icon.png`, `notification-icon.png` (96px, white) and `favicon.png`, plus `assets/icon.svg` for anyone who wants to open the drawing in a design tool. One `glyph(scale, mono)` function draws the shape; the full icon grows it a little, the adaptive foreground keeps it inside the safe zone, and the monochrome and notification variants ask for a white silhouette. Change the drawing, run `node scripts/make-icons.js`, commit the PNGs. Expo reads the PNGs and never the script, so nothing changes at build time.
+
+Before any of it reached `app.json`, a preview sheet (also made with sharp) showed the icon as a launcher would: at 300px, masked to a circle and a squircle, themed on a dark circle, at 96px and at 48px. Judge an icon at the size people see it, not at 1024.
 
 ### See what the plugins will do without generating `android/`
 
@@ -93,7 +97,7 @@ When it finishes, the terminal prints a link (the same one is on expo.dev under 
 Walk through this on a real phone, in order. Every line is something Expo Go could not show you.
 
 1. Splash: logo centred on the pale page, then Home with no white flash in between.
-2. Launcher icon: the lamp on green, rounded by the launcher, no seam.
+2. Launcher icon: the lamp and book on green, masked by the launcher, no seam; on Android 13+ with "Themed icons" on, a white silhouette on the wallpaper tint.
 3. Sign in; kill the app from recents; reopen: the session is restored (lesson 06).
 4. Home shows skeletons, then data; fonts are Manrope everywhere, including the stack headers.
 5. Add an expense: the keyboard opens on first tap and the amount field stays focused (lesson 26's Android rules, now on a real device).

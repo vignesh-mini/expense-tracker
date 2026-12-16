@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#15966A"/>
+      <stop offset="0.55" stop-color="#0E5E42"/>
+      <stop offset="1" stop-color="#0B3A2B"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFD66B" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FFD66B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bowl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F2C14E"/>
+      <stop offset="1" stop-color="#B9801F"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE27A"/>
+      <stop offset="1" stop-color="#FF9A1F"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <circle cx="880" cy="160" r="270" fill="none" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="44"/>
+  <circle cx="880" cy="160" r="140" fill="none" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="30"/>
+  <g transform="translate(512 512) scale(1.18) translate(-512 -563)">
+    <circle cx="512" cy="440" r="230" fill="url(#glow)"/>
+    <!-- the book: a gold cover under cream pages -->
+    <path d="M 512 700 C 430 648, 330 636, 236 664 L 236 752 C 330 724, 430 736, 512 788 C 594 736, 694 724, 788 752 L 788 664 C 694 636, 594 648, 512 700 Z" fill="#D9A441"/>
+    <path d="M 512 676 C 436 630, 346 620, 262 644 L 262 720 C 346 696, 436 706, 512 752 C 588 706, 678 696, 762 720 L 762 644 C 678 620, 588 630, 512 676 Z" fill="#FFF6DC"/>
+    
+    <g fill="none" stroke="#E6D3A0" stroke-width="9" stroke-linecap="round">
+      <path d="M 306 676 C 360 660, 418 664, 466 690"/>
+      <path d="M 306 708 C 360 692, 418 696, 466 722"/>
+      <path d="M 718 676 C 664 660, 606 664, 558 690"/>
+      <path d="M 718 708 C 664 692, 606 696, 558 722"/>
+    </g>
+    <path d="M 512 678 L 512 750" stroke="#B98A2C" stroke-opacity="0.6" stroke-width="10" stroke-linecap="round"/>
+    <!-- the lamp: a bowl with a lit rim -->
+    <path d="M 402 560 A 110 72 0 0 0 622 560 Z" fill="url(#bowl)"/>
+    <ellipse cx="512" cy="560" rx="110" ry="22" fill="#FFE08A"/>
+    <ellipse cx="512" cy="560" rx="96" ry="14" fill="#8A5A14" fill-opacity="0.45"/>
+    <!-- the flame -->
+    <path d="M 512 338 C 574 412, 586 470, 512 536 C 438 470, 450 412, 512 338 Z" fill="url(#flame)"/>
+    <path d="M 512 410 C 544 450, 548 486, 512 520 C 476 486, 480 450, 512 410 Z" fill="#FFF7D6" fill-opacity="0.9"/>
+  </g></svg>

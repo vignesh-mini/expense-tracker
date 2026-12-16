@@ -100,6 +100,8 @@ The spec draws a flat, full-width white tab bar with a mint pill behind the acti
 
 The pill then got a "liquid glass" finish: white at 85% (`colors.glassFill`), an emerald rim at 18% (`glassBorder`) so it stands out on the pale page, and a thin white highlight along the top edge. A first try lit the whole top half; on device its hard edge ran through the icons as a seam and the lower half looked grey, which is a good reminder to judge a visual effect on the screen, not in the code. It is faked with layered fills, not `expo-blur`: the bar sits in normal layout flow, so nothing ever scrolls behind it and a real blur would only blur a flat colour. Real glass would mean positioning the bar absolutely over the content and padding every screen's bottom to match.
 
+Lesson 28 took the glass away again. The first build on a real phone (OnePlus, Android 16) showed the pill as a white band across its middle with tinted strips above and below: the translucent fill let the elevation shadow show through near the edges. The emulator never showed it. The pill is now opaque white with a 1px border, and the `glass*` tokens are gone. Two lessons in one: a translucent background plus Android elevation is a combination to avoid, and the emulator is not the last word on anything visual.
+
 ## Try it
 
 1. Change `tints.mint.fill` and watch the In tile, the active tab pill, "Add income" and the Health chips change together.

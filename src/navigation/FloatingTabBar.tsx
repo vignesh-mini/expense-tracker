@@ -33,13 +33,13 @@ const TILE = 50;
  * icon, muted icons for the rest. A 3px white ring around the tile separates
  * it from the page where it overhangs the pill.
  *
- * "Liquid glass" (lesson 27): the pill is translucent white with an emerald
- * rim and a thin lit line along its top edge, inset from the rounded corners.
- * (A first try lit the whole top HALF; its hard edge ran through the middle
- * of the icons as a visible seam, so only the edge is lit now.) It is FAKED
- * with layered fills, not a
- * real blur: the bar sits in normal layout flow, so nothing ever scrolls
- * behind it and expo-blur would only blur the plain page colour.
+ * The pill is OPAQUE on purpose (lesson 28). Lesson 27 tried a "liquid glass"
+ * finish: a translucent white fill, an emerald rim and a lit top edge. On the
+ * emulator it looked fine; on a real phone the translucent fill let the
+ * elevation shadow show through near the edges, so the pill read as a white
+ * band across its middle with tinted strips above and below. A translucent
+ * background plus Android elevation is a combination to avoid: the shadow is
+ * drawn under the view, and anything you can see through shows it.
  *
  * React Navigation hands a custom bar three things:
  *   state       which routes exist and which index is focused
@@ -59,8 +59,6 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
   return (
     <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
       <View style={styles.pill} accessibilityRole="tablist">
-        {/* the highlight: light catching the upper edge of the glass */}
-        <View style={styles.sheen} pointerEvents="none" />
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const { options } = descriptors[route.key];
@@ -107,20 +105,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     height: 64,
     borderRadius: radius.xl,
-    backgroundColor: colors.glassFill,
-    borderWidth: 1.5,
-    borderColor: colors.glassBorder,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     ...shadow.control,
-  },
-  // Inset by the corner radius so the line never pokes past the curve.
-  sheen: {
-    position: 'absolute',
-    top: 1,
-    left: radius.xl,
-    right: radius.xl,
-    height: 1.5,
-    borderRadius: 1,
-    backgroundColor: colors.white,
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' },
   tile: {
@@ -129,7 +117,7 @@ const styles = StyleSheet.create({
     borderRadius: Math.round(TILE * 0.32),
     backgroundColor: colors.primarySoft,
     borderWidth: 3,
-    borderColor: colors.glassHighlight,
+    borderColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
     transform: [{ translateY: -POP }],

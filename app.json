@@ -13,7 +13,9 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundColor": "#02370E"
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png",
+        "backgroundColor": "#0E5E42"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.vignesh_128.kanakuvazhakuvm"
