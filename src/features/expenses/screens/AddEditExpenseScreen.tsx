@@ -25,6 +25,7 @@ import type { Loan } from '@/features/loans/types';
 import { selectRecurringById } from '@/features/recurring/selectors';
 import type { RecurringRule } from '@/features/recurring/types';
 import type { RootStackParamList } from '@/navigation/types';
+import { useUnsavedGuard } from '@/navigation/useUnsavedGuard';
 import { colors, radius, shadow, spacing, type, typography } from '@/theme';
 import { currencySymbol, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
 import { categoryFill, TRANSFER_META } from '../categories';
@@ -141,13 +142,15 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const dispatch = useAppDispatch();
   const dialog = useDialog();
 
+  const presetGoalId = expenseId ? null : (route.params?.goalId ?? null);
   const [kind, setKind] = useState<TransactionKind>(seed?.kind ?? route.params?.kind ?? 'expense');
   // Keep inputs as strings while typing; convert to numbers only on submit.
   const [title, setTitle] = useState(seed?.title ?? '');
   const [amount, setAmount] = useState(seed && seed.amount > 0 ? String(seed.amount) : '');
   // One category state per kind, so switching Expense -> Income -> Expense keeps the choice.
   const [expenseCategory, setExpenseCategory] = useState<ExpenseCategory>(
-    seed?.kind === 'expense' ? seed.category : 'food',
+    // Opened from a goal's "Add money": a savings entry, already tagged (lesson 29).
+    seed?.kind === 'expense' ? seed.category : presetGoalId ? 'savings' : 'food',
   );
   const [incomeCategory, setIncomeCategory] = useState<ExpenseCategory>(
     seed?.kind === 'income' ? seed.category : 'salary',
@@ -160,10 +163,17 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const [date, setDate] = useState(seed && isValidISODate(seed.date) ? seed.date : todayISO());
   const [note, setNote] = useState(seed?.note ?? '');
   // Lesson 21: which goal this money is for; only meaningful for set-aside entries and transfers.
-  const [goalId, setGoalId] = useState<string | null>(seed?.goalId ?? null);
+  const [goalId, setGoalId] = useState<string | null>(seed?.goalId ?? presetGoalId);
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const copy = COPY[kind];
+
+  // What the form opened with; typing away from it makes the form "dirty" and Back asks first.
+  const [initial] = useState(() => ({ amount, title, note }));
+  const releaseGuard = useUnsavedGuard(
+    amount !== initial.amount || title !== initial.title || note !== initial.note,
+    kind,
+  );
 
   // The category control is a dropdown (pill + inline choices) to keep the form short.
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -230,6 +240,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       } else {
         await dispatch(addExpense(input)).unwrap();
       }
+      releaseGuard();
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });
@@ -250,6 +261,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
     if (!confirmed) return;
     try {
       await dispatch(deleteExpense(expenseId)).unwrap();
+      releaseGuard();
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not delete', String(error), { tone: 'danger' });
@@ -395,7 +407,10 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
               variant="ghost"
               icon="layers-outline"
               iconPosition="left"
-              onPress={() => navigation.replace('AddMultipleExpenses')}
+              onPress={() => {
+                releaseGuard();
+                navigation.replace('AddMultipleExpenses');
+              }}
             />
           ) : null}
           {/* Hands the template half to the rule form (lesson 18); the schedule is chosen there. */}

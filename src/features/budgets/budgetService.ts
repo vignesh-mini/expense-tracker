@@ -10,6 +10,7 @@
  */
 import { doc, onSnapshot, setDoc, type DocumentData } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
+import { queued } from '@/services/writes';
 import { EMPTY_BUDGET, type Budget } from './types';
 
 function budgetDoc(uid: string) {
@@ -51,6 +52,6 @@ export async function saveBudget(uid: string, budget: Budget): Promise<Budget> {
   // setDoc CREATES the document when it is missing (updateDoc would throw).
   // We write the WHOLE budget without `{ merge: true }`, so a cap the user
   // cleared in the form really disappears instead of lingering from before.
-  await setDoc(budgetDoc(uid), { ...budget, updatedAt: new Date().toISOString() });
+  await queued(setDoc(budgetDoc(uid), { ...budget, updatedAt: new Date().toISOString() }));
   return budget;
 }

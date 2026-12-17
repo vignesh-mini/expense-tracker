@@ -199,7 +199,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
       <View style={styles.pair}>
         <View style={styles.half}>
           <TextField
-            label="Interest % / year"
+            label="Interest % / year (note only)"
             labelIcon="trending-up-outline"
             value={interestRate}
             onChangeText={(text) => setInterestRate(sanitizeAmountInput(text))}

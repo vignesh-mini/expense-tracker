@@ -26,7 +26,16 @@ export type RootStackParamList = {
    * that transaction. `loanId` pre-fills a payment towards that loan (lesson 19);
    * `ruleId` pre-fills the entry of a remind-only rule (lesson 21).
    */
-  AddEditExpense: { expenseId?: string; kind?: TransactionKind; loanId?: string; ruleId?: string } | undefined;
+  AddEditExpense:
+    | {
+        expenseId?: string;
+        kind?: TransactionKind;
+        loanId?: string;
+        ruleId?: string;
+        /** a new savings entry counted towards this goal (lesson 29) */
+        goalId?: string;
+      }
+    | undefined;
   /** Several expenses for ONE day in a single save: shared date and account, one line each. */
   AddMultipleExpenses: undefined;
   /** Monthly caps per category (lesson 10). */

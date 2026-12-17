@@ -10,7 +10,7 @@
  * (lesson 13), which are few, always loaded together, and so live in one array.
  */
 import {
-  addDoc,
+  setDoc,
   collection,
   deleteDoc,
   doc,
@@ -23,6 +23,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
+import { queued } from '@/services/writes';
 import { ACCOUNT_TYPES, type Account, type AccountInput, type AccountType } from './types';
 
 function accountsCollection(uid: string) {
@@ -59,7 +60,8 @@ export function subscribeAccounts(
 export async function addAccount(uid: string, input: AccountInput): Promise<Account> {
   const now = new Date().toISOString();
   const data = { ...input, createdAt: now, updatedAt: now };
-  const ref = await addDoc(accountsCollection(uid), data);
+  const ref = doc(accountsCollection(uid));
+  await queued(setDoc(ref, data));
   return { id: ref.id, ...data };
 }
 
@@ -75,7 +77,7 @@ export interface AccountUpdateResult {
 
 export async function updateAccount(uid: string, { id, changes }: AccountUpdate): Promise<AccountUpdateResult> {
   const patch = { ...changes, updatedAt: new Date().toISOString() };
-  await updateDoc(doc(accountsCollection(uid), id), patch);
+  await queued(updateDoc(doc(accountsCollection(uid), id), patch));
   return { id, changes: patch };
 }
 
@@ -84,7 +86,7 @@ export async function updateAccount(uid: string, { id, changes }: AccountUpdate)
  * and render as "Unknown account". Reassigning them is an exercise.
  */
 export async function deleteAccount(uid: string, id: string): Promise<string> {
-  await deleteDoc(doc(accountsCollection(uid), id));
+  await queued(deleteDoc(doc(accountsCollection(uid), id)));
   return id;
 }
 
@@ -93,6 +95,6 @@ export async function deleteAccounts(uid: string, ids: string[]): Promise<string
   if (ids.length === 0) return ids;
   const batch = writeBatch(getDb());
   for (const id of ids) batch.delete(doc(accountsCollection(uid), id));
-  await batch.commit();
+  await queued(batch.commit());
   return ids;
 }

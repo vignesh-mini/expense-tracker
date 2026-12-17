@@ -18,6 +18,7 @@ import {
   type CategoryOption,
 } from '@/features/categories/selectors';
 import type { RootStackParamList } from '@/navigation/types';
+import { useUnsavedGuard } from '@/navigation/useUnsavedGuard';
 import { colors, radius, shadow, spacing, type } from '@/theme';
 import { currencySymbol, formatCurrency, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
 import type { CategoryMeta } from '../categories';
@@ -95,6 +96,9 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
   const filled = rows.filter((row) => !isBlank(row));
   const total = ready.reduce((sum, row) => sum + Number(row.amount), 0);
 
+  // Ten typed lines must not vanish on a stray Back press.
+  const releaseGuard = useUnsavedGuard(filled.length > 0, 'list of expenses');
+
   async function onSave() {
     if (!isValidISODate(date)) {
       void dialog.alert('Pick a valid date', 'Choose the day these expenses happened.', { tone: 'warning' });
@@ -129,6 +133,7 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
 
     try {
       await dispatch(addExpenses(inputs)).unwrap();
+      releaseGuard();
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });

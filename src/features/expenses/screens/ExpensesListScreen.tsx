@@ -349,6 +349,7 @@ export function ExpensesListScreen() {
                         key={option.key}
                         onPress={() => changeKind(option.key)}
                         style={[styles.kindChip, selected && styles.kindChipSelected]}
+                        hitSlop={{ top: 6, bottom: 6 }}
                         accessibilityRole="button"
                         accessibilityState={{ selected }}
                       >
@@ -596,8 +597,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 11,
   },
   methodText: { ...type.chip, color: colors.textMuted },
   methodAmount: { ...type.axis, color: colors.textMuted },
@@ -634,10 +635,10 @@ const styles = StyleSheet.create({
   },
   fabMini: {
     position: 'absolute',
-    right: 26,
+    right: 24,
     bottom: spacing.md + 56 + 12,
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',

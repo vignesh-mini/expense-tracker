@@ -105,6 +105,12 @@ export function LoanDetailScreen({ route, navigation }: Props) {
 
       <Card title="Terms">
         <Row label="Interest" value={loan.interestRate > 0 ? `${loan.interestRate}% per year` : 'Interest-free'} />
+        {loan.interestRate > 0 ? (
+          <Text style={styles.interestNote}>
+            The balance above counts the amount borrowed only. Interest is not added, so the real amount left is higher;
+            check your lender's statement for the exact figure.
+          </Text>
+        ) : null}
         <Row label={owed ? 'EMI' : 'Instalment'} value={loan.emi ? formatCurrency(loan.emi) : 'Not fixed'} />
         <Row
           label="Next due"
@@ -153,6 +159,7 @@ function Row({ label, value, highlight }: { label: string; value: string; highli
 }
 
 const styles = StyleSheet.create({
+  interestNote: { ...type.caption, color: colors.textMuted, marginTop: 2, marginBottom: spacing.xs },
   headerAction: { color: colors.primaryLight, fontWeight: '600', fontSize: typography.body },
   hero: { borderRadius: radius.hero, padding: 20, marginBottom: 14 },
   heroLabel: { color: colors.onPrimaryMuted, fontSize: 13, fontWeight: '600' },

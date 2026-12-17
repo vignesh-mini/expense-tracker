@@ -35,8 +35,8 @@ export function GoalsScreen({ navigation }: Props) {
   return (
     <Screen scroll edges={['bottom']}>
       <Text style={styles.intro}>
-        Give savings a purpose. Tag a savings or investment entry with a goal and the bar moves; add a date and the app
-        tells you how much a month gets you there.
+        Give savings a purpose. Tap Add money (or tag any savings or investment entry) and the bar moves; add a date and
+        the app tells you how much a month gets you there.
       </Text>
 
       {summaries.length === 0 ? (
@@ -50,6 +50,16 @@ export function GoalsScreen({ navigation }: Props) {
           {open.map((summary) => (
             <View key={summary.goal.id} style={styles.card}>
               <GoalProgressRow summary={summary} onPress={() => edit(summary.goal.id)} />
+              {/* The shortcut: a savings entry already tagged with this goal. */}
+              <Button
+                title="Add money"
+                size="sm"
+                variant="secondary"
+                icon="add"
+                iconPosition="left"
+                onPress={() => navigation.navigate('AddEditExpense', { goalId: summary.goal.id })}
+                style={styles.addMoney}
+              />
             </View>
           ))}
           {done.length > 0 ? <Text style={styles.sectionTitle}>Reached or closed</Text> : null}
@@ -84,4 +94,5 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   add: { marginTop: spacing.sm },
+  addMoney: { alignSelf: 'flex-start', marginBottom: spacing.sm },
 });

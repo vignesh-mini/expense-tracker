@@ -12,6 +12,7 @@
  */
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
+import { queued } from '@/services/writes';
 import { CATEGORY_COLOR_CHOICES, CATEGORY_ICON_CHOICES, type CustomCategory, type IoniconName } from './types';
 
 function categoriesDoc(uid: string) {
@@ -52,5 +53,5 @@ export function subscribeCustomCategories(
 }
 
 export async function saveCustomCategories(uid: string, items: CustomCategory[]): Promise<void> {
-  await setDoc(categoriesDoc(uid), { items, updatedAt: new Date().toISOString() });
+  await queued(setDoc(categoriesDoc(uid), { items, updatedAt: new Date().toISOString() }));
 }

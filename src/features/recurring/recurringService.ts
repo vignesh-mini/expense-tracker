@@ -5,7 +5,7 @@
  * Data model:  users/{uid}/recurring/{ruleId}
  */
 import {
-  addDoc,
+  setDoc,
   collection,
   deleteDoc,
   doc,
@@ -19,6 +19,7 @@ import {
 } from 'firebase/firestore';
 import { TRANSACTION_KINDS, type ExpenseCategory, type TransactionKind } from '@/features/expenses/types';
 import { getDb } from '@/services/firebase';
+import { queued } from '@/services/writes';
 import { RECURRENCE_FREQUENCIES, type RecurrenceFrequency, type RecurringInput, type RecurringRule } from './types';
 
 function recurringCollection(uid: string) {
@@ -76,7 +77,8 @@ export function subscribeRules(
 export async function addRule(uid: string, input: RecurringInput): Promise<RecurringRule> {
   const now = new Date().toISOString();
   const data = { ...input, lastGeneratedDate: null, lastReminderDate: null, createdAt: now, updatedAt: now };
-  const ref = await addDoc(recurringCollection(uid), data);
+  const ref = doc(recurringCollection(uid));
+  await queued(setDoc(ref, data));
   return { id: ref.id, ...data };
 }
 
@@ -92,7 +94,7 @@ export interface RuleUpdateResult {
 
 export async function updateRule(uid: string, { id, changes }: RuleUpdate): Promise<RuleUpdateResult> {
   const patch = { ...changes, updatedAt: new Date().toISOString() };
-  await updateDoc(doc(recurringCollection(uid), id), patch);
+  await queued(updateDoc(doc(recurringCollection(uid), id), patch));
   return { id, changes: patch };
 }
 
@@ -107,13 +109,13 @@ export async function updateRules(uid: string, updates: RuleUpdate[]): Promise<R
     batch.update(doc(recurringCollection(uid), id), patch);
     results.push({ id, changes: patch });
   }
-  await batch.commit();
+  await queued(batch.commit());
   return results;
 }
 
 /** Deleting a rule keeps the transactions it already created; they are real history. */
 export async function deleteRule(uid: string, id: string): Promise<string> {
-  await deleteDoc(doc(recurringCollection(uid), id));
+  await queued(deleteDoc(doc(recurringCollection(uid), id)));
   return id;
 }
 
@@ -122,6 +124,6 @@ export async function deleteRules(uid: string, ids: string[]): Promise<string[]>
   if (ids.length === 0) return ids;
   const batch = writeBatch(getDb());
   for (const id of ids) batch.delete(doc(recurringCollection(uid), id));
-  await batch.commit();
+  await queued(batch.commit());
   return ids;
 }
