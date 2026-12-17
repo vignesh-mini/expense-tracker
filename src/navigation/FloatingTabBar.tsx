@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, shadow, spacing } from '@/theme';
 import type { AppTabsParamList } from './types';
@@ -33,10 +33,8 @@ const TILE = 50;
  * icon, muted icons for the rest. A 3px white ring around the tile separates
  * it from the page where it overhangs the pill.
  *
- * "Liquid glass" (lesson 27): the pill is translucent white with an emerald
- * rim and a thin lit line along its top edge, inset from the rounded corners.
- * (A first try lit the whole top HALF; its hard edge ran through the middle
- * of the icons as a visible seam, so only the edge is lit now.) It is FAKED
+ * "Liquid glass" (lesson 27): the pill is translucent white with an emerald rim.
+ * (A lit top-edge line was removed: it read as a pale patch between the icons.) It is FAKED
  * with layered fills, not a
  * real blur: the bar sits in normal layout flow, so nothing ever scrolls
  * behind it and expo-blur would only blur the plain page colour.
@@ -59,8 +57,6 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
   return (
     <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
       <View style={styles.pill} accessibilityRole="tablist">
-        {/* the highlight: light catching the upper edge of the glass */}
-        <View style={styles.sheen} pointerEvents="none" />
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const { options } = descriptors[route.key];
@@ -107,20 +103,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     height: 64,
     borderRadius: radius.xl,
-    backgroundColor: colors.glassFill,
+    // Android draws an elevation shadow through a translucent view, which shows up as a pale patch
+    // between the icons. At 85% white over the page the opaque colour looks the same, so use it there.
+    backgroundColor: Platform.OS === 'android' ? colors.white : colors.glassFill,
     borderWidth: 1.5,
     borderColor: colors.glassBorder,
     ...shadow.control,
-  },
-  // Inset by the corner radius so the line never pokes past the curve.
-  sheen: {
-    position: 'absolute',
-    top: 1,
-    left: radius.xl,
-    right: radius.xl,
-    height: 1.5,
-    borderRadius: 1,
-    backgroundColor: colors.white,
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' },
   tile: {
