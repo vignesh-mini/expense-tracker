@@ -93,7 +93,7 @@ export function subscribeExpenses(
 export async function addExpense(uid: string, input: TransactionInput): Promise<Transaction> {
   const now = new Date().toISOString();
   const data = { ...input, createdAt: now, updatedAt: now };
-  // addDoc generates the document id for us.
+  // doc() with no id makes the id locally, so nothing has to wait for the server (see services/writes.ts).
   const ref = doc(expensesCollection(uid));
   await queued(setDoc(ref, data));
   return { id: ref.id, ...data };

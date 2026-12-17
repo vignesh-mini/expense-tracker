@@ -12,7 +12,7 @@ import { Screen } from '@/components/Screen';
 import { getAccountName, selectAccountNameMap } from '@/features/accounts/selectors';
 import { ExpenseItem } from '@/features/expenses/components/ExpenseItem';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, type } from '@/theme';
 import { formatCurrency, formatDate, formatMonth, todayISO } from '@/utils/format';
 import { summarizeLoan } from '../math';
 import { selectLoanById, selectLoanPayments, selectRuleForLoan } from '../selectors';
@@ -108,7 +108,7 @@ export function LoanDetailScreen({ route, navigation }: Props) {
         {loan.interestRate > 0 ? (
           <Text style={styles.interestNote}>
             The balance above counts the amount borrowed only. Interest is not added, so the real amount left is higher;
-            check your lender's statement for the exact figure.
+            check the statement from your lender for the exact figure.
           </Text>
         ) : null}
         <Row label={owed ? 'EMI' : 'Instalment'} value={loan.emi ? formatCurrency(loan.emi) : 'Not fixed'} />

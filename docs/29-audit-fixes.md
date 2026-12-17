@@ -24,10 +24,18 @@ Three read-only reviewers each took a third of the app and looked for wrong numb
 - **Home's four month tiles are buttons** (Spent opens Expenses, the others Insights or Goals), and Home waits for goals and loans before showing "Set your first goal".
 - **Reminders** say "on 31 Dec", not "on 2026-12-31".
 
-## Known and left for later
+## Second pass: the items first left for later
 
-- Saves await the server, so on a dead connection the Save button spins although the entry is already queued locally. The fix is to stop awaiting the acknowledgement; it changes every write thunk, so it deserves its own lesson.
-- Loan balances ignore interest (`remaining = principal - paid`).
-- Deleting an account does not say how many entries point at it.
-- Insights "By category" includes savings and investments while "Spent" does not.
-- A half-filled form can be left with Back without a warning.
+- **Saves no longer wait on a dead connection.** A Firestore write promise resolves only when the server answers, but the local cache (and every live list) has the change at once. `services/writes.ts` adds `queued(write, ms)`: wait up to 2.5 s for the acknowledgement, then treat the write as queued. A failure that arrives in time still rejects, so the error dialog still works (tested with fake timers). `addDoc` became `doc()` + `setDoc` because `addDoc` only returns its reference after the acknowledgement.
+- **Insights "By category" is living spending only** (`selectMonthSpendingByCategory`, `selectYearSpendingByCategory`), so its rows add up to the Spent number. The budget keeps the full selectors because a cap on Savings needs its total.
+- **"Discard changes?"** `navigation/useUnsavedGuard.ts` wraps `usePreventRemove`. The form calls the returned `release()` before its own `goBack()` after Save or Delete.
+- **Deleting an account** says how many transactions and rules use it.
+- **Goals have an "Add money" button** that opens the expense form as a savings entry tagged with the goal (`AddEditExpense` takes `goalId`).
+- **Loans** say plainly that interest is not part of the balance.
+- **Touch targets**: small buttons are 44px, and the filter chips are taller.
+
+## Still open
+
+- A household member cannot leave a shared ledger: `firestore.rules` lets only the owner write the member list and the membership index, so this needs a rules change and a republish.
+- Loan balances still ignore interest (`remaining = principal - paid`); only the wording changed.
+- A write rejected AFTER the 2.5 s wait is not reported in a dialog; the live list simply drops the entry.
