@@ -179,6 +179,8 @@ export function ExpensesListScreen() {
       (kindFilter !== 'expense' || methodFilter === 'all' || methodOf(item, payers) === methodFilter) &&
       (!searching ||
         item.title.toLowerCase().includes(needle) ||
+        item.note.toLowerCase().includes(needle) ||
+        String(item.amount).includes(needle) ||
         getCategoryMeta(metaMap, item.category).label.toLowerCase().includes(needle));
 
     // Normalise both groupings to the same shape; only the header differs.
@@ -324,7 +326,7 @@ export function ExpensesListScreen() {
                   <TextInput
                     value={query}
                     onChangeText={setQuery}
-                    placeholder="Search title or category"
+                    placeholder="Search name, category, note or amount"
                     placeholderTextColor={colors.textMuted}
                     style={styles.searchInput}
                     autoCapitalize="none"

@@ -184,9 +184,6 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
     const next: FieldErrors = {};
     const parsedAmount = Number(amount);
 
-    if (kind !== 'transfer' && !title.trim()) {
-      next.title = kind === 'income' ? 'What is this income?' : 'Give this expense a name';
-    }
     if (!amount.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
       next.amount = 'Enter an amount greater than 0';
     }
@@ -204,7 +201,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
 
     return {
       kind,
-      title: kind === 'transfer' && !title.trim() ? 'Transfer' : title.trim(),
+      // A blank name falls back to the category ("Petrol"), so the common entry needs no typing.
+      title: title.trim() || (kind === 'transfer' ? 'Transfer' : categoryMeta.label),
       amount: Math.round(parsedAmount * 100) / 100, // avoid 0.1 + 0.2 style float noise
       category: kind === 'expense' ? expenseCategory : kind === 'income' ? incomeCategory : TRANSFER_CATEGORY,
       date,
@@ -318,7 +316,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
           <TextInput
             value={title}
             onChangeText={setTitle}
-            placeholder={copy.titlePlaceholder}
+            placeholder={kind === 'transfer' ? copy.titlePlaceholder : `${categoryMeta.label} · name it (optional)`}
             placeholderTextColor={colors.textMuted}
             style={styles.input}
             returnKeyType="done"

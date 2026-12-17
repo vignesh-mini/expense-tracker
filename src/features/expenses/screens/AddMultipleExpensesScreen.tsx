@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { TextInput } from '@/components/TextInput';
+import { TextInput, type TextInputRef } from '@/components/TextInput';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
@@ -74,8 +74,8 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
   const [rows, setRows] = useState<DraftRow[]>([newRow(1, 'food', true), newRow(2)]);
   // Which line's category dropdown is open (at most one).
   const [openKey, setOpenKey] = useState<number | null>(null);
-  // Keys of rows that failed validation on the last save attempt.
-  const [badRows, setBadRows] = useState<ReadonlySet<number>>(new Set());
+  // After the first Save attempt, incomplete lines are highlighted LIVE, so a fixed line clears at once.
+  const [submitted, setSubmitted] = useState(false);
 
   const updateRow = (key: number, patch: Partial<DraftRow>) =>
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
@@ -89,9 +89,11 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
   };
 
   const isBlank = (row: DraftRow) => !row.title.trim() && !row.amount.trim();
-  const isValid = (row: DraftRow) => row.title.trim().length > 0 && Number(row.amount) > 0;
+  // The name is optional (it falls back to the category), so a line only needs an amount.
+  const isValid = (row: DraftRow) => Number(row.amount) > 0;
+  const ready = rows.filter(isValid);
   const filled = rows.filter((row) => !isBlank(row));
-  const total = filled.filter(isValid).reduce((sum, row) => sum + Number(row.amount), 0);
+  const total = ready.reduce((sum, row) => sum + Number(row.amount), 0);
 
   async function onSave() {
     if (!isValidISODate(date)) {
@@ -99,13 +101,13 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
       return;
     }
     if (filled.length === 0) {
-      void dialog.alert('Nothing to save', 'Fill in at least one line with a name and an amount.', { tone: 'info' });
+      void dialog.alert('Nothing to save', 'Fill in at least one line with an amount.', { tone: 'info' });
       return;
     }
     const invalid = filled.filter((row) => !isValid(row));
-    setBadRows(new Set(invalid.map((row) => row.key)));
+    setSubmitted(true);
     if (invalid.length > 0) {
-      void dialog.alert('Some lines are incomplete', 'Every line needs a name and an amount greater than 0.', {
+      void dialog.alert('Some lines are incomplete', 'Every line you started needs an amount greater than 0.', {
         tone: 'warning',
       });
       return;
@@ -113,7 +115,7 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
 
     const inputs: TransactionInput[] = filled.map((row) => ({
       kind: 'expense',
-      title: row.title.trim(),
+      title: row.title.trim() || getCategoryMeta(metaMap, row.category).label,
       amount: Math.round(Number(row.amount) * 100) / 100, // avoid 0.1 + 0.2 style float noise
       category: row.category,
       date,
@@ -142,7 +144,7 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
           {formatCurrency(total)}
         </Text>
         <Text style={styles.heroMeta}>
-          {filled.length} {filled.length === 1 ? 'expense' : 'expenses'}
+          {ready.length} {ready.length === 1 ? 'expense' : 'expenses'}
         </Text>
         <DayChips value={date} onChange={setDate} />
       </Gradient>
@@ -158,7 +160,8 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
             index={index}
             meta={getCategoryMeta(metaMap, row.category)}
             options={categoryOptions}
-            bad={badRows.has(row.key)}
+            bad={submitted && !isBlank(row) && !isValid(row)}
+            onNext={index === rows.length - 1 ? addRow : undefined}
             open={openKey === row.key}
             canRemove={rows.length > 1}
             onChange={(patch) => updateRow(row.key, patch)}
@@ -183,7 +186,7 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
 
       <View style={styles.footer}>
         <Button
-          title={filled.length > 1 ? `Save all ${filled.length}` : 'Save'}
+          title={ready.length > 1 ? `Save all ${ready.length}` : 'Save'}
           icon="checkmark"
           iconPosition="left"
           onPress={onSave}
@@ -206,6 +209,8 @@ interface DraftLineProps {
   onToggle: () => void;
   onPick: (category: ExpenseCategory) => void;
   onRemove: () => void;
+  /** last line only: the amount's Next key starts a new line */
+  onNext?: () => void;
 }
 
 /** One line: [category pill ▾] [name] [amount] [x], with the category choices unfolding underneath. */
@@ -221,7 +226,9 @@ function DraftLine({
   onToggle,
   onPick,
   onRemove,
+  onNext,
 }: DraftLineProps) {
+  const amountRef = useRef<TextInputRef>(null);
   return (
     <View style={[styles.line, index > 0 && styles.lineDivider, bad && styles.lineBad]}>
       <View style={styles.lineMain}>
@@ -239,6 +246,9 @@ function DraftLine({
           style={styles.title}
           autoFocus={row.autoFocus}
           returnKeyType="next"
+          // "submit" keeps the keyboard up; the default would dismiss it between the two fields.
+          submitBehavior="submit"
+          onSubmitEditing={() => amountRef.current?.focus()}
           accessibilityLabel={`Name of expense ${index + 1}`}
         />
         <View style={styles.amountBox}>
@@ -251,6 +261,10 @@ function DraftLine({
             placeholderTextColor={colors.textMuted}
             style={styles.amount}
             selectTextOnFocus
+            ref={amountRef}
+            returnKeyType={onNext ? 'next' : 'done'}
+            submitBehavior={onNext ? 'submit' : 'blurAndSubmit'}
+            onSubmitEditing={onNext}
             accessibilityLabel={`Amount of expense ${index + 1}`}
           />
         </View>

@@ -13,7 +13,7 @@ import { Segmented } from '@/components/Segmented';
 import { TextField } from '@/components/TextField';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
-import { addRecurring } from '@/features/recurring/recurringSlice';
+import { addRecurring, deleteRecurring, selectRecurringRules } from '@/features/recurring/recurringSlice';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, spacing, typography } from '@/theme';
 import { sanitizeAmountInput, todayISO } from '@/utils/format';
@@ -111,17 +111,25 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
     }
   }
 
+  // Rules that pay this loan (normally one EMI rule). They go when the loan goes.
+  const linkedRules = useAppSelector(selectRecurringRules).filter((rule) => loanId && rule.loanId === loanId);
+
   async function onDelete() {
     if (!loanId) return;
     const confirmed = await dialog.confirm({
       title: 'Delete this loan?',
-      message: 'Payments already recorded stay in your history. A linked EMI rule is not deleted; pause it if needed.',
+      message:
+        linkedRules.length > 0
+          ? 'Payments already recorded stay in your history. Its EMI rule is deleted too, so no new EMI entries are added.'
+          : 'Payments already recorded stay in your history.',
       confirmLabel: 'Delete',
       destructive: true,
       icon: 'trash-outline',
     });
     if (!confirmed) return;
     try {
+      // Rules first: if the loan went first and a rule delete failed, the rule would be orphaned.
+      for (const rule of linkedRules) await dispatch(deleteRecurring(rule.id)).unwrap();
       await dispatch(deleteLoan(loanId)).unwrap();
       navigation.popTo('Loans');
     } catch (error) {

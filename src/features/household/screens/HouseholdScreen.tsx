@@ -54,6 +54,14 @@ export function HouseholdScreen(_props: Props) {
       return;
     }
     setEmailError(null);
+    // A typo here hands a stranger every transaction, so the address is read back first.
+    const confirmed = await dialog.confirm({
+      title: `Add ${trimmed}?`,
+      message: 'They will be able to see, add, edit and delete everything in this ledger.',
+      confirmLabel: 'Add member',
+      icon: 'person-add-outline',
+    });
+    if (!confirmed) return;
     try {
       await dispatch(addMemberByEmail(trimmed)).unwrap();
       setEmail('');

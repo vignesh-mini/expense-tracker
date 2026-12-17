@@ -88,8 +88,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 11,
   },
   optionText: { ...type.chip, color: colors.textMuted },
 });

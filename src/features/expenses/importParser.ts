@@ -166,6 +166,8 @@ export function planImport(items: TransactionInput[], existing: Transaction[]): 
 
   const pool = new Map<string, Transaction[]>();
   for (const expense of existing) {
+    // The importer only produces expenses, so an income or transfer with the same title is never a match.
+    if (expense.kind !== 'expense') continue;
     const key = keyOf(expense.date, expense.title);
     pool.set(key, [...(pool.get(key) ?? []), expense]);
   }
@@ -174,7 +176,11 @@ export function planImport(items: TransactionInput[], existing: Transaction[]): 
   for (const item of items) {
     const match = pool.get(keyOf(item.date, item.title))?.shift(); // consume so it is matched once
     if (match) {
-      plan.updates.push({ id: match.id, changes: item });
+      // Keep the links the stored entry already has: an EMI payment must stay tied to its loan.
+      plan.updates.push({
+        id: match.id,
+        changes: { ...item, recurringId: match.recurringId, loanId: match.loanId, goalId: match.goalId },
+      });
       plan.kinds.push('replace');
     } else {
       plan.adds.push(item);

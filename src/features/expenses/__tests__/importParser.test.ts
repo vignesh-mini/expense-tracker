@@ -97,4 +97,17 @@ describe('planImport', () => {
     expect(plan.adds).toHaveLength(1);
     expect(plan.kinds).toEqual(['replace', 'replace', 'add']);
   });
+
+  it('never replaces income or transfers, and keeps the stored loan link on a replace', () => {
+    const { items } = parseExpenseNotes(['Dec --> 5', 'Salary -- 500', 'EMI -- 900'].join(String.fromCharCode(10)), {
+      today: '2026-12-11',
+    });
+    const plan = planImport(items, [
+      stored({ id: 'i1', title: 'Salary', kind: 'income' }),
+      stored({ id: 'e1', title: 'EMI', loanId: 'loan-1' }),
+    ]);
+
+    expect(plan.kinds).toEqual(['add', 'replace']);
+    expect(plan.updates[0].changes.loanId).toBe('loan-1');
+  });
 });

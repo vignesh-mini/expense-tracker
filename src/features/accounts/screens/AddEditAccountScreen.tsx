@@ -95,7 +95,12 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
           return (
             <Pressable
               key={key}
-              onPress={() => setType(key)}
+              onPress={() => {
+                setType(key);
+                // The card field is labelled "Amount owed", so a typed 5000 must mean -5000 (it used to
+                // default to +5000 and RAISE net worth). Editing keeps whatever sign was saved.
+                if (!existing) setNegative(key === 'card');
+              }}
               style={styles.tile}
               accessibilityRole="button"
               accessibilityState={{ selected }}

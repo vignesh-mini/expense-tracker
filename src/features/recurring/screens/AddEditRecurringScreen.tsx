@@ -27,7 +27,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, typography } from '@/theme';
 import { sanitizeAmountInput, todayISO } from '@/utils/format';
 import { addRecurring, deleteRecurring, selectRecurringSaving, updateRecurring } from '../recurringSlice';
-import { addDays } from '../schedule';
+import { addDays, lastDueOnOrBefore } from '../schedule';
 import { selectRecurringById } from '../selectors';
 import {
   FREQUENCY_LABEL,
@@ -136,8 +136,17 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
     const input = validate();
     if (!input) return;
     try {
-      if (ruleId) await dispatch(updateRecurring({ id: ruleId, changes: input })).unwrap();
-      else await dispatch(addRecurring(input)).unwrap();
+      if (ruleId) {
+        // "Paused (no entries)" has to stay true after resuming: mark every due date up to today as
+        // handled, otherwise the processor would add all the skipped months in one burst.
+        const resumed = existing?.paused && !input.paused;
+        const skipTo = resumed ? lastDueOnOrBefore({ ...existing, ...input }, todayISO()) : null;
+        const changes =
+          skipTo && (!existing?.lastGeneratedDate || skipTo > existing.lastGeneratedDate)
+            ? { ...input, lastGeneratedDate: skipTo }
+            : input;
+        await dispatch(updateRecurring({ id: ruleId, changes })).unwrap();
+      } else await dispatch(addRecurring(input)).unwrap();
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });
