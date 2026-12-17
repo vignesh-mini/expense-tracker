@@ -13,7 +13,7 @@ import { Screen } from '@/components/Screen';
 import { SkeletonRows } from '@/components/Skeleton';
 import { Segmented } from '@/components/Segmented';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
-import { ACCOUNT_TYPE_META, type AccountType } from '@/features/accounts/types';
+import { ACCOUNT_TYPE_META } from '@/features/accounts/types';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
 import { selectBudgetAlerts } from '@/features/budgets/selectors';
 import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
@@ -35,7 +35,7 @@ import {
   selectMonthSections,
   selectMonthTopCategories,
 } from '../selectors';
-import { methodOf, summarizeByMethod, type MethodKey } from '../paymentMethods';
+import { methodOf, summarizeByMethod, type MethodKey, type PayingAccount } from '../paymentMethods';
 import type { Transaction, TransactionKind } from '../types';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -117,7 +117,7 @@ export function ExpensesListScreen() {
   // ----- view state: grouping, kind filter, search text, per-group overrides, "all" mode -----
   const [groupBy, setGroupBy] = useState<GroupBy>('day');
   const [kindFilter, setKindFilter] = useState<KindFilter>('all');
-  // Inside "Spent": how it was paid (cash, bank, card, UPI). Only meaningful while the kind is Spent.
+  // Inside "Spent": which account paid (a specific card, bank account, cash...). Only meaningful while the kind is Spent.
   const [methodFilter, setMethodFilter] = useState<MethodFilter>('all');
   const [query, setQuery] = useState('');
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
@@ -152,19 +152,23 @@ export function ExpensesListScreen() {
    * the section objects stable between renders so SectionList does not
    * re-measure every row on each keystroke elsewhere.
    */
-  // How the month's spending was paid: account id -> type, then totals per type for the chips.
+  // How the month's spending was paid: account id -> name and type, then totals per account for the chips.
   const accounts = useAppSelector(selectAccounts);
-  const accountTypes = useMemo(
-    () => Object.fromEntries(accounts.map((account) => [account.id, account.type])) as Record<string, AccountType>,
+  const payers = useMemo(
+    () =>
+      Object.fromEntries(accounts.map((account) => [account.id, { name: account.name, type: account.type }])) as Record<
+        string,
+        PayingAccount
+      >,
     [accounts],
   );
   const methods = useMemo(
     () =>
       summarizeByMethod(
         daySections.flatMap((section) => section.data),
-        accountTypes,
+        payers,
       ),
-    [daySections, accountTypes],
+    [daySections, payers],
   );
 
   const sections = useMemo<ListSection[]>(() => {
@@ -172,7 +176,7 @@ export function ExpensesListScreen() {
     const searching = needle.length > 0;
     const matches = (item: Transaction) =>
       (kindFilter === 'all' || item.kind === kindFilter) &&
-      (kindFilter !== 'expense' || methodFilter === 'all' || methodOf(item, accountTypes) === methodFilter) &&
+      (kindFilter !== 'expense' || methodFilter === 'all' || methodOf(item, payers) === methodFilter) &&
       (!searching ||
         item.title.toLowerCase().includes(needle) ||
         getCategoryMeta(metaMap, item.category).label.toLowerCase().includes(needle));
@@ -203,18 +207,7 @@ export function ExpensesListScreen() {
         return { ...group, total, income, count: data.length, expanded, data: expanded ? data : [] };
       })
       .filter((section) => section.count > 0);
-  }, [
-    daySections,
-    categorySections,
-    groupBy,
-    kindFilter,
-    methodFilter,
-    accountTypes,
-    query,
-    overrides,
-    allMode,
-    metaMap,
-  ]);
+  }, [daySections, categorySections, groupBy, kindFilter, methodFilter, payers, query, overrides, allMode, metaMap]);
 
   const everythingOpen = sections.every((section) => section.expanded);
 
@@ -380,11 +373,12 @@ export function ExpensesListScreen() {
                       onPress={() => setMethodFilter('all')}
                     />
                     {methods.map((method) => {
-                      const meta = method.key === 'none' ? UNTRACKED_META : ACCOUNT_TYPE_META[method.key];
+                      const payer = payers[method.key];
+                      const meta = payer ? ACCOUNT_TYPE_META[payer.type] : UNTRACKED_META;
                       return (
                         <MethodChip
                           key={method.key}
-                          label={meta.label}
+                          label={payer ? payer.name : meta.label}
                           icon={meta.icon}
                           color={meta.color}
                           amount={method.total}
