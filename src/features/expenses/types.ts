@@ -20,6 +20,8 @@ export const EXPENSE_CATEGORIES = [
   // Key kept as 'vegetables' (it used to mean "Fruits & vegetables"): the key is
   // what Firestore stores, so renaming it would orphan every existing expense.
   'vegetables',
+  // Raw meat and fish bought to cook at home (the importer used to file these under groceries).
+  'nonveg',
   'savings',
   'investment',
   // EMIs and loan repayments (lesson 19); kept apart from bills so debt is visible on its own

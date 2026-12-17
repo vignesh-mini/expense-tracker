@@ -3,7 +3,8 @@ import { guessCategory } from '../categorize';
 describe('guessCategory', () => {
   it.each([
     ['Small onion', 'vegetables'],
-    ['Nonveg (chicken 1kg)', 'groceries'],
+    ['Nonveg (chicken 1kg)', 'nonveg'],
+    ['Fish 500g', 'nonveg'],
     ['Hotel tiffin', 'food'],
     ['Petrol bunk', 'petrol'],
     ['Parking', 'transport'],
