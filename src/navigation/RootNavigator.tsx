@@ -11,6 +11,7 @@ import { SignUpScreen } from '@/features/auth/screens/SignUpScreen';
 import { useAuthListener } from '@/features/auth/useAuthListener';
 import { BudgetScreen } from '@/features/budgets/screens/BudgetScreen';
 import { AddEditExpenseScreen } from '@/features/expenses/screens/AddEditExpenseScreen';
+import { AddMultipleExpensesScreen } from '@/features/expenses/screens/AddMultipleExpensesScreen';
 import { CategoryExpensesScreen } from '@/features/expenses/screens/CategoryExpensesScreen';
 import { ImportExpensesScreen } from '@/features/expenses/screens/ImportExpensesScreen';
 import { isFirebaseConfigured } from '@/services/firebase';
@@ -93,6 +94,11 @@ export function RootNavigator() {
                 // The form refines this with setOptions once the user picks a kind.
                 title: route.params?.expenseId ? 'Edit transaction' : 'Add expense',
               })}
+            />
+            <Stack.Screen
+              name="AddMultipleExpenses"
+              component={AddMultipleExpensesScreen}
+              options={{ presentation: 'modal', title: 'Add many expenses' }}
             />
             <Stack.Screen name="Budget" component={BudgetScreen} options={{ title: 'Monthly budget' }} />
             <Stack.Screen

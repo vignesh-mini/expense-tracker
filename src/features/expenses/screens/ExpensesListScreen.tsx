@@ -362,6 +362,15 @@ export function ExpensesListScreen() {
 
       {/* Floating action button: the Pressable clips to a circle, the gradient fills it.
           Opens an expense; the form's kind switch covers income and transfers. */}
+      {/* A smaller sibling above it: several expenses for one day in one go. */}
+      <Pressable
+        onPress={() => navigation.navigate('AddMultipleExpenses')}
+        style={({ pressed }) => [styles.fabMini, pressed && styles.fabPressed]}
+        accessibilityRole="button"
+        accessibilityLabel="Add several expenses for one day"
+      >
+        <Ionicons name="layers-outline" size={22} color={colors.hero} />
+      </Pressable>
       <Pressable
         onPress={() => navigation.navigate('AddEditExpense')}
         style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
@@ -512,6 +521,20 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: radius.full,
     overflow: 'hidden',
+    ...shadow.control,
+  },
+  fabMini: {
+    position: 'absolute',
+    right: 26,
+    bottom: spacing.md + 56 + 12,
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     ...shadow.control,
   },
   fabInner: { flex: 1, alignItems: 'center', justifyContent: 'center' },

@@ -27,6 +27,8 @@ export type RootStackParamList = {
    * `ruleId` pre-fills the entry of a remind-only rule (lesson 21).
    */
   AddEditExpense: { expenseId?: string; kind?: TransactionKind; loanId?: string; ruleId?: string } | undefined;
+  /** Several expenses for ONE day in a single save: shared date and account, one line each. */
+  AddMultipleExpenses: undefined;
   /** Monthly caps per category (lesson 10). */
   Budget: undefined;
   /** Paste a month of notes and add them in one go (lesson 14). */

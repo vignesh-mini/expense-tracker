@@ -362,6 +362,16 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
           onPress={onSave}
           loading={mutating}
         />
+        {/* A new expense only: one date and account, many lines. */}
+        {!expenseId && kind === 'expense' ? (
+          <Button
+            title="Add several for one day"
+            variant="ghost"
+            icon="layers-outline"
+            iconPosition="left"
+            onPress={() => navigation.replace('AddMultipleExpenses')}
+          />
+        ) : null}
         {/* Hands the template half to the rule form (lesson 18); the schedule is chosen there. */}
         <Button
           title="Repeat this monthly"
