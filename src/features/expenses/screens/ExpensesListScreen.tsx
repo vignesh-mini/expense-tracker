@@ -35,7 +35,7 @@ import {
   selectMonthSections,
   selectMonthTopCategories,
 } from '../selectors';
-import { methodOf, summarizeByMethod, type MethodKey, type PayingAccount } from '../paymentMethods';
+import { methodOf, payerLabel, summarizeByMethod, type MethodKey, type PayingAccount } from '../paymentMethods';
 import type { Transaction, TransactionKind } from '../types';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -378,7 +378,7 @@ export function ExpensesListScreen() {
                       return (
                         <MethodChip
                           key={method.key}
-                          label={payer ? payer.name : meta.label}
+                          label={payer ? payerLabel(payer) : meta.label}
                           icon={meta.icon}
                           color={meta.color}
                           amount={method.total}

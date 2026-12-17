@@ -13,6 +13,25 @@ export interface PayingAccount {
   type: AccountType;
 }
 
+/**
+ * What the chip says. A card and a bank account are often both named just "HDFC", which made two
+ * identical chips, so the type is spelled out: "HDFC Credit card" and "HDFC Bank". A name that
+ * already says it ("SBI Card", "Cash") is left alone.
+ */
+const TYPE_SUFFIX: Record<AccountType, { word: string; hints: readonly string[] }> = {
+  card: { word: 'Credit card', hints: ['card'] },
+  bank: { word: 'Bank', hints: ['bank'] },
+  cash: { word: 'cash', hints: ['cash'] },
+  wallet: { word: 'wallet', hints: ['wallet', 'upi'] },
+};
+
+export function payerLabel(account: PayingAccount): string {
+  const { word, hints } = TYPE_SUFFIX[account.type];
+  const name = account.name.trim();
+  const lower = name.toLowerCase();
+  return hints.some((hint) => lower.includes(hint)) ? name : `${name} ${word}`;
+}
+
 /** An account id, or `none` for an entry with no account (the app worked without accounts at first). */
 export type MethodKey = string;
 export const UNTRACKED: MethodKey = 'none';

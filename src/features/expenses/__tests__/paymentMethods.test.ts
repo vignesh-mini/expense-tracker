@@ -1,4 +1,4 @@
-import { methodOf, summarizeByMethod, type PayingAccount } from '../paymentMethods';
+import { methodOf, payerLabel, summarizeByMethod, type PayingAccount } from '../paymentMethods';
 import type { Transaction } from '../types';
 
 const accounts: Record<string, PayingAccount> = {
@@ -12,6 +12,15 @@ function entry(id: string, accountId: string | null, amount: number, kind: Trans
 }
 
 describe('paymentMethods', () => {
+  it('spells out the type so a card and a bank with the same name read differently', () => {
+    expect(payerLabel({ name: 'HDFC', type: 'card' })).toBe('HDFC Credit card');
+    expect(payerLabel({ name: 'HDFC', type: 'bank' })).toBe('HDFC Bank');
+    expect(payerLabel({ name: 'SBI Card', type: 'card' })).toBe('SBI Card');
+    expect(payerLabel({ name: 'Cash', type: 'cash' })).toBe('Cash');
+    expect(payerLabel({ name: 'Home', type: 'cash' })).toBe('Home cash');
+    expect(payerLabel({ name: 'Paytm', type: 'wallet' })).toBe('Paytm wallet');
+  });
+
   it('maps an entry to its account, or none when untracked or the account is gone', () => {
     expect(methodOf(entry('1', 'hdfc', 10), accounts)).toBe('hdfc');
     expect(methodOf(entry('2', null, 10), accounts)).toBe('none');
