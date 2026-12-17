@@ -25,8 +25,14 @@ import {
   shiftMonth,
 } from '@/utils/format';
 import { ExpenseItem } from '../components/ExpenseItem';
+import { TopCategoriesCard } from '../components/TopCategoriesCard';
 import { selectExpenseItems, selectExpensesError, selectExpensesStatus } from '../expensesSlice';
-import { selectMonthCashFlow, selectMonthCategorySections, selectMonthSections } from '../selectors';
+import {
+  selectMonthCashFlow,
+  selectMonthCategorySections,
+  selectMonthSections,
+  selectMonthTopCategories,
+} from '../selectors';
 import type { Transaction, TransactionKind } from '../types';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -96,6 +102,7 @@ export function ExpensesListScreen() {
   const daySections = useAppSelector((state) => selectMonthSections(state, month));
   const categorySections = useAppSelector((state) => selectMonthCategorySections(state, month));
   const flow = useAppSelector((state) => selectMonthCashFlow(state, month));
+  const topCategories = useAppSelector((state) => selectMonthTopCategories(state, month));
   const alerts = useAppSelector((state) => selectBudgetAlerts(state, month));
   const monthCount = daySections.reduce((count, section) => count + section.data.length, 0);
   const isCurrentMonth = month === currentMonthKey();
@@ -120,6 +127,15 @@ export function ExpensesListScreen() {
     setGroupBy(next);
     setOverrides({});
     setAllMode(null);
+  };
+
+  // Tapping a top-spending row jumps to the Categories view with that category already open.
+  const showCategory = (category: string) => {
+    setGroupBy('category');
+    setKindFilter('all');
+    setQuery('');
+    setAllMode(null);
+    setOverrides({ [category]: true });
   };
 
   /**
@@ -265,6 +281,7 @@ export function ExpensesListScreen() {
 
             {monthCount > 0 ? (
               <>
+                <TopCategoriesCard categories={topCategories} metaMap={metaMap} onSelect={showCategory} />
                 <View style={styles.tools}>
                   <Segmented options={GROUP_OPTIONS} value={groupBy} onChange={changeGroupBy} />
                   {!searching ? (

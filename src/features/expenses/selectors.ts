@@ -172,6 +172,11 @@ export const selectYearTotalsByCategory = createSelector(
   [selectExpensesForYear, selectCategoryMetaMap],
   summarizeByCategory,
 );
+/** The month's three biggest SPENDING categories (set-aside money like savings is not spending). */
+export const selectMonthTopCategories = createSelector(
+  [selectSpendingForMonth, selectCategoryMetaMap],
+  (items, metaMap) => summarizeByCategory(items, metaMap).slice(0, 3),
+);
 /** Same shape for income sources, so the dashboard can reuse its row component. */
 export const selectMonthIncomeByCategory = createSelector(
   [selectIncomeForMonth, selectCategoryMetaMap],
