@@ -1,17 +1,23 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { TextInput } from '@/components/TextInput';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { DateField } from '@/components/DateField';
 import { useDialog } from '@/components/dialog';
+import { Gradient } from '@/components/Gradient';
 import { Screen } from '@/components/Screen';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
-import { selectCategoryOptions } from '@/features/categories/selectors';
+import {
+  getCategoryMeta,
+  selectCategoryMetaMap,
+  selectCategoryOptions,
+  type CategoryOption,
+} from '@/features/categories/selectors';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, shadow, spacing, type } from '@/theme';
 import {
@@ -22,7 +28,7 @@ import {
   sanitizeAmountInput,
   todayISO,
 } from '@/utils/format';
-import { categoryFill } from '../categories';
+import { categoryFill, type CategoryMeta } from '../categories';
 import { addExpenses, selectExpensesMutating } from '../expensesSlice';
 import type { ExpenseCategory, TransactionInput } from '../types';
 
@@ -35,24 +41,30 @@ interface DraftRow {
   title: string;
   amount: string;
   category: ExpenseCategory;
+  /** only lines added with "Add another" grab the keyboard when they appear */
+  autoFocus: boolean;
 }
 
-const newRow = (key: number, category: ExpenseCategory = 'food'): DraftRow => ({
+const newRow = (key: number, category: ExpenseCategory = 'food', autoFocus = false): DraftRow => ({
   key,
   title: '',
   amount: '',
   category,
+  autoFocus,
 });
 
 /**
- * "Add many for one day": the date and the account are chosen ONCE, then every
- * line is just a name, an amount and a category. Saving writes all lines in a
- * single Firestore batch (`addExpenses`), so it is one round trip and either
- * every line lands or none does.
+ * "Add many for one day", built to stay SHORT (the first version was ~110px per
+ * line plus a 4-row category grid on each one):
+ *   - a dark hero card holds the live total and the date, chosen ONCE;
+ *   - all lines live in ONE white card, each a single 52px line: a category
+ *     pill that drops its choices open inline, the name, a small amount box;
+ *   - only one category dropdown is open at a time, and picking closes it.
  *
- * Fully blank lines are ignored (the sheet always keeps a spare one ready), a
- * half-filled line is an error, and each new line starts with the previous
- * line's category because meals, fruits and groceries usually come in runs.
+ * Saving writes every line in a single Firestore batch (`addExpenses`): one
+ * round trip, all or nothing. Fully blank lines are ignored, a half-filled line
+ * is highlighted, and a new line starts with the previous line's category
+ * because meals, fruits and groceries usually come in runs.
  */
 export function AddMultipleExpensesScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();
@@ -60,19 +72,27 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
   const mutating = useAppSelector(selectExpensesMutating);
   const accounts = useAppSelector(selectAccounts);
   const categoryOptions = useAppSelector(selectCategoryOptions);
+  const metaMap = useAppSelector(selectCategoryMetaMap);
 
   const nextKey = useRef(3);
   const [date, setDate] = useState(todayISO());
   const [accountId, setAccountId] = useState<string | null>(accounts[0]?.id ?? null);
-  const [rows, setRows] = useState<DraftRow[]>([newRow(1), newRow(2)]);
+  const [rows, setRows] = useState<DraftRow[]>([newRow(1, 'food', true), newRow(2)]);
+  // Which line's category dropdown is open (at most one).
+  const [openKey, setOpenKey] = useState<number | null>(null);
   // Keys of rows that failed validation on the last save attempt.
   const [badRows, setBadRows] = useState<ReadonlySet<number>>(new Set());
 
   const updateRow = (key: number, patch: Partial<DraftRow>) =>
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
   const removeRow = (key: number) => setRows((current) => current.filter((row) => row.key !== key));
-  const addRow = () =>
-    setRows((current) => [...current, newRow(nextKey.current++, current[current.length - 1]?.category ?? 'food')]);
+  const addRow = () => {
+    setOpenKey(null);
+    setRows((current) => [
+      ...current,
+      newRow(nextKey.current++, current[current.length - 1]?.category ?? 'food', true),
+    ]);
+  };
 
   const isBlank = (row: DraftRow) => !row.title.trim() && !row.amount.trim();
   const isValid = (row: DraftRow) => row.title.trim().length > 0 && Number(row.amount) > 0;
@@ -121,149 +141,240 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
 
   return (
     <Screen scroll edges={['bottom']}>
-      <DateField label="Date for all of them" value={date} onChange={setDate} />
-      <View style={styles.quickDates}>
-        <QuickDate label="Today" selected={date === todayISO()} onPress={() => setDate(todayISO())} />
-        <QuickDate label="Yesterday" selected={date === daysAgoISO(1)} onPress={() => setDate(daysAgoISO(1))} />
-      </View>
+      {/* ----- Hero: the running total and the one date for every line ----- */}
+      <Gradient tone="hero" style={styles.hero}>
+        <Text style={styles.heroLabel}>Total for this day</Text>
+        <Text style={styles.heroTotal} numberOfLines={1} adjustsFontSizeToFit>
+          {formatCurrency(total)}
+        </Text>
+        <Text style={styles.heroMeta}>
+          {filled.length} {filled.length === 1 ? 'expense' : 'expenses'}
+        </Text>
+        <View style={styles.dateRow}>
+          <DayChip label="Today" selected={date === todayISO()} onPress={() => setDate(todayISO())} />
+          <DayChip label="Yesterday" selected={date === daysAgoISO(1)} onPress={() => setDate(daysAgoISO(1))} />
+          {/* The date pill: opens the native picker; lit when the day is neither of the two above. */}
+          <DateField compact label="Date" value={date} onChange={setDate} />
+        </View>
+      </Gradient>
 
       <AccountPicker label="Paid from" value={accountId} onChange={setAccountId} allowNone />
 
-      {rows.map((row, index) => (
-        <View key={row.key} style={[styles.row, badRows.has(row.key) && styles.rowBad]}>
-          <View style={styles.rowHead}>
-            <Text style={styles.rowNumber}>{index + 1}</Text>
-            <TextInput
-              value={row.title}
-              onChangeText={(text) => updateRow(row.key, { title: text })}
-              placeholder="What was it?"
-              placeholderTextColor={colors.textMuted}
-              style={[styles.input, styles.titleInput]}
-              returnKeyType="next"
-              accessibilityLabel={`Name of expense ${index + 1}`}
-            />
-            <View style={styles.amountBox}>
-              <Text style={styles.currency}>{currencySymbol()}</Text>
-              <TextInput
-                value={row.amount}
-                onChangeText={(text) => updateRow(row.key, { amount: sanitizeAmountInput(text) })}
-                keyboardType="decimal-pad"
-                placeholder="0"
-                placeholderTextColor={colors.textMuted}
-                style={styles.amountInput}
-                selectTextOnFocus
-                accessibilityLabel={`Amount of expense ${index + 1}`}
-              />
-            </View>
-            {rows.length > 1 ? (
-              <Pressable
-                onPress={() => removeRow(row.key)}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={`Remove expense ${index + 1}`}
-              >
-                <Ionicons name="close-circle" size={22} color={colors.textMuted} />
-              </Pressable>
-            ) : null}
-          </View>
-          {/* One tap per category: a strip, not the big grid, so ten lines stay short. */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <View style={styles.chips}>
-              {categoryOptions.map(({ id, meta }) => {
-                const selected = id === row.category;
-                return (
-                  <Pressable
-                    key={id}
-                    onPress={() => updateRow(row.key, { category: id })}
-                    style={[styles.chip, selected && { backgroundColor: categoryFill(meta), borderColor: meta.color }]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                  >
-                    <Ionicons name={meta.icon} size={15} color={selected ? meta.color : colors.textMuted} />
-                    <Text style={[styles.chipText, selected && { color: meta.color, fontWeight: '800' }]}>
-                      {meta.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </ScrollView>
-        </View>
-      ))}
-
-      <Button title="Add another" variant="secondary" icon="add" iconPosition="left" onPress={addRow} />
+      {/* ----- The lines: ONE card, one compact line each ----- */}
+      <View style={styles.card}>
+        {rows.map((row, index) => (
+          <DraftLine
+            key={row.key}
+            row={row}
+            index={index}
+            meta={getCategoryMeta(metaMap, row.category)}
+            options={categoryOptions}
+            bad={badRows.has(row.key)}
+            open={openKey === row.key}
+            canRemove={rows.length > 1}
+            onChange={(patch) => updateRow(row.key, patch)}
+            onToggle={() => setOpenKey(openKey === row.key ? null : row.key)}
+            onPick={(category) => {
+              updateRow(row.key, { category });
+              setOpenKey(null);
+            }}
+            onRemove={() => removeRow(row.key)}
+          />
+        ))}
+        <Pressable
+          onPress={addRow}
+          style={({ pressed }) => [styles.addRow, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Add another expense line"
+        >
+          <Ionicons name="add-circle" size={20} color={colors.primary} />
+          <Text style={styles.addRowText}>Add another</Text>
+        </Pressable>
+      </View>
 
       <View style={styles.footer}>
-        <Text style={styles.total}>
-          {filled.length} {filled.length === 1 ? 'expense' : 'expenses'} · {formatCurrency(total)}
-        </Text>
-        <Button title="Save all" icon="checkmark" iconPosition="left" onPress={onSave} loading={mutating} />
+        <Button
+          title={filled.length > 1 ? `Save all ${filled.length}` : 'Save'}
+          icon="checkmark"
+          iconPosition="left"
+          onPress={onSave}
+          loading={mutating}
+        />
       </View>
     </Screen>
   );
 }
 
-function QuickDate({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+interface DraftLineProps {
+  row: DraftRow;
+  index: number;
+  meta: CategoryMeta;
+  options: CategoryOption[];
+  bad: boolean;
+  open: boolean;
+  canRemove: boolean;
+  onChange: (patch: Partial<DraftRow>) => void;
+  onToggle: () => void;
+  onPick: (category: ExpenseCategory) => void;
+  onRemove: () => void;
+}
+
+/** One line: [category pill ▾] [name] [amount] [x], with the category choices unfolding underneath. */
+function DraftLine({
+  row,
+  index,
+  meta,
+  options,
+  bad,
+  open,
+  canRemove,
+  onChange,
+  onToggle,
+  onPick,
+  onRemove,
+}: DraftLineProps) {
+  return (
+    <View style={[styles.line, index > 0 && styles.lineDivider, bad && styles.lineBad]}>
+      <View style={styles.lineMain}>
+        <Pressable
+          onPress={onToggle}
+          style={[styles.pill, { backgroundColor: categoryFill(meta) }]}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={`Category of expense ${index + 1}: ${meta.label}. Tap to change`}
+        >
+          <Ionicons name={meta.icon} size={18} color={meta.color} />
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={12} color={meta.color} />
+        </Pressable>
+        <TextInput
+          value={row.title}
+          onChangeText={(text) => onChange({ title: text })}
+          placeholder={meta.label}
+          placeholderTextColor={colors.textMuted}
+          style={styles.title}
+          autoFocus={row.autoFocus}
+          returnKeyType="next"
+          accessibilityLabel={`Name of expense ${index + 1}`}
+        />
+        <View style={styles.amountBox}>
+          <Text style={styles.currency}>{currencySymbol()}</Text>
+          <TextInput
+            value={row.amount}
+            onChangeText={(text) => onChange({ amount: sanitizeAmountInput(text) })}
+            keyboardType="decimal-pad"
+            placeholder="0"
+            placeholderTextColor={colors.textMuted}
+            style={styles.amount}
+            selectTextOnFocus
+            accessibilityLabel={`Amount of expense ${index + 1}`}
+          />
+        </View>
+        {canRemove ? (
+          <Pressable
+            onPress={onRemove}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove expense ${index + 1}`}
+          >
+            <Ionicons name="close" size={18} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      {open ? (
+        <View style={styles.dropdown}>
+          {options.map(({ id, meta: optionMeta }) => {
+            const selected = id === row.category;
+            return (
+              <Pressable
+                key={id}
+                onPress={() => onPick(id)}
+                style={[
+                  styles.option,
+                  selected && { backgroundColor: categoryFill(optionMeta), borderColor: optionMeta.color },
+                ]}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+              >
+                <Ionicons name={optionMeta.icon} size={14} color={selected ? optionMeta.color : colors.textMuted} />
+                <Text style={[styles.optionText, selected && { color: optionMeta.color, fontWeight: '800' }]}>
+                  {optionMeta.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** A quick-date chip that sits on the dark hero card. */
+function DayChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.quickDate, selected && styles.quickDateSelected]}
+      style={[styles.dayChip, selected && styles.dayChipSelected]}
       hitSlop={6}
       accessibilityRole="button"
       accessibilityState={{ selected }}
     >
-      <Text style={[styles.quickDateText, selected && styles.quickDateTextSelected]}>{label}</Text>
+      <Text style={[styles.dayChipText, selected && styles.dayChipTextSelected]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  quickDates: { flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.sm, marginBottom: spacing.md },
-  quickDate: {
+  hero: { borderRadius: radius.hero, padding: 16, marginBottom: spacing.md },
+  heroLabel: { ...type.label, color: colors.onPrimaryMuted },
+  heroTotal: { ...type.amountXL, color: colors.white, marginTop: 2 },
+  heroMeta: { ...type.caption, color: colors.onPrimaryMuted },
+  // Wraps so the iOS inline calendar (which DateField puts at 100% width) lands on its own line.
+  dateRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: 12 },
+  dayChip: {
     borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingVertical: spacing.xs + 1,
-    paddingHorizontal: spacing.md,
+    backgroundColor: colors.whiteSoft,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
   },
-  quickDateSelected: { backgroundColor: colors.hero, borderColor: colors.hero },
-  quickDateText: { ...type.chip, color: colors.textMuted },
-  quickDateTextSelected: { color: colors.white },
-  row: {
+  dayChipSelected: { backgroundColor: colors.white },
+  dayChipText: { ...type.chip, color: colors.white },
+  dayChipTextSelected: { color: colors.hero },
+
+  card: {
     backgroundColor: colors.surface,
     borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    padding: spacing.sm + 2,
-    marginBottom: spacing.sm + 2,
-    gap: spacing.sm,
+    marginBottom: spacing.md,
+    overflow: 'hidden',
     ...shadow.card,
   },
-  rowBad: { borderColor: colors.danger },
-  rowHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  rowNumber: { ...type.stat, color: colors.textMuted, width: 16, textAlign: 'center' },
-  input: {
-    backgroundColor: colors.surfaceElevated,
+  line: { paddingHorizontal: spacing.sm + 2, paddingVertical: 6 },
+  lineDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
+  lineBad: { backgroundColor: colors.dangerSoft },
+  lineMain: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    height: 38,
+    paddingHorizontal: 9,
     borderRadius: radius.md,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.sm,
-    color: colors.text,
-    ...type.listTitle,
   },
-  titleInput: { flex: 1 },
+  title: { flex: 1, height: 38, padding: 0, color: colors.text, ...type.listTitle },
   amountBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surfaceElevated,
+    width: 86,
+    height: 38,
+    paddingHorizontal: 8,
     borderRadius: radius.md,
-    paddingHorizontal: spacing.sm + 2,
-    width: 104,
+    backgroundColor: colors.surfaceElevated,
   },
-  currency: { ...type.listAmount, color: colors.textMuted, marginRight: 2 },
-  amountInput: { flex: 1, paddingVertical: spacing.sm, color: colors.text, ...type.listAmount },
-  chips: { flexDirection: 'row', gap: spacing.sm },
-  chip: {
+  currency: { ...type.rowCaption, color: colors.textMuted, marginRight: 2 },
+  amount: { flex: 1, padding: 0, color: colors.text, ...type.listAmount },
+
+  dropdown: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 8, paddingBottom: 4 },
+  option: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -273,7 +384,18 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 10,
   },
-  chipText: { ...type.chip, color: colors.textMuted },
-  footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },
-  total: { ...type.stat, color: colors.text, textAlign: 'center' },
+  optionText: { ...type.chip, color: colors.textMuted },
+
+  addRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 44,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.divider,
+  },
+  addRowText: { ...type.link, color: colors.primary },
+  pressed: { backgroundColor: colors.surfaceElevated },
+  footer: { marginTop: 'auto', paddingTop: spacing.xs },
 });
