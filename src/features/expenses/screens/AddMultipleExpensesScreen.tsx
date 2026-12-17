@@ -6,7 +6,6 @@ import { TextInput } from '@/components/TextInput';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
-import { DateField } from '@/components/DateField';
 import { useDialog } from '@/components/dialog';
 import { Gradient } from '@/components/Gradient';
 import { Screen } from '@/components/Screen';
@@ -20,15 +19,10 @@ import {
 } from '@/features/categories/selectors';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, shadow, spacing, type } from '@/theme';
-import {
-  currencySymbol,
-  daysAgoISO,
-  formatCurrency,
-  isValidISODate,
-  sanitizeAmountInput,
-  todayISO,
-} from '@/utils/format';
-import { categoryFill, type CategoryMeta } from '../categories';
+import { currencySymbol, formatCurrency, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
+import type { CategoryMeta } from '../categories';
+import { CategoryChoices, CategoryPill } from '../components/CategoryDropdown';
+import { DayChips } from '../components/DayChips';
 import { addExpenses, selectExpensesMutating } from '../expensesSlice';
 import type { ExpenseCategory, TransactionInput } from '../types';
 
@@ -150,12 +144,7 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
         <Text style={styles.heroMeta}>
           {filled.length} {filled.length === 1 ? 'expense' : 'expenses'}
         </Text>
-        <View style={styles.dateRow}>
-          <DayChip label="Today" selected={date === todayISO()} onPress={() => setDate(todayISO())} />
-          <DayChip label="Yesterday" selected={date === daysAgoISO(1)} onPress={() => setDate(daysAgoISO(1))} />
-          {/* The date pill: opens the native picker; lit when the day is neither of the two above. */}
-          <DateField compact label="Date" value={date} onChange={setDate} />
-        </View>
+        <DayChips value={date} onChange={setDate} />
       </Gradient>
 
       <AccountPicker label="Paid from" value={accountId} onChange={setAccountId} allowNone />
@@ -236,16 +225,12 @@ function DraftLine({
   return (
     <View style={[styles.line, index > 0 && styles.lineDivider, bad && styles.lineBad]}>
       <View style={styles.lineMain}>
-        <Pressable
+        <CategoryPill
+          meta={meta}
+          open={open}
           onPress={onToggle}
-          style={[styles.pill, { backgroundColor: categoryFill(meta) }]}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
           accessibilityLabel={`Category of expense ${index + 1}: ${meta.label}. Tap to change`}
-        >
-          <Ionicons name={meta.icon} size={18} color={meta.color} />
-          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={12} color={meta.color} />
-        </Pressable>
+        />
         <TextInput
           value={row.title}
           onChangeText={(text) => onChange({ title: text })}
@@ -281,46 +266,8 @@ function DraftLine({
         ) : null}
       </View>
 
-      {open ? (
-        <View style={styles.dropdown}>
-          {options.map(({ id, meta: optionMeta }) => {
-            const selected = id === row.category;
-            return (
-              <Pressable
-                key={id}
-                onPress={() => onPick(id)}
-                style={[
-                  styles.option,
-                  selected && { backgroundColor: categoryFill(optionMeta), borderColor: optionMeta.color },
-                ]}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-              >
-                <Ionicons name={optionMeta.icon} size={14} color={selected ? optionMeta.color : colors.textMuted} />
-                <Text style={[styles.optionText, selected && { color: optionMeta.color, fontWeight: '800' }]}>
-                  {optionMeta.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
+      {open ? <CategoryChoices options={options} value={row.category} onPick={onPick} /> : null}
     </View>
-  );
-}
-
-/** A quick-date chip that sits on the dark hero card. */
-function DayChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.dayChip, selected && styles.dayChipSelected]}
-      hitSlop={6}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-    >
-      <Text style={[styles.dayChipText, selected && styles.dayChipTextSelected]}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -329,18 +276,6 @@ const styles = StyleSheet.create({
   heroLabel: { ...type.label, color: colors.onPrimaryMuted },
   heroTotal: { ...type.amountXL, color: colors.white, marginTop: 2 },
   heroMeta: { ...type.caption, color: colors.onPrimaryMuted },
-  // Wraps so the iOS inline calendar (which DateField puts at 100% width) lands on its own line.
-  dateRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: 12 },
-  dayChip: {
-    borderRadius: radius.full,
-    backgroundColor: colors.whiteSoft,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-  },
-  dayChipSelected: { backgroundColor: colors.white },
-  dayChipText: { ...type.chip, color: colors.white },
-  dayChipTextSelected: { color: colors.hero },
-
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.card,
@@ -352,14 +287,6 @@ const styles = StyleSheet.create({
   lineDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
   lineBad: { backgroundColor: colors.dangerSoft },
   lineMain: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    height: 38,
-    paddingHorizontal: 9,
-    borderRadius: radius.md,
-  },
   title: { flex: 1, height: 38, padding: 0, color: colors.text, ...type.listTitle },
   amountBox: {
     flexDirection: 'row',
@@ -372,19 +299,6 @@ const styles = StyleSheet.create({
   },
   currency: { ...type.rowCaption, color: colors.textMuted, marginRight: 2 },
   amount: { flex: 1, padding: 0, color: colors.text, ...type.listAmount },
-
-  dropdown: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 8, paddingBottom: 4 },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-  },
-  optionText: { ...type.chip, color: colors.textMuted },
 
   addRow: {
     flexDirection: 'row',
