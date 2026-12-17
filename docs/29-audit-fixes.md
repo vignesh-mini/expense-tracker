@@ -34,8 +34,12 @@ Three read-only reviewers each took a third of the app and looked for wrong numb
 - **Loans** say plainly that interest is not part of the balance.
 - **Touch targets**: small buttons are 44px, and the filter chips are taller.
 
+## Third pass: interest and "Leave"
+
+- **Loan balances include interest.** `loans/math.ts` gained `accrue` (walk from the start date to today: add `balance x rate x days / 365` for each gap, subtract each payment) and `instalmentsLeft` (the loan formula `n = -ln(1 - r x B / EMI) / ln(1 + r)`). `summarizeLoan` reports `interest` and `emiTooLow` (an EMI smaller than one month of interest never clears the loan). A rate of 0 gives exactly the old numbers. It is an estimate, and the detail screen says so.
+- **A member can leave a shared ledger.** The rule `leavingOnly` lets a member update the household document only when the new member list is the old one minus themself and no other field changes; the member may also delete their own `memberships` entry. The service uses `arrayRemove` + `deleteField` so the write touches exactly those fields. **Republish `firestore.rules`** in the Firebase console, or "Leave" answers permission-denied.
+- **Lint on Windows.** `.prettierrc` has `"endOfLine": "auto"`, so a CRLF checkout no longer fails with thousands of "Delete ␍" errors. `expo lint` caches results in `.expo/cache/eslint`; delete that folder after changing the Prettier config.
+
 ## Still open
 
-- A household member cannot leave a shared ledger: `firestore.rules` lets only the owner write the member list and the membership index, so this needs a rules change and a republish.
-- Loan balances still ignore interest (`remaining = principal - paid`); only the wording changed.
 - A write rejected AFTER the 2.5 s wait is not reported in a dialog; the live list simply drops the entry.

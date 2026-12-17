@@ -1,5 +1,5 @@
 import type { Transaction } from '@/features/expenses/types';
-import { nextDueFromDay, summarizeLoan } from '../math';
+import { accrue, instalmentsLeft, nextDueFromDay, summarizeLoan } from '../math';
 import type { Loan } from '../types';
 
 const loan: Loan = {
@@ -9,7 +9,7 @@ const loan: Loan = {
   party: 'Muthoot',
   title: 'Gold loan',
   principal: 100000,
-  interestRate: 12,
+  interestRate: 0,
   emi: 11500,
   dueDay: 5,
   startDate: '2026-10-05',
@@ -71,6 +71,29 @@ describe('summarizeLoan', () => {
 
     const closed = summarizeLoan({ ...loan, closed: true }, [], '2026-12-14');
     expect(closed.nextDueDate).toBeNull();
+  });
+
+  it('adds simple daily interest on the reducing balance', () => {
+    const gold = { ...loan, interestRate: 12 };
+    // 31 days at 12% on 100000 = 1019.18; pay 11500; then 39 days on 89519.18 = 1147.81
+    const result = accrue(gold, [payment(11500, '2026-11-05')], '2026-12-14');
+    expect(result.interest).toBeCloseTo(2166.99, 1);
+    expect(result.balance).toBeCloseTo(90666.99, 1);
+
+    const summary = summarizeLoan(gold, [payment(11500, '2026-11-05')], '2026-12-14');
+    expect(summary.remaining).toBeCloseTo(90666.99, 1);
+    expect(summary.percentPaid).toBe(11); // 11500 of (11500 + 90666.99)
+    expect(summary.emiTooLow).toBe(false);
+  });
+
+  it('counts instalments with interest, and flags an EMI that never clears the loan', () => {
+    expect(instalmentsLeft(77000, 11500, 0)).toBe(7);
+    expect(instalmentsLeft(100000, 11500, 12)).toBe(10); // one more than the 9 it takes interest-free
+    expect(instalmentsLeft(100000, 900, 12)).toBeNull(); // 1000 of interest a month beats a 900 EMI
+
+    const stuck = summarizeLoan({ ...loan, interestRate: 12, emi: 900 }, [], '2026-12-14');
+    expect(stuck.emiTooLow).toBe(true);
+    expect(stuck.projectedEnd).toBeNull();
   });
 
   it('never reports a negative remaining balance', () => {

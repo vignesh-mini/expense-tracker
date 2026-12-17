@@ -83,6 +83,18 @@ export const removeMember = createAsyncThunk<Household, string, ThunkConfig>(
   },
 );
 
+/** Leave a ledger someone shared with me (lesson 29). The argument is the OWNER's uid. */
+export const leaveHousehold = createAsyncThunk<void, string, ThunkConfig>(
+  'household/leave',
+  async (ownerUid, { getState, rejectWithValue }) => {
+    try {
+      await householdService.leaveHousehold(ownerUid, requireUid(getState()));
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
 export const renameHousehold = createAsyncThunk<Household, string, ThunkConfig>(
   'household/rename',
   async (name, { getState, rejectWithValue }) => {
