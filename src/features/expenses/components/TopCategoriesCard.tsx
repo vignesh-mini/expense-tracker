@@ -11,7 +11,7 @@ interface TopCategoriesCardProps {
   /** already ranked biggest first and cut to three by `selectMonthTopCategories` */
   categories: CategoryTotal[];
   metaMap: CategoryMetaMap;
-  /** tapping a row opens that category in the Categories view */
+  /** tapping a row opens that category's detail screen (every entry of the month) */
   onSelect: (category: string) => void;
 }
 

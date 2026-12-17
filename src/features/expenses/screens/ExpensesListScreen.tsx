@@ -129,14 +129,9 @@ export function ExpensesListScreen() {
     setAllMode(null);
   };
 
-  // Tapping a top-spending row jumps to the Categories view with that category already open.
-  const showCategory = (category: string) => {
-    setGroupBy('category');
-    setKindFilter('all');
-    setQuery('');
-    setAllMode(null);
-    setOverrides({ [category]: true });
-  };
+  // Tapping a top-spending row opens the same detail screen the dashboard uses: every entry of
+  // that category in the month being viewed, grouped by day.
+  const showCategory = (category: string) => navigation.navigate('CategoryExpenses', { category, period: month });
 
   /**
    * Derive what to render from (selector output + view state). useMemo keeps
