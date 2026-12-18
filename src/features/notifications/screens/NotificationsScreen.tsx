@@ -1,15 +1,15 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { memo, useEffect, useLayoutEffect } from 'react';
-import { FlatList, Pressable, StyleSheet, View, type ListRenderItem } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { Card } from '@/components/Card';
 import { useDialog } from '@/components/dialog';
 import { EmptyState } from '@/components/EmptyState';
-import { Gradient } from '@/components/Gradient';
-import { IconTile } from '@/components/IconTile';
+import { ListRow } from '@/components/ListRow';
 import { Screen } from '@/components/Screen';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, type, typography } from '@/theme';
 import { formatRelativeTime } from '@/utils/format';
 import { allNotificationsRead, notificationsCleared, selectNotifications } from '../notificationsSlice';
 import type { AppNotification, IoniconName, NotificationTone } from '../types';
@@ -59,66 +59,50 @@ export function NotificationsScreen({ navigation }: Props) {
   }, [navigation, items.length, dialog, dispatch]);
 
   return (
-    <Screen edges={['bottom']} padded={false}>
-      <FlatList
-        data={items}
-        keyExtractor={(item) => item.id}
-        renderItem={renderNotification}
-        contentContainerStyle={styles.list}
-        ItemSeparatorComponent={Separator}
-        ListEmptyComponent={
-          <EmptyState
-            icon="notifications-off-outline"
-            title="Nothing yet"
-            message="Budget warnings and reminders will collect here."
-          />
-        }
-      />
+    <Screen scroll edges={['bottom']}>
+      {items.length === 0 ? (
+        <EmptyState
+          icon="notifications-off-outline"
+          title="Nothing yet"
+          message="Budget warnings and reminders will collect here."
+        />
+      ) : (
+        // One white card, rows divided by hairlines (audit M15), like every other list.
+        <Card>
+          {items.map((item, index) => (
+            <NotificationRow key={item.id} item={item} first={index === 0} />
+          ))}
+        </Card>
+      )}
     </Screen>
   );
 }
 
 /**
- * One row, memoised: a notification never changes once raised, so a row only needs to render
- * again when its `item` object does. That only pays off if `renderItem` is STABLE: an inline
- * arrow in the screen is a new function on every render, and FlatList then re-renders every
- * cell regardless (release audit L5). Hence the module-level `renderNotification` below.
+ * One row, memoised: a notification never changes once raised, so when a new one lands at the
+ * top only the new row renders and the rows below keep their last output (release audit L5).
+ * The tray is capped at MAX_NOTIFICATIONS (tray.ts), which is why a plain map inside the page's
+ * ScrollView is enough here and a FlatList would be machinery without a job.
  */
-const NotificationRow = memo(function NotificationRow({ item }: { item: AppNotification }) {
+const NotificationRow = memo(function NotificationRow({ item, first }: { item: AppNotification; first: boolean }) {
   const meta = TONE_META[item.tone];
   return (
-    <Gradient tone="surface" style={styles.row}>
-      <IconTile icon={item.icon ?? meta.icon} color={meta.color} tint={meta.soft} size={44} iconSize={22} />
-      <View style={styles.body}>
-        <Text style={styles.title}>{item.title}</Text>
-        <Text style={styles.text}>{item.body}</Text>
-        <Text style={styles.time}>{formatRelativeTime(item.createdAt)}</Text>
-      </View>
-    </Gradient>
+    <ListRow
+      icon={item.icon ?? meta.icon}
+      color={meta.color}
+      tint={meta.soft}
+      title={item.title}
+      caption={item.body}
+      // A notification's body is a sentence or two, not a one-line caption.
+      captionLines={3}
+      right={<Text style={styles.time}>{formatRelativeTime(item.createdAt)}</Text>}
+      first={first}
+    />
   );
 });
 
-// Defined once per module, not per render: the same function identity on every render.
-const renderNotification: ListRenderItem<AppNotification> = ({ item }) => <NotificationRow item={item} />;
-
-function Separator() {
-  return <View style={styles.separator} />;
-}
-
 const styles = StyleSheet.create({
-  list: { padding: spacing.md, paddingBottom: spacing.xl, flexGrow: 1 },
-  separator: { height: spacing.sm },
   clear: { color: colors.primaryLight, fontWeight: '600', fontSize: typography.body },
-  row: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.edgeHighlight,
-  },
-  body: { flex: 1 },
-  title: { fontSize: typography.body, fontWeight: '600', color: colors.text },
-  text: { fontSize: typography.small, color: colors.textMuted, marginTop: 2, lineHeight: 18 },
-  time: { fontSize: 11, color: colors.textMuted, marginTop: spacing.xs },
+  // Top-aligned, the way a tray reads: the time belongs to the title line, not the middle of the body.
+  time: { ...type.rowCaption, color: colors.textMuted, alignSelf: 'flex-start', marginTop: 2 },
 });

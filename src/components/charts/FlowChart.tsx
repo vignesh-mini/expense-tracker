@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { Text } from '@/components/Text';
 import Svg, { G, Line, Rect, Text as SvgText } from 'react-native-svg';
-import { colors, spacing } from '@/theme';
+import { fonts, colors, spacing } from '@/theme';
 import { formatCompact, formatCurrencyShort } from '@/utils/format';
 import { niceCeil } from './scale';
 
@@ -83,7 +83,14 @@ export function FlowChart({ data, highlightKey, height = 200 }: FlowChartProps) 
                     stroke={colors.border}
                     strokeWidth={1}
                   />
-                  <SvgText x={PAD.left - 6} y={y(value) + 4} fontSize={10} fill={colors.textMuted} textAnchor="end">
+                  <SvgText
+                    fontFamily={fonts.family}
+                    x={PAD.left - 6}
+                    y={y(value) + 4}
+                    fontSize={10}
+                    fill={colors.textMuted}
+                    textAnchor="end"
+                  >
                     {formatCompact(value)}
                   </SvgText>
                 </G>
@@ -122,6 +129,7 @@ export function FlowChart({ data, highlightKey, height = 200 }: FlowChartProps) 
                     />
                   ) : null}
                   <SvgText
+                    fontFamily={fonts.family}
                     x={xIn(i) + barWidth + 1}
                     y={height - 6}
                     fontSize={10}
@@ -171,6 +179,7 @@ function Tooltip({ text, anchorX, chartWidth }: { text: string; anchorX: number;
     <G>
       <Rect x={left} y={4} width={boxWidth} height={boxHeight} rx={6} fill={colors.text} />
       <SvgText
+        fontFamily={fonts.family}
         x={left + boxWidth / 2}
         y={4 + boxHeight / 2 + 4}
         fontSize={11}

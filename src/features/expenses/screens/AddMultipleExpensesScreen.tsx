@@ -9,6 +9,7 @@ import { Button } from '@/components/Button';
 import { useDialog } from '@/components/dialog';
 import { Gradient } from '@/components/Gradient';
 import { Screen } from '@/components/Screen';
+import { useToast } from '@/components/toast';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import {
@@ -64,6 +65,7 @@ const newRow = (key: number, category: ExpenseCategory = 'food', autoFocus = fal
 export function AddMultipleExpensesScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();
   const dialog = useDialog();
+  const toast = useToast();
   const mutating = useAppSelector(selectExpensesMutating);
   const accounts = useAppSelector(selectAccounts);
   const categoryOptions = useAppSelector(selectCategoryOptions);
@@ -135,6 +137,10 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
       await dispatch(addExpenses(inputs)).unwrap();
       releaseGuard();
       navigation.goBack();
+      // The confirmation names the count, since that is what this sheet is for (lesson 32).
+      toast.show({
+        title: `${inputs.length} ${inputs.length === 1 ? 'expense' : 'expenses'} added · ${formatCurrency(total)}`,
+      });
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });
     }

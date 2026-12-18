@@ -30,6 +30,7 @@ import {
 import { ExpenseItem } from '../components/ExpenseItem';
 import { TopCategoriesCard } from '../components/TopCategoriesCard';
 import { selectExpenseItems, selectExpensesError } from '../expensesSlice';
+import { filterSections } from '../listView';
 import {
   selectMonthCashFlow,
   selectMonthCategorySections,
@@ -52,9 +53,11 @@ const GROUP_OPTIONS = [
   { key: 'category', label: 'Categories' },
 ] as const;
 
+// The same three words as the form's kind switch, in the plural (audit L11): a chip that
+// said "Spent" next to a segment that said "Expense" read as two different things.
 const KIND_FILTERS: readonly { key: KindFilter; label: string }[] = [
   { key: 'all', label: 'All' },
-  { key: 'expense', label: 'Spent' },
+  { key: 'expense', label: 'Expenses' },
   { key: 'income', label: 'Income' },
   { key: 'transfer', label: 'Transfers' },
 ];
@@ -118,7 +121,7 @@ export function ExpensesListScreen() {
   // ----- view state: grouping, kind filter, search text, per-group overrides, "all" mode -----
   const [groupBy, setGroupBy] = useState<GroupBy>('day');
   const [kindFilter, setKindFilter] = useState<KindFilter>('all');
-  // Inside "Spent": which account paid (a specific card, bank account, cash...). Only meaningful while the kind is Spent.
+  // Inside "Expenses": which account paid (a specific card, bank account, cash...). Only meaningful while the kind is Expenses.
   const [methodFilter, setMethodFilter] = useState<MethodFilter>('all');
   const [query, setQuery] = useState('');
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
@@ -197,19 +200,16 @@ export function ExpensesListScreen() {
             return { key: section.category, title: meta.label, data: section.data, icon: meta.icon, color: meta.color };
           });
 
-    return source
-      .map((group, index) => {
-        const data = group.data.filter(matches);
-        // Totals come from the rows actually shown, so a filter never lies.
-        const total = data.filter((item) => item.kind === 'expense').reduce((sum, item) => sum + item.amount, 0);
-        const income = data.filter((item) => item.kind === 'income').reduce((sum, item) => sum + item.amount, 0);
-        // Days: newest two open. Categories: all closed, so the list reads as a breakdown.
-        const openByDefault = groupBy === 'day' ? index < OPEN_BY_DEFAULT : false;
-        // Precedence: a group the user tapped > Expand/Collapse all > the default.
-        const expanded = searching || (overrides[group.key] ?? (allMode ? allMode === 'expand' : openByDefault));
-        return { ...group, total, income, count: data.length, expanded, data: expanded ? data : [] };
-      })
-      .filter((section) => section.count > 0);
+    // "Apply the filter, then total each group" is pure and tested (listView.ts, audit L6): a
+    // group's numbers always describe the rows you can see, and an emptied group is dropped.
+    // Only the open/closed decision, which is view state, stays here.
+    return filterSections(source, matches).map((group, index) => {
+      // Days: the newest two groups WITH matches open. Categories: all closed, so the list reads as a breakdown.
+      const openByDefault = groupBy === 'day' ? index < OPEN_BY_DEFAULT : false;
+      // Precedence: a group the user tapped > Expand/Collapse all > the default.
+      const expanded = searching || (overrides[group.key] ?? (allMode ? allMode === 'expand' : openByDefault));
+      return { ...group, expanded, data: expanded ? group.data : [] };
+    });
   }, [daySections, categorySections, groupBy, kindFilter, methodFilter, payers, query, overrides, allMode, metaMap]);
 
   const everythingOpen = sections.every((section) => section.expanded);
@@ -375,7 +375,7 @@ export function ExpensesListScreen() {
                     );
                   })}
                 </View>
-                {/* Inside Spent: how it was paid. One chip per method that has entries, with its total. */}
+                {/* Inside Expenses: how it was paid. One chip per method that has entries, with its total. */}
                 {kindFilter === 'expense' && methods.length > 0 ? (
                   <View style={styles.methods}>
                     <MethodChip
@@ -438,14 +438,19 @@ export function ExpensesListScreen() {
 
       {/* Floating action button: the Pressable clips to a circle, the gradient fills it.
           Opens an expense; the form's kind switch covers income and transfers. */}
-      {/* A smaller sibling above it: several expenses for one day in one go. */}
+      {/* A smaller pill above it for the second way in: several expenses for one day in one go.
+          It carries a LABEL now (audit M14): a bare "layers" glyph explained nothing. The other
+          option, one FAB that opens a two-option dialog, was rejected because it would charge the
+          common action (add one entry) an extra tap to explain the rare one; a word costs nothing. */}
       <Pressable
         onPress={() => navigation.navigate('AddMultipleExpenses')}
         style={({ pressed }) => [styles.fabMini, pressed && styles.fabPressed]}
+        hitSlop={{ top: 4, bottom: 4 }}
         accessibilityRole="button"
-        accessibilityLabel="Add several expenses for one day"
+        accessibilityLabel="Add many expenses for one day"
       >
-        <Ionicons name="layers-outline" size={22} color={colors.hero} />
+        <Ionicons name="layers-outline" size={18} color={colors.hero} />
+        <Text style={styles.fabMiniText}>Add many</Text>
       </Pressable>
       <Pressable
         onPress={() => navigation.navigate('AddEditExpense')}
@@ -659,20 +664,24 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...shadow.control,
   },
+  // Right-aligned with the main FAB. 40px tall, so the Pressable adds hitSlop to reach the 44px rule.
   fabMini: {
     position: 'absolute',
-    right: 24,
-    bottom: spacing.md + 56 + 12,
-    width: 44,
-    height: 44,
+    right: 18,
+    bottom: spacing.md + 56 + 10,
+    height: 40,
+    paddingLeft: 12,
+    paddingRight: 14,
     borderRadius: radius.full,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 6,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     ...shadow.control,
   },
+  fabMiniText: { ...type.chip, color: colors.hero },
   fabInner: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   fabPressed: { opacity: 0.85 },
 });

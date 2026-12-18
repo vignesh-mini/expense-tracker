@@ -7,12 +7,13 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { useDialog } from '@/components/dialog';
+import { useToast } from '@/components/toast';
 import { Screen } from '@/components/Screen';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import { getCategoryMeta, selectCategoryMetaMap, selectCategoryOptions } from '@/features/categories/selectors';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius, spacing, typography } from '@/theme';
+import { fonts, colors, radius, spacing, typography } from '@/theme';
 import { formatCurrency, formatDate, formatMonth } from '@/utils/format';
 import { importExpenses, selectExpenseItems, selectExpensesMutating } from '../expensesSlice';
 import { parseExpenseNotes, planImport } from '../importParser';
@@ -36,6 +37,7 @@ Total -- 409`;
 export function ImportExpensesScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();
   const dialog = useDialog();
+  const toast = useToast();
   const mutating = useAppSelector(selectExpensesMutating);
   const existing = useAppSelector(selectExpenseItems);
   const options = useAppSelector(selectCategoryOptions);
@@ -60,9 +62,10 @@ export function ImportExpensesScreen({ navigation }: Props) {
       const items = result.items.map((item) => ({ ...item, accountId }));
       const outcome = await dispatch(importExpenses(items)).unwrap();
       const where = result.month ? ` in ${formatMonth(result.month)}` : '';
-      // alert() resolves when OK is tapped, so "then go back" is simply the next line.
-      await dialog.alert('Imported', `${outcome.added.length} added, ${outcome.updated.length} replaced${where}.`, {
-        tone: 'success',
+      // Lesson 32: a success needs no OK tap. The toast floats above the list the user lands on.
+      toast.show({
+        title: 'Imported',
+        detail: `${outcome.added.length} added, ${outcome.updated.length} replaced${where}`,
         icon: 'cloud-done-outline',
       });
       navigation.goBack();
@@ -151,7 +154,7 @@ export function ImportExpensesScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   hint: { fontSize: typography.small, color: colors.textMuted, marginBottom: spacing.sm },
   example: {
-    fontFamily: 'monospace',
+    fontFamily: fonts.mono,
     fontSize: 12,
     color: colors.textMuted,
     backgroundColor: colors.background,

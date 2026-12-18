@@ -5,7 +5,7 @@ import { useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppSelector } from '@/app/hooks';
-import { selectHomeScreenLoading } from '@/app/loadingSelectors';
+import { selectBudgetLoading, selectHomeScreenLoading } from '@/app/loadingSelectors';
 import { Card } from '@/components/Card';
 import { ProgressRing } from '@/components/charts/ProgressRing';
 import { IconTile } from '@/components/IconTile';
@@ -15,8 +15,9 @@ import { SkeletonCard, SkeletonHero } from '@/components/Skeleton';
 import { selectAccountBalances, selectNetWorth } from '@/features/accounts/selectors';
 import { selectAuthUser } from '@/features/auth/authSlice';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
-import { selectBudgetAlerts } from '@/features/budgets/selectors';
+import { selectBudgetAlerts, selectHasBudget } from '@/features/budgets/selectors';
 import { ExpenseItem } from '@/features/expenses/components/ExpenseItem';
+import { selectExpenseItems } from '@/features/expenses/expensesSlice';
 import { selectMonthCashFlow, selectRecentTransactions } from '@/features/expenses/selectors';
 import type { TransactionKind } from '@/features/expenses/types';
 import { describePace } from '@/features/goals/describe';
@@ -38,6 +39,8 @@ import {
   capitalizeWords,
   todayISO,
 } from '@/utils/format';
+import { GettingStartedCard } from '../components/GettingStartedCard';
+import { gettingStartedSteps, isGettingStarted, type GettingStartedKey } from '../gettingStarted';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -85,6 +88,16 @@ export function HomeScreen() {
   const goals = useAppSelector((state) => selectOpenGoalSummaries(state, today));
   const scope = useAppSelector(selectLedgerScope);
 
+  // The first-run checklist (release audit): derived, never stored. Each step is "done"
+  // when the data it creates exists, so the card ticks itself and goes away on its own.
+  const transactionCount = useAppSelector((state) => selectExpenseItems(state).length);
+  const hasBudget = useAppSelector(selectHasBudget);
+  // The Home skeleton does not wait for the budget slice; the card does, or "Set a
+  // monthly budget" would show unticked for a moment on a ledger that has one.
+  const budgetLoading = useAppSelector(selectBudgetLoading);
+  const steps = gettingStartedSteps({ accounts: accountRows.length, transactions: transactionCount, hasBudget });
+  const showGettingStarted = !budgetLoading && isGettingStarted(steps);
+
   // Rule dues and loan dues share one list; a loan with an EMI rule appears only as the rule.
   const upcomingAll = [
     ...upcoming.map((due) => ({
@@ -131,6 +144,12 @@ export function HomeScreen() {
   const openExpenses = () => navigation.navigate('Tabs', { screen: 'Expenses' });
   const openInsights = () => navigation.navigate('Tabs', { screen: 'Dashboard' });
   const addTransaction = (kind: TransactionKind) => navigation.navigate('AddEditExpense', { kind });
+  // Each checklist row opens the form that completes it, not the list behind it.
+  const openStep = (key: GettingStartedKey) => {
+    if (key === 'account') navigation.navigate('AddEditAccount');
+    else if (key === 'expense') navigation.navigate('AddEditExpense', { kind: 'expense' });
+    else navigation.navigate('Budget');
+  };
   const openExpense = useCallback(
     (id: string) => navigation.navigate('AddEditExpense', { expenseId: id }),
     [navigation],
@@ -191,8 +210,17 @@ export function HomeScreen() {
     <Screen scroll edges={['top']}>
       <View style={styles.top}>{header}</View>
 
-      {/* ----- 8.2 Balance card: the largest, highest-contrast element on the screen ----- */}
-      <View style={styles.hero}>
+      {/* ----- 8.2 Balance card: the largest, highest-contrast element on the screen -----
+          It is also a DOOR (release audit M21): the whole card opens Accounts, the way every
+          tile below opens its breakdown. The chip inside stays its own Pressable; the inner
+          one wins a tap, so "Add your accounts" and the card never fight. */}
+      <Pressable
+        onPress={() => navigation.navigate('Accounts')}
+        style={({ pressed }) => [styles.hero, pressed && styles.heroPressed]}
+        accessibilityRole="button"
+        accessibilityLabel="Accounts"
+        accessibilityHint={`Total balance ${formatCurrency(netWorth)}. Opens your accounts`}
+      >
         {/* Two concentric rings, decoration only: hidden from screen readers. */}
         <View
           style={styles.rings}
@@ -212,7 +240,17 @@ export function HomeScreen() {
           {formatCurrency(netWorth)}
         </Text>
         {debts.openCount > 0 ? (
-          <Text style={styles.heroMeta}>Net worth after loans {formatCurrency(totalNetWorth)}</Text>
+          // A link, not a line (audit M21): Loans used to be reachable only from Settings or a due row.
+          <Pressable
+            onPress={() => navigation.navigate('Loans')}
+            hitSlop={8}
+            style={styles.heroLink}
+            accessibilityRole="link"
+            accessibilityLabel={`Net worth after loans ${formatCurrency(totalNetWorth)}. Opens loans`}
+          >
+            <Text style={styles.heroMeta}>Net worth after loans {formatCurrency(totalNetWorth)}</Text>
+            <Ionicons name="chevron-forward" size={12} color={colors.onPrimaryMuted} />
+          </Pressable>
         ) : null}
         {accountRows.length === 0 ? (
           <Pressable onPress={() => navigation.navigate('Accounts')} style={styles.heroChip} accessibilityRole="button">
@@ -227,7 +265,10 @@ export function HomeScreen() {
             </Text>
           </View>
         ) : null}
-      </View>
+      </Pressable>
+
+      {/* The first-run checklist sits right under the hero, where a new user looks first. */}
+      {showGettingStarted ? <GettingStartedCard steps={steps} onStep={openStep} /> : null}
 
       {/* ----- 8.3 This month, in four tints ----- */}
       <View style={styles.grid}>
@@ -296,7 +337,19 @@ export function HomeScreen() {
         style={styles.recent}
       >
         {recent.length === 0 ? (
-          <Text style={styles.emptyRecent}>No transactions yet</Text>
+          // The same chip recipe as the hero's "Add your accounts", in mint on white: an empty
+          // Recent used to be a dead end (audit, first-time-user list).
+          <View style={styles.emptyRecent}>
+            <Text style={styles.emptyRecentText}>No transactions yet</Text>
+            <Pressable
+              onPress={() => addTransaction('expense')}
+              style={({ pressed }) => [styles.addPill, styles.emptyRecentChip, pressed && styles.addPillPressed]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="add" size={14} color={colors.primaryLight} />
+              <Text style={styles.addPillText}>Add your first expense</Text>
+            </Pressable>
+          </View>
         ) : (
           recent.map((item, index) => (
             <ExpenseItem key={item.id} expense={item} onPress={openExpense} variant="plain" first={index === 0} />
@@ -481,9 +534,11 @@ const styles = StyleSheet.create({
     borderWidth: 12,
     borderColor: colors.whiteFaint,
   },
+  heroPressed: { backgroundColor: colors.heroPressed },
   heroLabel: { fontSize: 13, fontWeight: '600', color: colors.onPrimaryMuted },
   heroValue: { ...type.balance, color: colors.white, marginTop: 4 },
-  heroMeta: { fontSize: 12, fontWeight: '600', color: colors.onPrimaryMuted, marginTop: 2 },
+  heroLink: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, marginTop: 2 },
+  heroMeta: { fontSize: 12, fontWeight: '600', color: colors.onPrimaryMuted },
   heroChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -549,7 +604,9 @@ const styles = StyleSheet.create({
   pressedSoft: { backgroundColor: colors.background },
   // ----- 8.6 Recent -----
   recent: { paddingTop: 12, paddingBottom: 4 },
-  emptyRecent: { fontSize: 14, fontWeight: '600', color: colors.textMuted, textAlign: 'center', paddingVertical: 16 },
+  emptyRecent: { alignItems: 'center', gap: spacing.sm + 2, paddingTop: spacing.sm, paddingBottom: spacing.md },
+  emptyRecentText: { fontSize: 14, fontWeight: '600', color: colors.textMuted, textAlign: 'center' },
+  emptyRecentChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 },
   // ----- upcoming (not in the spec's frame; same row recipe as 8.6) -----
   upcomingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 6 },
   rowDivider: { borderTopWidth: 1, borderTopColor: colors.divider },

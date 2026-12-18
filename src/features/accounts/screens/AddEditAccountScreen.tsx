@@ -8,6 +8,7 @@ import { useDialog } from '@/components/dialog';
 import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
+import { useToast } from '@/components/toast';
 import { selectExpenseItems } from '@/features/expenses/expensesSlice';
 import { selectRecurringRules } from '@/features/recurring/recurringSlice';
 import type { RootStackParamList } from '@/navigation/types';
@@ -27,6 +28,7 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
   const saving = useAppSelector(selectAccountsSaving);
   const dispatch = useAppDispatch();
   const dialog = useDialog();
+  const toast = useToast();
 
   const [name, setName] = useState(existing?.name ?? '');
   // A new account starts on the type the caller asked for (the picker's "Add card" chip passes 'card').
@@ -58,6 +60,8 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
       if (accountId) await dispatch(updateAccount({ id: accountId, changes: input })).unwrap();
       else await dispatch(addAccount(input)).unwrap();
       releaseGuard(); // saved: this exit must not ask
+      // "That worked", quietly (lesson 32): the form closes and the toast confirms it over the list.
+      toast.show({ title: 'Saved', detail: input.name });
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });
@@ -92,6 +96,7 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
     try {
       await dispatch(deleteAccount(accountId)).unwrap();
       releaseGuard();
+      toast.show({ title: 'Deleted', detail: existing?.name, icon: 'trash-outline', tint: 'peach' });
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not delete', String(error), { tone: 'danger' });
@@ -170,8 +175,27 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
       </Text>
 
       <View style={styles.footer}>
-        <Button title={accountId ? 'Save changes' : 'Add account'} onPress={onSave} loading={saving} />
-        {accountId ? <Button title="Delete" variant="danger" onPress={onDelete} disabled={saving} /> : null}
+        <Button
+          title={accountId ? 'Save changes' : 'Add account'}
+          icon={accountId ? 'checkmark' : 'add'}
+          iconPosition="left"
+          onPress={onSave}
+          loading={saving}
+        />
+        {/* One Delete recipe (audit M14): the transaction form's small peach chip, centred under Save. */}
+        {accountId ? (
+          <View style={styles.extras}>
+            <Button
+              title="Delete"
+              size="sm"
+              variant="danger"
+              icon="trash-outline"
+              iconPosition="left"
+              onPress={onDelete}
+              disabled={saving}
+            />
+          </View>
+        ) : null}
       </View>
     </Screen>
   );
@@ -192,4 +216,5 @@ const styles = StyleSheet.create({
   sign: { fontSize: 22, fontWeight: '700', color: colors.primaryLight, width: 24, textAlign: 'center' },
   hint: { fontSize: typography.small, color: colors.textMuted, marginTop: -spacing.sm, marginBottom: spacing.lg },
   footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },
+  extras: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
 });

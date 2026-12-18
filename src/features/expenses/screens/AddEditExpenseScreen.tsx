@@ -10,6 +10,7 @@ import { useDialog } from '@/components/dialog';
 import { Gradient } from '@/components/Gradient';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
+import { useToast } from '@/components/toast';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import { NewCategoryPanel } from '@/features/categories/components/NewCategoryPanel';
@@ -27,7 +28,14 @@ import type { RecurringRule } from '@/features/recurring/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useUnsavedDraft } from '@/navigation/useUnsavedGuard';
 import { colors, radius, shadow, spacing, type, typography } from '@/theme';
-import { currencySymbol, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
+import {
+  currencySymbol,
+  formatAmountDraft,
+  formatCurrency,
+  isValidISODate,
+  sanitizeAmountInput,
+  todayISO,
+} from '@/utils/format';
 import { categoryFill, TRANSFER_META } from '../categories';
 import { CategoryChoices, CategoryPill } from '../components/CategoryDropdown';
 import { DayChips } from '../components/DayChips';
@@ -86,7 +94,17 @@ function ruleSeed(rule: RecurringRule) {
 
 const COPY: Record<
   TransactionKind,
-  { title: string; amountLabel: string; titlePlaceholder: string; accountLabel: string; save: string }
+  {
+    title: string;
+    amountLabel: string;
+    titlePlaceholder: string;
+    accountLabel: string;
+    save: string;
+    /** the toast after a save: "Expense added", "Transfer saved" */
+    saved: string;
+    /** the toast after an edit */
+    updated: string;
+  }
 > = {
   expense: {
     title: 'Add expense',
@@ -94,6 +112,8 @@ const COPY: Record<
     titlePlaceholder: 'Lunch with team',
     accountLabel: 'Paid from',
     save: 'Add expense',
+    saved: 'Expense added',
+    updated: 'Expense updated',
   },
   income: {
     title: 'Add income',
@@ -101,6 +121,8 @@ const COPY: Record<
     titlePlaceholder: 'November salary',
     accountLabel: 'Received into',
     save: 'Add income',
+    saved: 'Income added',
+    updated: 'Income updated',
   },
   transfer: {
     title: 'Add transfer',
@@ -108,6 +130,8 @@ const COPY: Record<
     titlePlaceholder: 'ATM withdrawal (optional)',
     accountLabel: 'From',
     save: 'Add transfer',
+    saved: 'Transfer saved',
+    updated: 'Transfer updated',
   },
 };
 
@@ -141,6 +165,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const accounts = useAppSelector(selectAccounts);
   const dispatch = useAppDispatch();
   const dialog = useDialog();
+  const toast = useToast();
 
   const presetGoalId = expenseId ? null : (route.params?.goalId ?? null);
   const [kind, setKind] = useState<TransactionKind>(seed?.kind ?? route.params?.kind ?? 'expense');
@@ -243,6 +268,9 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       }
       releaseGuard();
       navigation.goBack();
+      // One quiet line after the sheet closes (lesson 32): the save used to give no feedback at
+      // all. The toast outlives this screen because its provider sits above the navigator.
+      toast.show({ title: `${expenseId ? copy.updated : copy.saved} · ${formatCurrency(input.amount)}` });
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });
     }
@@ -264,6 +292,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       await dispatch(deleteExpense(expenseId)).unwrap();
       releaseGuard();
       navigation.goBack();
+      toast.show({ title: 'Deleted', icon: 'trash-outline', tint: 'neutral' });
     } catch (error) {
       void dialog.alert('Could not delete', String(error), { tone: 'danger' });
     }
@@ -295,8 +324,13 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
         <Text style={styles.heroLabel}>{copy.amountLabel}</Text>
         <View style={styles.amountRow}>
           <Text style={styles.currency}>{currencySymbol()}</Text>
+          {/* The input SHOWS the grouped amount ("12,500") but the state holds the raw digits:
+              `sanitizeAmountInput` strips the commas straight back out of whatever comes in, so
+              the round trip (raw -> grouped -> typed -> raw) is lossless and `Number(amount)`
+              never sees a comma. Typing happens at the end of the number, where a controlled
+              value that changes length keeps the cursor where the user expects it. */}
           <TextInput
-            value={amount}
+            value={formatAmountDraft(amount)}
             onChangeText={(text) => setAmount(sanitizeAmountInput(text))}
             keyboardType="decimal-pad"
             placeholder="0"

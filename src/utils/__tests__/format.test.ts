@@ -1,5 +1,6 @@
 import {
   daysInMonth,
+  formatAmountDraft,
   formatCurrencyShort,
   formatDateShort,
   formatSignedCurrency,
@@ -86,5 +87,23 @@ describe('capitalizeWords', () => {
     expect(capitalizeWords('vignesh murugan')).toBe('Vignesh Murugan');
     expect(capitalizeWords('McKenzie')).toBe('McKenzie');
     expect(capitalizeWords('')).toBe('');
+  });
+});
+
+describe('formatAmountDraft', () => {
+  it('mirrors the raw keystrokes, grouped the Indian way', () => {
+    expect(formatAmountDraft('')).toBe('');
+    expect(formatAmountDraft('12')).toBe('12');
+    expect(formatAmountDraft('12.')).toBe('12.');
+    expect(formatAmountDraft('12.5')).toBe('12.5');
+    expect(formatAmountDraft('12500')).toBe('12,500');
+    expect(formatAmountDraft('1234567.89')).toBe('12,34,567.89');
+  });
+
+  it('keeps a lone dot and drops leading zeros for display only', () => {
+    expect(formatAmountDraft('.')).toBe('.');
+    expect(formatAmountDraft('0.50')).toBe('0.50');
+    expect(formatAmountDraft('007')).toBe('7');
+    expect(formatAmountDraft('100000')).toBe('1,00,000');
   });
 });

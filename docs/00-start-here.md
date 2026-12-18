@@ -94,6 +94,7 @@ A bank analogy that holds up well: you never walk into the vault (state) yoursel
 | 29 Audit fixes             | 30 min  | What a code review found: wrong numbers, lost data, friction, and the lesson behind each fix                    |
 | 30 Release audit           | 20 min  | Three reviewers before the store: blockers, security rules, data flow, UX, and a four-phase plan                |
 | 31 Play Store              | 45 min  | What Google asks of an app with sign-up: deletion, a policy, honest permissions, the listing, a release process |
+| 32 UX consistency          | 30 min  | One recipe per job: toast, ListRow, Add/Delete, tab labels, doors on Home, getting started                      |
 | 09 Exercises               | ongoing | Make it yours                                                                                                   |
 
 ## Run it now

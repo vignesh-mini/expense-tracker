@@ -12,6 +12,7 @@ import { useDialog } from '@/components/dialog';
 import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
+import { useToast } from '@/components/toast';
 import type { RootStackParamList } from '@/navigation/types';
 import { useUnsavedDraft } from '@/navigation/useUnsavedGuard';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -32,6 +33,7 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
   const saving = useAppSelector(selectGoalsSaving);
   const dispatch = useAppDispatch();
   const dialog = useDialog();
+  const toast = useToast();
 
   const [title, setTitle] = useState(existing?.title ?? '');
   const [target, setTarget] = useState(existing ? String(existing.targetAmount) : '');
@@ -80,6 +82,8 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
       if (goalId) await dispatch(updateGoal({ id: goalId, changes: input })).unwrap();
       else await dispatch(addGoal(input)).unwrap();
       releaseGuard(); // saved: this exit must not ask
+      // "That worked", quietly (lesson 32): the form closes and the toast confirms it over the list.
+      toast.show({ title: 'Saved', detail: input.title });
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });
@@ -99,6 +103,7 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
     try {
       await dispatch(deleteGoal(goalId)).unwrap();
       releaseGuard();
+      toast.show({ title: 'Deleted', detail: existing?.title, icon: 'trash-outline', tint: 'peach' });
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not delete', String(error), { tone: 'danger' });
@@ -213,8 +218,27 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
       />
 
       <View style={styles.footer}>
-        <Button title={goalId ? 'Save changes' : 'Add goal'} onPress={onSave} loading={saving} />
-        {goalId ? <Button title="Delete goal" variant="danger" onPress={onDelete} disabled={saving} /> : null}
+        <Button
+          title={goalId ? 'Save changes' : 'Add goal'}
+          icon={goalId ? 'checkmark' : 'add'}
+          iconPosition="left"
+          onPress={onSave}
+          loading={saving}
+        />
+        {/* One Delete recipe (audit M14): the transaction form's small peach chip, centred under Save. */}
+        {goalId ? (
+          <View style={styles.extras}>
+            <Button
+              title="Delete"
+              size="sm"
+              variant="danger"
+              icon="trash-outline"
+              iconPosition="left"
+              onPress={onDelete}
+              disabled={saving}
+            />
+          </View>
+        ) : null}
       </View>
     </Screen>
   );
@@ -237,4 +261,5 @@ const styles = StyleSheet.create({
   swatchSelected: { borderColor: colors.text },
   swatchDisc: { flex: 1, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },
+  extras: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
 });

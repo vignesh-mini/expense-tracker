@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
 import { useDialog } from '@/components/dialog';
+import { useToast } from '@/components/toast';
 import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
@@ -50,6 +51,7 @@ export function ProfileScreen() {
   const navigation = useNavigation();
   const dispatch = useAppDispatch();
   const dialog = useDialog();
+  const toast = useToast();
   const user = useAppSelector(selectAuthUser);
   const [verifying, setVerifying] = useState(false);
   const signingOut = useAppSelector(selectAuthLoading);
@@ -78,9 +80,8 @@ export function ProfileScreen() {
     setSavingName(true);
     try {
       await dispatch(updateDisplayName(next)).unwrap();
-      void dialog.alert('Name updated', `You are ${capitalizeWords(next)} everywhere in the app now.`, {
-        tone: 'success',
-      });
+      // Lesson 32: the new name is already on screen; a toast confirms without demanding a tap.
+      toast.show({ title: 'Name updated', detail: `You are ${capitalizeWords(next)} everywhere now` });
     } catch (error) {
       void dialog.alert('Could not update your name', String(error), { tone: 'danger' });
     } finally {

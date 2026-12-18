@@ -45,14 +45,14 @@ Date: 18 Dec 2026, at commit `03e63a9`. Three read-only reviewers (UI/UX, code a
 - [x] M11. Rules are deployed by hand and nothing tests them. Add `firebase.json`, `firebase deploy --only firestore:rules` to the release checklist, rule tests with `@firebase/rules-unit-testing`; tighten the membership index (anyone can make a "Shared ledger" row appear in anyone's app) and `leavingOnly` (the leaver may rewrite everyone's `memberDetails`).
 - [ ] M12. No crash reporting and no global JS error handler; `ErrorBoundary` only catches render errors and `console.warn`s. `@sentry/react-native` has an Expo config plugin; optional for a learning app, expected for a store app.
 - [x] M13. Unsaved-changes guard covers only the two expense forms, and its dirty check ignores category, date, account and goal. Wire `useUnsavedGuard` into the recurring, loan, goal and account forms; compare the whole input.
-- [ ] M14. Add and Delete have four recipes: Expenses FAB + an unexplained mini FAB; Accounts/Loans/Recurring/Goals put Add AFTER the list (scroll to the end with 8+ rows); Delete is a small chip on one form and a full-width button on four. Pick one of each (headerRight Add like LoanDetail; small danger chip "Delete").
-- [ ] M15. Three list-row recipes (bordered `radius.lg` rows vs borderless shadowed cards vs edge-highlight rows). One `ListRow`.
+- [x] M14. Add and Delete have four recipes: Expenses FAB + an unexplained mini FAB; Accounts/Loans/Recurring/Goals put Add AFTER the list (scroll to the end with 8+ rows); Delete is a small chip on one form and a full-width button on four. Pick one of each (headerRight Add like LoanDetail; small danger chip "Delete").
+- [x] M15. Three list-row recipes (bordered `radius.lg` rows vs borderless shadowed cards vs edge-highlight rows). One `ListRow`.
 - [x] M16. `returnKeyType="next"` without `onSubmitEditing` on Login, SignUp, Recurring, Loan and Goal forms: "Next" dismisses the keyboard. Add refs and focus the next field (AddMultipleExpenses shows the pattern).
 - [x] M17. Touch targets under 44px without `hitSlop`: category dropdown pill and chips, method chips, remind chips, account/goal picker chips, goal swatches, new-category icon tiles, the opening-balance sign toggle.
-- [ ] M18. iOS modal forms (`presentation: 'modal'`) have no visible close button, and the swipe-down is intercepted while dirty. Add a `headerLeft` close.
+- [x] M18. iOS modal forms (`presentation: 'modal'`) have no visible close button, and the swipe-down is intercepted while dirty. Add a `headerLeft` close.
 - [x] M19. Busy states missing on Household Remove / Leave (double tap = two requests); rename on blur gives no feedback.
 - [x] M20. The Expenses title sits 16px higher than the other tabs (`padded={false}` + `paddingTop: 10`); the next-month arrow is never disabled there while Insights disables it on the current month.
-- [ ] M21. Home's hero is not a door (only the empty-state chip navigates), and Loans is reachable only from Settings or a due row.
+- [x] M21. Home's hero is not a door (only the empty-state chip navigates), and Loans is reachable only from Settings or a due row.
 - [x] M22. Play listing: write the description as "track loans you have taken or given", keep "loan" out of the title, declare no financial features, target audience 18+, supply a test login under App access.
 - [x] M23. Submission: `submit.production` is empty; create the Play service account (JSON gitignored: add `play-service-account*.json`), download the EAS keystore once into a password manager, enrol in Play App Signing on the first upload.
 - [x] M24. No CI: `.github/workflows/check.yml` running `npm ci`, `npm run check`, `npx expo-doctor`.
@@ -64,14 +64,14 @@ Date: 18 Dec 2026, at commit `03e63a9`. Three read-only reviewers (UI/UX, code a
 - [x] L3. A write rejected after the 2.5 s wait vanishes without feedback (lesson 29's "still open"). Route the late rejection to `notificationAdded({ tone: 'danger' })`.
 - [x] L4. Quadratic grouping (`map.set(k, [...(map.get(k) ?? []), item])`) in loans/goals selectors and the import parser.
 - [x] L5. Inline `renderItem` in NotificationsScreen defeats the row's `memo`.
-- [ ] L6. Expenses list re-sums per-section totals after filtering inside the screen; move "filter then total" into a tested pure function.
+- [x] L6. Expenses list re-sums per-section totals after filtering inside the screen; move "filter then total" into a tested pure function.
 - [ ] L7. Rule loops are bounded by `MAX_OCCURRENCES`, not dates, and `planProcessing` re-walks from the rule's start on every snapshot.
 - [x] L8. `notificationsLoaded` replaces the tray, dropping a notification raised before the load finished.
 - [ ] L9. Accessibility: a few Pressables without roles (Back to this month, clear search, Remove), the sign toggle reads "−"/"+", no `maxFontSizeMultiplier` anywhere (hero amounts and the tab pill clip at 200% font size).
 - [ ] L10. Font sizes re-typed instead of `type.*` (Accounts/LoanDetail balance, Profile name, DialogCard, EmptyState, Reports, Home badge); signs and arrows hand-built outside `utils/format.ts`.
-- [ ] L11. Wording drift: "Spent / Income / Transfers" chips vs "Expense / Income / Transfer" segments; "Recurring & reminders" row vs "Recurring" title.
+- [x] L11. Wording drift: "Spent / Income / Transfers" chips vs "Expense / Income / Transfer" segments; "Recurring & reminders" row vs "Recurring" title.
 - [x] L12. `AccountPicker` always shows the Credit cards strip, even for "Received into"; ImportExpenses wraps it in a Card with a second title.
-- [ ] L13. `fontFamily: 'monospace'` in ImportExpenses and ErrorBoundary is not an iOS family; FlowChart labels are SVG text in the system font with a guessed tooltip width.
+- [x] L13. `fontFamily: 'monospace'` in ImportExpenses and ErrorBoundary is not an iOS family; FlowChart labels are SVG text in the system font with a guessed tooltip width.
 - [x] L14. Loan form lacks `autoFocus`; Settings section headers show a bare count.
 - [x] L15. Export/backup files in `Paths.cache` are never deleted after sharing.
 - [ ] L16. No `expo-updates`: every JS fix is a store release. Decide before 1.0 (adding it changes the native build).
@@ -145,3 +145,7 @@ Five findings, one theme: a rule that reads naturally can still be too wide. **R
 ## Phase C, done (18 Dec 2026): what the store asks for
 
 Lesson 31 has the full story. In short: in-app account deletion (`profile/deletionPlan.ts` pure + `accountDeletion.ts`, re-auth → untangle households → batched wipe → `deleteUser`, with an `allow delete` on `emailIndex` and a rules test); a privacy policy (`docs/privacy-policy.md`, GitHub Pages) linked from sign-up and Settings through `PrivacyLink`; `allowBackup: false` and `blockedPermissions` for the three unused permissions; reminders on their own channel with a permission prompt on rule save and a "Notifications are off" strip; honest offline copy; `store/listing.md` with the Data safety table and the loan wording; `store/icon-512.png` and `store/feature-graphic.png` from the icon script; `eas.json` submit profile (service account gitignored); `CHANGELOG.md`; a README Release section; `.github/workflows/check.yml` running the gate, expo-doctor and the rules tests. Left open on purpose: the package name decision (M10, the user's call before the first upload), `expo-updates` (L16, not for 1.0), and the hand-taken screenshots.
+
+## Phase D, done (18 Dec 2026): one recipe per job
+
+Lesson 32 has the story. In short: a `ToastProvider` for "that worked" (saves, deletes, import, restore, rename), `ListRow` as the one list row inside one Card per group (Accounts, Loans, Recurring, Goals, Notifications), Add as a header pill with the inline button only in empty states, Delete as the small chip everywhere, labels under the tab icons without growing the pill, a Close button on the iOS modal forms, Home's hero and loans line as doors plus "Add your first expense", a Getting-started card derived from data, chips and titles that quote each other, `filterSections` and `formatAmountDraft` as pure tested helpers, a 1.6× font-scaling cap, `fonts.mono`, Manrope in the flow chart, a true minus in Reports, and the dialog/empty-state sizes in the `type` scale. Left for a later pass: the remaining re-typed sizes in Accounts/LoanDetail/Profile/Home (L10), the missing roles on two Expenses buttons (L9), the `hasPendingWrites` badge and the offline outbox (H5's second half), `expo-updates` (L16) and the package name (M10, the user's decision).

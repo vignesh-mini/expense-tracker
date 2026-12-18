@@ -220,3 +220,26 @@ export function formatSignedCurrency(amount: number, direction: 'out' | 'in' | '
 export function capitalizeWords(text: string): string {
   return text.replace(/(^|\s)(\S)/g, (_match, space: string, letter: string) => space + letter.toUpperCase());
 }
+
+/**
+ * Indian grouping for an amount WHILE IT IS BEING TYPED (release audit, the
+ * first-time-user list): "1234567.89" -> "12,34,567.89", "12." -> "12.",
+ * "" -> "". The form keeps the raw digits in state (what `sanitizeAmountInput`
+ * produces) and shows this in the hero, so the big number reads like every
+ * other amount in the app without the input ever holding a comma. Unlike
+ * `formatCurrency`, it never rounds, pads or drops a trailing dot: the user
+ * is mid-keystroke and the display must mirror exactly what they have typed.
+ * Leading zeros are dropped for display only ("007" -> "7"); the raw string
+ * is untouched and `Number("007")` is still 7.
+ */
+export function formatAmountDraft(raw: string): string {
+  if (!raw) return '';
+  const dot = raw.indexOf('.');
+  const whole = (dot === -1 ? raw : raw.slice(0, dot)).replace(/^0+(?=\d)/, '');
+  const rest = dot === -1 ? '' : raw.slice(dot); // ".", ".5" or ".89", kept verbatim
+  // en-IN groups the last three digits, then every two: 12,34,567.
+  const head = whole.slice(0, -3);
+  const tail = whole.slice(-3);
+  const grouped = head ? `${head.replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${tail}` : tail;
+  return `${grouped}${rest}`;
+}

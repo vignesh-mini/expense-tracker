@@ -13,14 +13,16 @@ interface ButtonProps {
   title: string;
   onPress: () => void;
   variant?: Variant;
-  /** 'sm' for inline actions inside cards and rows */
-  size?: 'md' | 'sm';
+  /** 'sm' for inline actions inside cards and rows; 'xs' for the navigation header and a row's right slot */
+  size?: 'md' | 'sm' | 'xs';
   loading?: boolean;
   disabled?: boolean;
   /** an icon next to the label, e.g. "arrow-forward" on Sign in */
   icon?: IoniconName;
   /** which side of the label the icon sits; "left" for "+ Add expense" */
   iconPosition?: 'left' | 'right';
+  /** what a screen reader says when the title alone is too terse: "Add" in a header reads "Add account" */
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -50,6 +52,10 @@ const FILL: Record<Variant, { rest: string; pressed: string }> = {
  * - Fresh Light (lesson 27, spec 8.13): the primary button is the flat hero
  *   green, 54px high, radius 20, label 14.5/800. Pressed darkens the fill one
  *   step instead of shrinking; disabled is 40% opacity with no shadow.
+ * - `size="xs"` is the 32px pill for a navigation header (release audit M14:
+ *   the ONE action a list screen exists for, Add, sits there) and for a
+ *   row's right slot. A 6px hit slop all round makes up the 44px target
+ *   (audit M17) without making the pill taller than the header.
  */
 export function Button({
   title,
@@ -60,21 +66,27 @@ export function Button({
   disabled = false,
   icon,
   iconPosition = 'right',
+  accessibilityLabel,
   style,
 }: ButtonProps) {
   const isDisabled = disabled || loading;
   const labelColor = LABEL_COLOR[variant];
-  const small = size === 'sm';
+  // 'xs' is 'sm' (round, 12.5 label, 16px icon) at 32px high.
+  const small = size !== 'md';
+  const tiny = size === 'xs';
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       onPress={onPress}
       disabled={isDisabled}
+      hitSlop={tiny ? 6 : undefined}
       style={({ pressed }) => [
         styles.base,
         small && styles.baseSmall,
+        tiny && styles.baseTiny,
         { backgroundColor: pressed ? FILL[variant].pressed : FILL[variant].rest },
         variant === 'ghost' && styles.ghost,
         variant === 'ghost' && !isDisabled && shadow.card,
@@ -104,6 +116,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   baseSmall: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.full },
+  baseTiny: { minHeight: 32, paddingHorizontal: spacing.sm + 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   ghost: { borderWidth: 1, borderColor: colors.border },
   disabled: { opacity: 0.4 },

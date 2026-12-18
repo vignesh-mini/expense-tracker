@@ -12,6 +12,7 @@ import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { TextField } from '@/components/TextField';
+import { useToast } from '@/components/toast';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import { addRecurring, deleteRecurring, selectRecurringRules } from '@/features/recurring/recurringSlice';
@@ -46,6 +47,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
   const accounts = useAppSelector(selectAccounts);
   const dispatch = useAppDispatch();
   const dialog = useDialog();
+  const toast = useToast();
 
   const [direction, setDirection] = useState<LoanDirection>(existing?.direction ?? 'owed');
   const [type, setType] = useState<LoanType>(existing?.type ?? 'personal');
@@ -139,6 +141,8 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
         }
       }
       releaseGuard(); // saved: this exit must not ask
+      // "That worked", quietly (lesson 32): the form closes and the toast confirms it over the list.
+      toast.show({ title: 'Saved', detail: input.title });
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });
@@ -166,6 +170,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
       for (const rule of linkedRules) await dispatch(deleteRecurring(rule.id)).unwrap();
       await dispatch(deleteLoan(loanId)).unwrap();
       releaseGuard();
+      toast.show({ title: 'Deleted', detail: existing?.title, icon: 'trash-outline', tint: 'peach' });
       navigation.popTo('Loans');
     } catch (error) {
       void dialog.alert('Could not delete', String(error), { tone: 'danger' });
@@ -332,8 +337,27 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
       />
 
       <View style={styles.footer}>
-        <Button title={loanId ? 'Save changes' : 'Add loan'} onPress={onSave} loading={saving} />
-        {loanId ? <Button title="Delete loan" variant="danger" onPress={onDelete} disabled={saving} /> : null}
+        <Button
+          title={loanId ? 'Save changes' : 'Add loan'}
+          icon={loanId ? 'checkmark' : 'add'}
+          iconPosition="left"
+          onPress={onSave}
+          loading={saving}
+        />
+        {/* One Delete recipe (audit M14): the transaction form's small peach chip, centred under Save. */}
+        {loanId ? (
+          <View style={styles.extras}>
+            <Button
+              title="Delete"
+              size="sm"
+              variant="danger"
+              icon="trash-outline"
+              iconPosition="left"
+              onPress={onDelete}
+              disabled={saving}
+            />
+          </View>
+        ) : null}
       </View>
     </Screen>
   );
@@ -356,4 +380,5 @@ const styles = StyleSheet.create({
   checkRow: { marginBottom: spacing.md, gap: spacing.xs },
   hint: { fontSize: typography.small, color: colors.textMuted, marginLeft: 30 },
   footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },
+  extras: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
 });

@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /**
  * Design tokens.
  *
@@ -214,6 +216,8 @@ export const radius = {
  */
 export const fonts = {
   family: 'Manrope',
+  /** code and pasted text: 'monospace' is an Android family, not an iOS one (lesson 32) */
+  mono: Platform.select({ ios: 'Menlo', default: 'monospace' }) as string,
 } as const;
 
 export const typography = {
@@ -251,5 +255,9 @@ export const type = {
   caption: { fontSize: 12.5, fontWeight: '400', lineHeight: 17.5 },
   label: { fontSize: 12, fontWeight: '700' },
   rowCaption: { fontSize: 11.5, fontWeight: '400' },
+  // Lesson 32: the two steps the dialog and the empty state used to re-type by hand.
+  dialogTitle: { fontSize: 18, fontWeight: '800' },
+  emptyTitle: { fontSize: 17, fontWeight: '800' },
+  emptyBody: { fontSize: 14, fontWeight: '400', lineHeight: 20 },
   axis: { fontSize: 11, fontWeight: '600' },
 } as const;

@@ -3,6 +3,7 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from '@/components/Text';
 import { colors, radius, shadow, spacing } from '@/theme';
 import type { AppTabsParamList } from './types';
 
@@ -20,10 +21,14 @@ const TAB_ICONS: Record<keyof AppTabsParamList, IoniconName> = {
   Settings: 'options-outline',
 };
 
-/** How far the active tile pops above the pill. */
-const POP = 14;
+/** How far the active tile pops above its slot. */
+const POP = 12;
 /** The active tile's side. */
 const TILE = 50;
+/** The icon's own size, and the height of the slot every tab reserves for it. */
+const ICON = 24;
+/** The pill's height; `layout.navHeight` (68) is the pill plus its bottom gap, so it stays as is. */
+const PILL = 64;
 
 /**
  * A CUSTOM tab bar: a floating white pill with the focused tab drawn as a
@@ -32,6 +37,14 @@ const TILE = 50;
  * COLOURS: a white pill with the card shadow, a mint tile with an emerald
  * icon, muted icons for the rest. A 3px white ring around the tile separates
  * it from the page where it overhangs the pill.
+ *
+ * Every tab has a LABEL under its icon (release audit, the first-time-user
+ * list: "Insights vs Settings is a guess" with icons alone). Each tab is a
+ * column of two fixed parts, a 24px icon slot and the label, so the labels sit
+ * on one line across the pill. The active tile is centred in its slot and
+ * translated up by POP, which is what makes it "raised": the layout never
+ * moves, only the paint, so the label under it stays put. The pill height is
+ * unchanged at 64 (slot 24 + gap 3 + label 13 = 40 fits with room).
  *
  * The pill is OPAQUE (lesson 28). Lesson 27 tried a translucent "liquid glass" fill; on a
  * real phone the Android elevation shadow showed through it as a pale band across the
@@ -63,6 +76,8 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
           const focused = state.index === index;
           const { options } = descriptors[route.key];
           const icon = TAB_ICONS[route.name as keyof AppTabsParamList];
+          // AppTabs names each tab (Home, Expenses, Insights, Settings); the route name is the fallback.
+          const label = options.title ?? route.name;
 
           const onPress = () => {
             const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -77,15 +92,25 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
               hitSlop={8}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={options.tabBarAccessibilityLabel ?? options.title ?? route.name}
+              accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
             >
-              {focused ? (
-                <View style={styles.tile}>
-                  <Ionicons name={icon} size={24} color={colors.primaryLight} />
-                </View>
-              ) : (
-                <Ionicons name={icon} size={24} color={colors.textMuted} />
-              )}
+              <View style={styles.slot}>
+                {focused ? (
+                  <View style={styles.tile}>
+                    <Ionicons name={icon} size={ICON} color={colors.primaryLight} />
+                  </View>
+                ) : (
+                  <Ionicons name={icon} size={ICON} color={colors.textMuted} />
+                )}
+              </View>
+              {/* 1.2: a tab label has nowhere to grow; at 200% font size it would wrap under its neighbour. */}
+              <Text
+                style={[styles.label, focused && styles.labelFocused]}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.2}
+              >
+                {label}
+              </Text>
             </Pressable>
           );
         })}
@@ -103,14 +128,16 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 64,
+    height: PILL,
     borderRadius: radius.xl,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     ...shadow.control,
   },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%', gap: 3 },
+  // The same box on every tab, so the labels under a 24px icon and under a 50px tile line up.
+  slot: { height: ICON, alignItems: 'center', justifyContent: 'center' },
   tile: {
     width: TILE,
     height: TILE,
@@ -123,4 +150,7 @@ const styles = StyleSheet.create({
     transform: [{ translateY: -POP }],
     ...shadow.control,
   },
+  // 10.5/700: smaller than the type scale's smallest step (axis, 11), on purpose: a caption, not a line to read.
+  label: { fontSize: 10.5, lineHeight: 13, fontWeight: '700', color: colors.textMuted },
+  labelFocused: { color: colors.primaryLight },
 });

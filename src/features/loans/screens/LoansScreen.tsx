@@ -1,16 +1,17 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useLayoutEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppSelector } from '@/app/hooks';
 import { selectLoansLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
-import { IconTile } from '@/components/IconTile';
+import { ListRow } from '@/components/ListRow';
 import { Screen } from '@/components/Screen';
 import { SkeletonRows } from '@/components/Skeleton';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius, spacing, tints, type, typography, type TintName } from '@/theme';
+import { colors, radius, spacing, tints, type, type TintName } from '@/theme';
 import { formatCurrency, formatDate, todayISO } from '@/utils/format';
 import type { LoanSummary } from '../math';
 import { selectDebtTotals, selectLoanSummaries } from '../selectors';
@@ -18,11 +19,12 @@ import { LOAN_TYPE_META } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Loans'>;
 
-/** Two lists, "I owe" and "Owed to me", each with its total; settled loans at the bottom. */
+/** Two cards, "I owe" and "Owed to me", each with its total; settled loans in a third at the bottom. */
 export function LoansScreen({ navigation }: Props) {
   const today = todayISO();
   const summaries = useAppSelector((state) => selectLoanSummaries(state, today));
   const totals = useAppSelector((state) => selectDebtTotals(state, today));
+  const loading = useAppSelector(selectLoansLoading);
 
   const open = summaries.filter((s) => !s.loan.closed && s.remaining > 0);
   const owed = open.filter((s) => s.loan.direction === 'owed');
@@ -30,9 +32,25 @@ export function LoansScreen({ navigation }: Props) {
   const settled = summaries.filter((s) => s.loan.closed || s.remaining === 0);
 
   const openDetail = (id: string) => navigation.navigate('LoanDetail', { loanId: id });
+  const add = () => navigation.navigate('AddEditLoan');
+
+  // One Add recipe (release audit M14): Add in the header, an inline button only when the list is empty.
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <Button
+          title="Add"
+          icon="add"
+          iconPosition="left"
+          size="xs"
+          accessibilityLabel="Add loan"
+          onPress={() => navigation.navigate('AddEditLoan')}
+        />
+      ),
+    });
+  }, [navigation]);
 
   // First load (lesson 26): the same layout in grey, so nothing jumps when the data lands.
-  const loading = useAppSelector(selectLoansLoading);
   if (loading) {
     return (
       <Screen scroll edges={['bottom']}>
@@ -50,11 +68,14 @@ export function LoansScreen({ navigation }: Props) {
       </View>
 
       {summaries.length === 0 ? (
-        <EmptyState
-          icon="calculator-outline"
-          title="No loans yet"
-          message="Track what you owe (gold loan, EMIs, hand loans) and what others owe you."
-        />
+        <>
+          <EmptyState
+            icon="calculator-outline"
+            title="No loans yet"
+            message="Track what you owe (gold loan, EMIs, hand loans) and what others owe you."
+          />
+          <Button title="Add loan" icon="add" iconPosition="left" size="sm" onPress={add} style={styles.emptyAdd} />
+        </>
       ) : (
         <>
           <Section title="I owe" rows={owed} onPress={openDetail} empty="Nothing owed. Good." />
@@ -62,8 +83,6 @@ export function LoansScreen({ navigation }: Props) {
           {settled.length > 0 ? <Section title="Settled" rows={settled} onPress={openDetail} dim /> : null}
         </>
       )}
-
-      <Button title="Add loan" icon="add" onPress={() => navigation.navigate('AddEditLoan')} style={styles.add} />
     </Screen>
   );
 }
@@ -79,6 +98,7 @@ function TotalTile({ label, value, tint }: { label: string; value: number; tint:
   );
 }
 
+/** One white card per group (audit M15), its rows divided by hairlines; a one-line note when the group is empty. */
 function Section({
   title,
   rows,
@@ -93,54 +113,65 @@ function Section({
   dim?: boolean;
 }) {
   return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+    <Card title={title}>
       {rows.length === 0 ? (
         <Text style={styles.empty}>{empty}</Text>
       ) : (
-        rows.map((summary) => (
-          <LoanRow key={summary.loan.id} summary={summary} dim={dim} onPress={() => onPress(summary.loan.id)} />
+        rows.map((summary, index) => (
+          <LoanRow
+            key={summary.loan.id}
+            summary={summary}
+            first={index === 0}
+            dim={dim}
+            onPress={() => onPress(summary.loan.id)}
+          />
         ))
       )}
-    </View>
+    </Card>
   );
 }
 
-function LoanRow({ summary, dim, onPress }: { summary: LoanSummary; dim?: boolean; onPress: () => void }) {
+function LoanRow({
+  summary,
+  first,
+  dim,
+  onPress,
+}: {
+  summary: LoanSummary;
+  first: boolean;
+  dim?: boolean;
+  onPress: () => void;
+}) {
   const { loan } = summary;
   const meta = LOAN_TYPE_META[loan.type];
-  const detail = summary.nextDueDate
-    ? `next ${formatDate(summary.nextDueDate)}${summary.monthsLeft ? ` · ${summary.monthsLeft} left` : ''}`
-    : loan.closed || summary.remaining === 0
-      ? 'settled'
-      : loan.party;
+  const settled = loan.closed || summary.remaining === 0;
+  // The caption is built from parts so a loan with no party or no due date simply says less.
+  const caption = [
+    loan.party,
+    `${summary.percentPaid}% paid`,
+    summary.nextDueDate
+      ? `next ${formatDate(summary.nextDueDate)}${summary.monthsLeft ? ` · ${summary.monthsLeft} left` : ''}`
+      : settled
+        ? 'settled'
+        : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <Pressable
+    <ListRow
+      icon={meta.icon}
+      color={meta.color}
+      title={loan.title}
+      caption={caption}
+      progress={{ percent: summary.percentPaid, color: meta.color }}
+      value={formatCurrency(summary.remaining)}
+      valueNote={`of ${formatCurrency(loan.principal)}`}
+      first={first}
+      dim={dim}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed, dim && styles.rowDim]}
-      accessibilityRole="button"
       accessibilityLabel={`${loan.title}, ${formatCurrency(summary.remaining)} remaining`}
-    >
-      <IconTile icon={meta.icon} color={meta.color} size={44} iconSize={22} />
-      <View style={styles.body}>
-        <Text style={styles.title} numberOfLines={1}>
-          {loan.title}
-          {loan.party ? <Text style={styles.party}> · {loan.party}</Text> : null}
-        </Text>
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${summary.percentPaid}%`, backgroundColor: meta.color }]} />
-        </View>
-        <Text style={styles.meta} numberOfLines={1}>
-          {summary.percentPaid}% paid · {detail}
-        </Text>
-      </View>
-      <View style={styles.right}>
-        <Text style={styles.amount}>{formatCurrency(summary.remaining)}</Text>
-        <Text style={styles.of}>of {formatCurrency(loan.principal)}</Text>
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-    </Pressable>
+    />
   );
 }
 
@@ -149,41 +180,6 @@ const styles = StyleSheet.create({
   tile: { flex: 1, minHeight: 64, borderRadius: radius.tile, paddingVertical: 11, paddingHorizontal: 14 },
   tileLabel: { ...type.label },
   tileValue: { ...type.stat, color: colors.text, marginTop: 2 },
-  section: { marginBottom: spacing.lg },
-  sectionTitle: {
-    fontSize: typography.small,
-    fontWeight: '700',
-    color: colors.textMuted,
-    marginBottom: spacing.sm,
-  },
-  empty: { fontSize: typography.small, color: colors.textMuted },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.sm,
-  },
-  rowPressed: { backgroundColor: colors.surfaceElevated },
-  rowDim: { opacity: 0.6 },
-  body: { flex: 1 },
-  title: { fontSize: typography.body, fontWeight: '600', color: colors.text },
-  party: { color: colors.textMuted, fontWeight: '400' },
-  track: {
-    height: 5,
-    borderRadius: radius.full,
-    backgroundColor: colors.border,
-    overflow: 'hidden',
-    marginVertical: spacing.xs,
-  },
-  fill: { height: '100%', borderRadius: radius.full },
-  meta: { fontSize: typography.small, color: colors.textMuted },
-  right: { alignItems: 'flex-end' },
-  amount: { fontSize: typography.body, fontWeight: '700', color: colors.text },
-  of: { fontSize: 11, color: colors.textMuted },
-  add: { marginTop: spacing.sm },
+  empty: { ...type.caption, color: colors.textMuted },
+  emptyAdd: { alignSelf: 'center' },
 });

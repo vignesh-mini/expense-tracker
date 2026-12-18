@@ -18,7 +18,7 @@ import { selectAllTransactions, selectTransactionsForMonth } from '@/features/ex
 import type { RootStackParamList } from '@/navigation/types';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import { colors, spacing, typography } from '@/theme';
-import { currentMonthKey, formatCurrencyShort, formatMonth, formatMonthShort } from '@/utils/format';
+import { MINUS, currentMonthKey, formatCurrencyShort, formatMonth, formatMonthShort } from '@/utils/format';
 import { csvFileName, toCsv } from '../csv';
 import { shareTextFile } from '../exportService';
 import { selectCategoryTrends, selectCsvNames, selectMonthlyFlows } from '../selectors';
@@ -112,7 +112,7 @@ export function ReportsScreen(_props: Props) {
               </View>
               <View style={styles.rowRight}>
                 <Text style={[styles.rowValue, { color: flow.left >= 0 ? colors.success : colors.danger }]}>
-                  {flow.left < 0 ? '−' : ''}
+                  {flow.left < 0 ? MINUS : ''}
                   {formatCurrencyShort(Math.abs(flow.left))}
                 </Text>
                 <Text style={styles.rowHint}>
@@ -147,7 +147,8 @@ export function ReportsScreen(_props: Props) {
                   <Text style={styles.rowValue}>{formatCurrencyShort(trend.current)}</Text>
                   {trend.changePercent !== null ? (
                     <Text style={[styles.rowHint, { color: up ? colors.danger : colors.success }]}>
-                      {up ? '▲' : '▼'} {Math.abs(trend.changePercent)}%
+                      {up ? '+' : MINUS}
+                      {Math.abs(trend.changePercent)}%
                     </Text>
                   ) : null}
                 </View>

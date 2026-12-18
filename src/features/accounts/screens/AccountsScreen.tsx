@@ -1,12 +1,13 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useLayoutEffect } from 'react';
+import { StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppSelector } from '@/app/hooks';
 import { selectAccountsLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
-import { IconTile } from '@/components/IconTile';
+import { ListRow } from '@/components/ListRow';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
 import { SkeletonHero, SkeletonRows } from '@/components/Skeleton';
@@ -18,13 +19,33 @@ import { ACCOUNT_TYPE_META } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Accounts'>;
 
-/** Net worth on top, one row per account with its derived balance, add at the bottom. */
+/** Net worth on top, then every account with its derived balance in one card; Add lives in the header. */
 export function AccountsScreen({ navigation }: Props) {
   const rows = useAppSelector(selectAccountBalances);
   const netWorth = useAppSelector(selectNetWorth);
+  const loading = useAppSelector(selectAccountsLoading);
+  const add = () => navigation.navigate('AddEditAccount');
+
+  // One Add recipe (release audit M14): the primary action sits in the header, where it is one
+  // tap away however many rows there are; the old button AFTER the list meant scrolling past
+  // eight accounts to add a ninth. Only the empty state keeps an inline Add, because a first-time
+  // user looks at the middle of the screen, not at its corners.
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <Button
+          title="Add"
+          icon="add"
+          iconPosition="left"
+          size="xs"
+          accessibilityLabel="Add account"
+          onPress={() => navigation.navigate('AddEditAccount')}
+        />
+      ),
+    });
+  }, [navigation]);
 
   // First load (lesson 26): the same layout in grey, so nothing jumps when the data lands.
-  const loading = useAppSelector(selectAccountsLoading);
   if (loading) {
     return (
       <Screen scroll edges={['bottom']}>
@@ -47,57 +68,51 @@ export function AccountsScreen({ navigation }: Props) {
       </PrimaryGradient>
 
       {rows.length === 0 ? (
-        <EmptyState
-          icon="wallet-outline"
-          title="No accounts yet"
-          message="Add Cash, your bank and any cards. Each expense and income can then say where the money moved."
-        />
-      ) : (
-        rows.map((row) => (
-          <AccountRow
-            key={row.account.id}
-            row={row}
-            onPress={() => navigation.navigate('AddEditAccount', { accountId: row.account.id })}
+        <>
+          <EmptyState
+            icon="wallet-outline"
+            title="No accounts yet"
+            message="Add Cash, your bank and any cards. Each expense and income can then say where the money moved."
           />
-        ))
+          <Button title="Add account" icon="add" iconPosition="left" size="sm" onPress={add} style={styles.emptyAdd} />
+        </>
+      ) : (
+        // One white card, rows divided by hairlines (audit M15), the way Settings reads.
+        <Card>
+          {rows.map((row, index) => (
+            <AccountRow
+              key={row.account.id}
+              row={row}
+              first={index === 0}
+              onPress={() => navigation.navigate('AddEditAccount', { accountId: row.account.id })}
+            />
+          ))}
+        </Card>
       )}
-
-      <Button title="Add account" icon="add" onPress={() => navigation.navigate('AddEditAccount')} style={styles.add} />
     </Screen>
   );
 }
 
-function AccountRow({ row, onPress }: { row: AccountBalance; onPress: () => void }) {
+function AccountRow({ row, first, onPress }: { row: AccountBalance; first: boolean; onPress: () => void }) {
   const meta = ACCOUNT_TYPE_META[row.account.type];
   const owed = isLiability(row.account) && row.balance < 0;
   // A bank or cash account below zero is overdrawn: show the minus and say so.
   // (Only a card's negative balance is "owed", which is why that case alone drops the sign.)
   const overdrawn = !isLiability(row.account) && row.balance < 0;
   return (
-    <Pressable
+    <ListRow
+      icon={meta.icon}
+      color={meta.color}
+      title={row.account.name}
+      caption={`${meta.label} · in ${formatCurrencyShort(row.inflow)} · out ${formatCurrencyShort(row.outflow)}`}
+      // The peach badge says WHY the amount is red, in the row's own words.
+      badge={owed ? { label: 'Owed', tint: 'peach' } : overdrawn ? { label: 'Overdrawn', tint: 'peach' } : undefined}
+      value={overdrawn ? formatSignedCurrency(row.balance, 'out') : formatCurrency(Math.abs(row.balance))}
+      valueTone={owed || overdrawn ? 'danger' : 'default'}
+      first={first}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-      accessibilityRole="button"
       accessibilityLabel={`${row.account.name}, ${formatCurrency(row.balance)}`}
-    >
-      <IconTile icon={meta.icon} color={meta.color} size={44} iconSize={22} />
-      <View style={styles.rowBody}>
-        <Text style={styles.rowTitle} numberOfLines={1}>
-          {row.account.name}
-        </Text>
-        <Text style={styles.rowMeta} numberOfLines={1}>
-          {meta.label} · in {formatCurrencyShort(row.inflow)} · out {formatCurrencyShort(row.outflow)}
-        </Text>
-      </View>
-      <View style={styles.rowRight}>
-        <Text style={[styles.rowBalance, (owed || overdrawn) && styles.owed]}>
-          {overdrawn ? formatSignedCurrency(row.balance, 'out') : formatCurrency(Math.abs(row.balance))}
-        </Text>
-        {owed ? <Text style={styles.owedLabel}>owed</Text> : null}
-        {overdrawn ? <Text style={styles.owedLabel}>overdrawn</Text> : null}
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-    </Pressable>
+    />
   );
 }
 
@@ -106,24 +121,5 @@ const styles = StyleSheet.create({
   heroLabel: { color: colors.onPrimaryMuted, fontSize: 13, fontWeight: '600' },
   heroValue: { color: colors.white, fontSize: 36, fontWeight: '800', letterSpacing: -1, marginTop: spacing.xs },
   heroMeta: { color: colors.onPrimaryMuted, fontSize: typography.small, marginTop: spacing.xs },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.sm,
-  },
-  rowPressed: { backgroundColor: colors.surfaceElevated },
-  rowBody: { flex: 1 },
-  rowTitle: { fontSize: typography.body, fontWeight: '600', color: colors.text },
-  rowMeta: { fontSize: typography.small, color: colors.textMuted, marginTop: 2 },
-  rowRight: { alignItems: 'flex-end' },
-  rowBalance: { fontSize: typography.body, fontWeight: '700', color: colors.text },
-  owed: { color: colors.danger },
-  owedLabel: { fontSize: 11, color: colors.danger, fontWeight: '700' },
-  add: { marginTop: spacing.md },
+  emptyAdd: { alignSelf: 'center' },
 });

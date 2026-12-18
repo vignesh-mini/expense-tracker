@@ -14,8 +14,14 @@ import { fonts } from '@/theme';
  * gone), so the import is the switch. ESLint forbids importing `Text` from
  * 'react-native' anywhere else, which keeps the rule from eroding.
  */
+/**
+ * `maxFontSizeMultiplier` (lesson 32): the phone's font-size setting scales
+ * text, which is right, but at 200% a hero amount or a tab label overflows its
+ * box. 1.6 keeps large settings readable without breaking layouts; a caller
+ * that can grow (a paragraph) may pass its own value, since props come last.
+ */
 export function Text({ style, ...props }: TextProps) {
-  return <RNText {...props} style={[styles.base, style]} />;
+  return <RNText maxFontSizeMultiplier={1.6} {...props} style={[styles.base, style]} />;
 }
 
 const styles = StyleSheet.create({

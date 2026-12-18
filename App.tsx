@@ -4,6 +4,7 @@
  *   <Provider>             makes the Redux store reachable from every component
  *   <SafeAreaProvider>     measures notches / home indicators for <SafeAreaView>
  *   <DialogProvider>       hosts the app's one dialog (our replacement for Alert.alert)
+ *   <ToastProvider>        hosts the one-line "that worked" toast (lesson 32)
  *   <NavigationContainer>  owns navigation state (one per app)
  *
  * Order matters in two places: RootNavigator uses Redux hooks, so it must be
@@ -24,6 +25,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { store } from '@/app/store';
 import { DialogProvider } from '@/components/dialog';
+import { ToastProvider } from '@/components/toast';
 import { Gradient } from '@/components/Gradient';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SetupRequiredScreen } from '@/components/SetupRequiredScreen';
@@ -96,16 +98,18 @@ export default function App() {
     <Provider store={store}>
       <SafeAreaProvider>
         <DialogProvider>
-          {/* Catches render errors from any screen; see ErrorBoundary.tsx */}
-          {/* Design refresh (lesson 26): the page gradient behind the navigator, for the tab bar strip;
+          <ToastProvider>
+            {/* Catches render errors from any screen; see ErrorBoundary.tsx */}
+            {/* Design refresh (lesson 26): the page gradient behind the navigator, for the tab bar strip;
               every Screen paints the same gradient itself so pushed screens stay opaque. */}
-          <Gradient tone="page" direction="vertical" style={{ flex: 1 }}>
-            <ErrorBoundary>
-              <NavigationContainer theme={navigationTheme}>
-                <RootNavigator />
-              </NavigationContainer>
-            </ErrorBoundary>
-          </Gradient>
+            <Gradient tone="page" direction="vertical" style={{ flex: 1 }}>
+              <ErrorBoundary>
+                <NavigationContainer theme={navigationTheme}>
+                  <RootNavigator />
+                </NavigationContainer>
+              </ErrorBoundary>
+            </Gradient>
+          </ToastProvider>
         </DialogProvider>
         {/* dark = ink icons, for the light page (lesson 27) */}
         <StatusBar style="dark" />

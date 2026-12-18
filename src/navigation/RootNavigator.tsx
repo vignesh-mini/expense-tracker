@@ -1,5 +1,6 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
 import { useOfflineCache } from '@/app/useOfflineCache';
 import { ConnectivityBanner } from '@/components/ConnectivityBanner';
@@ -34,6 +35,28 @@ import { AppTabs } from './AppTabs';
 import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+/**
+ * The close button of a modal form (release audit M18). A `presentation: 'modal'`
+ * sheet on iOS has no back arrow, and the swipe-down is intercepted while the
+ * form is dirty, so without this there was no visible way out. `headerLeft`
+ * REPLACES the native back button, so Android gets the same cross: a sheet is
+ * closed, not "gone back from". It only calls goBack(); the form's unsaved-draft
+ * guard still intercepts that and asks first.
+ */
+function HeaderClose({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={12}
+      style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1, paddingRight: 4 })}
+      accessibilityRole="button"
+      accessibilityLabel="Close"
+    >
+      <Ionicons name="close" size={26} color={colors.text} />
+    </Pressable>
+  );
+}
 
 /**
  * The "protected routes" pattern for mobile.
@@ -81,16 +104,21 @@ export function RootNavigator() {
               component={AddEditExpenseScreen}
               // Options can be a function of the route, so the same screen gets
               // a different title for "add" vs "edit".
-              options={({ route }) => ({
+              options={({ route, navigation }) => ({
                 presentation: 'modal',
                 // The form refines this with setOptions once the user picks a kind.
                 title: route.params?.expenseId ? 'Edit transaction' : 'Add expense',
+                headerLeft: () => <HeaderClose onPress={navigation.goBack} />,
               })}
             />
             <Stack.Screen
               name="AddMultipleExpenses"
               component={AddMultipleExpensesScreen}
-              options={{ presentation: 'modal', title: 'Add many expenses' }}
+              options={({ navigation }) => ({
+                presentation: 'modal',
+                title: 'Add many expenses',
+                headerLeft: () => <HeaderClose onPress={navigation.goBack} />,
+              })}
             />
             <Stack.Screen name="Budget" component={BudgetScreen} options={{ title: 'Monthly budget' }} />
             <Stack.Screen
@@ -102,7 +130,8 @@ export function RootNavigator() {
             <Stack.Screen name="CategoryExpenses" component={CategoryExpensesScreen} options={{ title: 'Expenses' }} />
             <Stack.Screen name="Accounts" component={AccountsScreen} options={{ title: 'Accounts' }} />
             <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notifications' }} />
-            <Stack.Screen name="Recurring" component={RecurringScreen} options={{ title: 'Recurring' }} />
+            {/* The same words as the Settings row that opens it (audit L11). */}
+            <Stack.Screen name="Recurring" component={RecurringScreen} options={{ title: 'Recurring & reminders' }} />
             <Stack.Screen
               name="AddEditRecurring"
               component={AddEditRecurringScreen}

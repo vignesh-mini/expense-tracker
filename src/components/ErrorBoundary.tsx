@@ -1,7 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
-import { colors, radius, spacing, typography } from '@/theme';
+import { fonts, colors, radius, spacing, typography } from '@/theme';
 import { Button } from './Button';
 
 interface Props {
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   title: { fontSize: typography.title, fontWeight: '700', color: colors.text, textAlign: 'center' },
   message: { fontSize: typography.body, color: colors.textMuted, textAlign: 'center', lineHeight: 22 },
   detail: {
-    fontFamily: 'monospace',
+    fontFamily: fonts.mono,
     fontSize: 12,
     color: colors.danger,
     backgroundColor: colors.dangerSoft,

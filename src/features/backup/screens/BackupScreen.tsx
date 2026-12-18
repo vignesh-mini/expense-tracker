@@ -7,6 +7,7 @@ import { requireSynced, selectHomeLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { useDialog } from '@/components/dialog';
+import { useToast } from '@/components/toast';
 import { Screen } from '@/components/Screen';
 import { selectLedgerUid } from '@/features/household/selectors';
 import { shareTextFile } from '@/features/reports/exportService';
@@ -43,6 +44,7 @@ interface PickedBackup {
  */
 export function BackupScreen(_props: Props) {
   const dialog = useDialog();
+  const toast = useToast();
   // Lesson 25: a backup is of the ledger being viewed, and restores into it.
   const uid = useAppSelector(selectLedgerUid);
   const data = useAppSelector(selectBackupData);
@@ -108,10 +110,8 @@ export function BackupScreen(_props: Props) {
       requireSynced(categoriesStatus, 'categories');
       const result = await restoreBackup(uid, picked.backup, data.categories);
       setPicked(null);
-      await dialog.alert('Restored', `${result.written} records written. Your lists have already updated.`, {
-        tone: 'success',
-        icon: 'checkmark-circle-outline',
-      });
+      // Lesson 32: a success is a toast, not a dialog; the lists on screen already show the result.
+      toast.show({ title: 'Restored', detail: `${result.written} records written`, icon: 'cloud-done-outline' });
     } catch (error) {
       await dialog.alert('Restore failed', toErrorMessage(error), { tone: 'danger' });
     } finally {

@@ -11,6 +11,7 @@ import { useDialog } from '@/components/dialog';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { TextField } from '@/components/TextField';
+import { useToast } from '@/components/toast';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import { INCOME_OPTIONS, selectCategoryOptions } from '@/features/categories/selectors';
@@ -75,6 +76,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
   const accounts = useAppSelector(selectAccounts);
   const dispatch = useAppDispatch();
   const dialog = useDialog();
+  const toast = useToast();
 
   const [kind, setKind] = useState<TransactionKind>(existing?.kind ?? 'expense');
   const [title, setTitle] = useState(seed?.title ?? '');
@@ -195,6 +197,8 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
         });
         if (choice === 1) void openNotificationSettings();
       }
+      // "That worked", quietly (lesson 32): the form closes and the toast confirms it over the list.
+      toast.show({ title: 'Saved', detail: input.title });
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });
@@ -214,6 +218,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
     try {
       await dispatch(deleteRecurring(ruleId)).unwrap();
       releaseGuard();
+      toast.show({ title: 'Deleted', detail: existing?.title, icon: 'trash-outline', tint: 'peach' });
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not delete', String(error), { tone: 'danger' });
@@ -358,8 +363,27 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
       />
 
       <View style={styles.footer}>
-        <Button title={ruleId ? 'Save changes' : 'Add rule'} onPress={onSave} loading={saving} />
-        {ruleId ? <Button title="Delete rule" variant="danger" onPress={onDelete} disabled={saving} /> : null}
+        <Button
+          title={ruleId ? 'Save changes' : 'Add rule'}
+          icon={ruleId ? 'checkmark' : 'add'}
+          iconPosition="left"
+          onPress={onSave}
+          loading={saving}
+        />
+        {/* One Delete recipe (audit M14): the transaction form's small peach chip, centred under Save. */}
+        {ruleId ? (
+          <View style={styles.extras}>
+            <Button
+              title="Delete"
+              size="sm"
+              variant="danger"
+              icon="trash-outline"
+              iconPosition="left"
+              onPress={onDelete}
+              disabled={saving}
+            />
+          </View>
+        ) : null}
       </View>
     </Screen>
   );
@@ -391,4 +415,5 @@ const styles = StyleSheet.create({
   chipText: { fontSize: typography.small, fontWeight: '600', color: colors.textMuted },
   chipTextSelected: { color: colors.white },
   footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },
+  extras: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
 });
