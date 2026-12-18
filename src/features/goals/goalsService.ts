@@ -6,7 +6,7 @@
  *              contributions = transactions with `goalId`
  */
 import {
-  addDoc,
+  setDoc,
   collection,
   deleteDoc,
   doc,
@@ -19,6 +19,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
+import { queued } from '@/services/writes';
 import { GOAL_COLOR_CHOICES, GOAL_ICON_CHOICES, type Goal, type GoalInput, type IoniconName } from './types';
 
 function goalsCollection(uid: string) {
@@ -60,7 +61,8 @@ export function subscribeGoals(
 export async function addGoal(uid: string, input: GoalInput): Promise<Goal> {
   const now = new Date().toISOString();
   const data = { ...input, createdAt: now, updatedAt: now };
-  const ref = await addDoc(goalsCollection(uid), data);
+  const ref = doc(goalsCollection(uid));
+  await queued(setDoc(ref, data));
   return { id: ref.id, ...data };
 }
 
@@ -76,13 +78,13 @@ export interface GoalUpdateResult {
 
 export async function updateGoal(uid: string, { id, changes }: GoalUpdate): Promise<GoalUpdateResult> {
   const patch = { ...changes, updatedAt: new Date().toISOString() };
-  await updateDoc(doc(goalsCollection(uid), id), patch);
+  await queued(updateDoc(doc(goalsCollection(uid), id), patch));
   return { id, changes: patch };
 }
 
 /** Contributions keep their goalId; they are ordinary savings entries and stay in history. */
 export async function deleteGoal(uid: string, id: string): Promise<string> {
-  await deleteDoc(doc(goalsCollection(uid), id));
+  await queued(deleteDoc(doc(goalsCollection(uid), id)));
   return id;
 }
 
@@ -91,6 +93,6 @@ export async function deleteGoals(uid: string, ids: string[]): Promise<string[]>
   if (ids.length === 0) return ids;
   const batch = writeBatch(getDb());
   for (const id of ids) batch.delete(doc(goalsCollection(uid), id));
-  await batch.commit();
+  await queued(batch.commit());
   return ids;
 }

@@ -12,7 +12,7 @@
  *   - Deleting a user's data = deleting one sub-tree.
  */
 import {
-  addDoc,
+  setDoc,
   collection,
   deleteDoc,
   doc,
@@ -25,6 +25,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
+import { queued } from '@/services/writes';
 import {
   TRANSACTION_KINDS,
   type ExpenseCategory,
@@ -92,8 +93,9 @@ export function subscribeExpenses(
 export async function addExpense(uid: string, input: TransactionInput): Promise<Transaction> {
   const now = new Date().toISOString();
   const data = { ...input, createdAt: now, updatedAt: now };
-  // addDoc generates the document id for us.
-  const ref = await addDoc(expensesCollection(uid), data);
+  // doc() with no id makes the id locally, so nothing has to wait for the server (see services/writes.ts).
+  const ref = doc(expensesCollection(uid));
+  await queued(setDoc(ref, data));
   return { id: ref.id, ...data };
 }
 
@@ -140,7 +142,7 @@ export async function upsertExpenses(
         result.updated.push({ id: operation.update.id, changes: patch });
       }
     }
-    await batch.commit();
+    await queued(batch.commit());
   }
   return result;
 }
@@ -158,12 +160,12 @@ export interface ExpenseUpdateResult {
 export async function updateExpense(uid: string, { id, changes }: ExpenseUpdate): Promise<ExpenseUpdateResult> {
   const patch = { ...changes, updatedAt: new Date().toISOString() };
   // updateDoc merges fields; it fails if the document does not exist.
-  await updateDoc(doc(expensesCollection(uid), id), patch);
+  await queued(updateDoc(doc(expensesCollection(uid), id), patch));
   return { id, changes: patch };
 }
 
 export async function deleteExpense(uid: string, id: string): Promise<string> {
-  await deleteDoc(doc(expensesCollection(uid), id));
+  await queued(deleteDoc(doc(expensesCollection(uid), id)));
   return id;
 }
 
@@ -173,7 +175,7 @@ export async function deleteExpenses(uid: string, ids: string[]): Promise<string
   for (let start = 0; start < ids.length; start += CHUNK) {
     const batch = writeBatch(getDb());
     for (const id of ids.slice(start, start + CHUNK)) batch.delete(doc(expensesCollection(uid), id));
-    await batch.commit();
+    await queued(batch.commit());
   }
   return ids;
 }

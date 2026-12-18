@@ -1,31 +1,36 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useLayoutEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { TextInput } from '@/components/TextInput';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
-import { DateField } from '@/components/DateField';
 import { useDialog } from '@/components/dialog';
 import { Gradient } from '@/components/Gradient';
-import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
-import { TextField } from '@/components/TextField';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import { NewCategoryPanel } from '@/features/categories/components/NewCategoryPanel';
 import { GoalPicker } from '@/features/goals/components/GoalPicker';
-import { INCOME_OPTIONS, selectCategoryOptions } from '@/features/categories/selectors';
+import {
+  getCategoryMeta,
+  INCOME_OPTIONS,
+  selectCategoryMetaMap,
+  selectCategoryOptions,
+} from '@/features/categories/selectors';
 import { selectLoanById } from '@/features/loans/selectors';
 import type { Loan } from '@/features/loans/types';
 import { selectRecurringById } from '@/features/recurring/selectors';
 import type { RecurringRule } from '@/features/recurring/types';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius, shadow, spacing, typography } from '@/theme';
-import { currencySymbol, daysAgoISO, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
-import { CategoryGrid } from '../components/CategoryGrid';
+import { useUnsavedGuard } from '@/navigation/useUnsavedGuard';
+import { colors, radius, shadow, spacing, type, typography } from '@/theme';
+import { currencySymbol, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
+import { categoryFill, TRANSFER_META } from '../categories';
+import { CategoryChoices, CategoryPill } from '../components/CategoryDropdown';
+import { DayChips } from '../components/DayChips';
 import { addExpense, deleteExpense, selectExpensesMutating, updateExpense } from '../expensesSlice';
 import { selectExpenseById } from '../selectors';
 import {
@@ -132,17 +137,20 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const rule = useAppSelector((state) => (ruleId ? selectRecurringById(state, ruleId) : undefined));
   const seed = existing ?? (loan ? paymentSeed(loan) : rule ? ruleSeed(rule) : undefined);
   const categoryOptions = useAppSelector(selectCategoryOptions);
+  const metaMap = useAppSelector(selectCategoryMetaMap);
   const accounts = useAppSelector(selectAccounts);
   const dispatch = useAppDispatch();
   const dialog = useDialog();
 
+  const presetGoalId = expenseId ? null : (route.params?.goalId ?? null);
   const [kind, setKind] = useState<TransactionKind>(seed?.kind ?? route.params?.kind ?? 'expense');
   // Keep inputs as strings while typing; convert to numbers only on submit.
   const [title, setTitle] = useState(seed?.title ?? '');
   const [amount, setAmount] = useState(seed && seed.amount > 0 ? String(seed.amount) : '');
   // One category state per kind, so switching Expense -> Income -> Expense keeps the choice.
   const [expenseCategory, setExpenseCategory] = useState<ExpenseCategory>(
-    seed?.kind === 'expense' ? seed.category : 'food',
+    // Opened from a goal's "Add money": a savings entry, already tagged (lesson 29).
+    seed?.kind === 'expense' ? seed.category : presetGoalId ? 'savings' : 'food',
   );
   const [incomeCategory, setIncomeCategory] = useState<ExpenseCategory>(
     seed?.kind === 'income' ? seed.category : 'salary',
@@ -155,10 +163,25 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const [date, setDate] = useState(seed && isValidISODate(seed.date) ? seed.date : todayISO());
   const [note, setNote] = useState(seed?.note ?? '');
   // Lesson 21: which goal this money is for; only meaningful for set-aside entries and transfers.
-  const [goalId, setGoalId] = useState<string | null>(seed?.goalId ?? null);
+  const [goalId, setGoalId] = useState<string | null>(seed?.goalId ?? presetGoalId);
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const copy = COPY[kind];
+
+  // What the form opened with; typing away from it makes the form "dirty" and Back asks first.
+  const [initial] = useState(() => ({ amount, title, note }));
+  const releaseGuard = useUnsavedGuard(
+    amount !== initial.amount || title !== initial.title || note !== initial.note,
+    kind,
+  );
+
+  // The category control is a dropdown (pill + inline choices) to keep the form short.
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const category = kind === 'income' ? incomeCategory : expenseCategory;
+  const setCategory = kind === 'income' ? setIncomeCategory : setExpenseCategory;
+  const pickerOptions = kind === 'income' ? INCOME_OPTIONS : categoryOptions;
+  const categoryMeta =
+    pickerOptions.find((option) => option.id === category)?.meta ?? getCategoryMeta(metaMap, category);
   const isSetAside = (kind === 'expense' && SET_ASIDE_CATEGORIES.has(expenseCategory)) || kind === 'transfer';
 
   // The header title follows the kind; useLayoutEffect sets it before paint.
@@ -171,9 +194,6 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
     const next: FieldErrors = {};
     const parsedAmount = Number(amount);
 
-    if (kind !== 'transfer' && !title.trim()) {
-      next.title = kind === 'income' ? 'What is this income?' : 'Give this expense a name';
-    }
     if (!amount.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
       next.amount = 'Enter an amount greater than 0';
     }
@@ -191,7 +211,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
 
     return {
       kind,
-      title: kind === 'transfer' && !title.trim() ? 'Transfer' : title.trim(),
+      // A blank name falls back to the category ("Petrol"), so the common entry needs no typing.
+      title: title.trim() || (kind === 'transfer' ? 'Transfer' : categoryMeta.label),
       amount: Math.round(parsedAmount * 100) / 100, // avoid 0.1 + 0.2 style float noise
       category: kind === 'expense' ? expenseCategory : kind === 'income' ? incomeCategory : TRANSFER_CATEGORY,
       date,
@@ -219,6 +240,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       } else {
         await dispatch(addExpense(input)).unwrap();
       }
+      releaseGuard();
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });
@@ -239,6 +261,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
     if (!confirmed) return;
     try {
       await dispatch(deleteExpense(expenseId)).unwrap();
+      releaseGuard();
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not delete', String(error), { tone: 'danger' });
@@ -249,7 +272,14 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
     // The stack header protects the top; we only need the bottom edge.
     <Screen scroll edges={['bottom']}>
       <View style={styles.kindRow}>
-        <Segmented options={KIND_OPTIONS} value={kind} onChange={setKind} />
+        <Segmented
+          options={KIND_OPTIONS}
+          value={kind}
+          onChange={(next) => {
+            setKind(next);
+            setPickerOpen(false);
+          }}
+        />
       </View>
       {loan ? (
         <Text style={styles.loanNote}>
@@ -259,12 +289,9 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       ) : null}
       {rule ? <Text style={styles.loanNote}>Entry for “{rule.title}” · pick the day you actually paid</Text> : null}
 
-      {/* ----- Amount: the hero field ----- */}
-      <PrimaryGradient style={[styles.amountCard, errors.amount ? styles.amountCardError : null]}>
-        <View style={styles.blob} pointerEvents="none" />
-        {/* A big translucent wallet at the right, the "premium finance" flourish. */}
-        <Ionicons name="wallet" size={110} color={colors.whiteSoft} style={styles.amountArt} />
-        <Text style={styles.amountLabel}>{copy.amountLabel}</Text>
+      {/* ----- Hero: the amount (the one thing people always know) and the day, together ----- */}
+      <Gradient tone="hero" style={[styles.hero, errors.amount ? styles.heroError : null]}>
+        <Text style={styles.heroLabel}>{copy.amountLabel}</Text>
         <View style={styles.amountRow}>
           <Text style={styles.currency}>{currencySymbol()}</Text>
           <TextInput
@@ -279,37 +306,64 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
             accessibilityLabel={copy.amountLabel}
           />
         </View>
-        {errors.amount ? <Text style={styles.amountError}>{errors.amount}</Text> : null}
-      </PrimaryGradient>
+        {errors.amount ? <Text style={styles.heroErrorText}>{errors.amount}</Text> : null}
+        <DayChips value={date} onChange={setDate} error={errors.date} />
+      </Gradient>
 
-      <TextField
-        label={kind === 'transfer' ? 'Note on the transfer' : 'Title'}
-        labelIcon="pricetag-outline"
-        leftIcon="pencil-outline"
-        value={title}
-        onChangeText={setTitle}
-        error={errors.title}
-        placeholder={copy.titlePlaceholder}
-        returnKeyType="done"
-      />
-
-      {/* ----- Category: a grid of tiles, one tap each (expenses and income only) ----- */}
-      {kind === 'expense' ? (
-        <>
-          <CategoryGrid
-            label="Category"
-            options={categoryOptions}
-            value={expenseCategory}
-            onChange={setExpenseCategory}
+      {/* ----- Details: ONE card. Line 1 = category pill + title, line 2 = note ----- */}
+      <View style={styles.card}>
+        <View style={[styles.line, errors.title ? styles.lineBad : null]}>
+          {kind === 'transfer' ? (
+            <View style={[styles.transferIcon, { backgroundColor: categoryFill(TRANSFER_META) }]}>
+              <Ionicons name={TRANSFER_META.icon} size={18} color={TRANSFER_META.color} />
+            </View>
+          ) : (
+            <CategoryPill
+              meta={categoryMeta}
+              open={pickerOpen}
+              onPress={() => setPickerOpen(!pickerOpen)}
+              accessibilityLabel={`${kind === 'income' ? 'Source' : 'Category'}: ${categoryMeta.label}. Tap to change`}
+            />
+          )}
+          <TextInput
+            value={title}
+            onChangeText={setTitle}
+            placeholder={kind === 'transfer' ? copy.titlePlaceholder : `${categoryMeta.label} · name it (optional)`}
+            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            returnKeyType="done"
+            accessibilityLabel={kind === 'transfer' ? 'Note on the transfer' : 'Title'}
           />
-          {/* "Other" doubles as the door to custom categories: name one and it is
-              created, saved and selected in one step (lesson 13). */}
-          {expenseCategory === 'other' ? <NewCategoryPanel onCreated={setExpenseCategory} /> : null}
-        </>
-      ) : null}
-      {kind === 'income' ? (
-        <CategoryGrid label="Source" options={INCOME_OPTIONS} value={incomeCategory} onChange={setIncomeCategory} />
-      ) : null}
+        </View>
+        {errors.title ? <Text style={styles.fieldError}>{errors.title}</Text> : null}
+        {pickerOpen && kind !== 'transfer' ? (
+          <View style={styles.choices}>
+            <CategoryChoices
+              options={pickerOptions}
+              value={category}
+              onPick={(id) => {
+                setCategory(id);
+                setPickerOpen(false);
+              }}
+            />
+          </View>
+        ) : null}
+        <View style={[styles.line, styles.lineDivider]}>
+          <Ionicons name="document-text-outline" size={18} color={colors.textMuted} style={styles.noteIcon} />
+          <TextInput
+            value={note}
+            onChangeText={setNote}
+            placeholder="Add a note (optional)"
+            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+            maxLength={200}
+            accessibilityLabel="Note"
+          />
+        </View>
+      </View>
+      {/* "Other" doubles as the door to custom categories: name one and it is
+          created, saved and selected in one step (lesson 13). */}
+      {kind === 'expense' && expenseCategory === 'other' ? <NewCategoryPanel onCreated={setExpenseCategory} /> : null}
 
       {/* ----- Accounts: where the money moved (lesson 15) ----- */}
       <AccountPicker
@@ -333,25 +387,6 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       {/* Lesson 21: savings, investments and transfers can count towards a goal. */}
       {isSetAside ? <GoalPicker value={goalId} onChange={setGoalId} /> : null}
 
-      {/* ----- Date: native picker + two shortcuts ----- */}
-      <DateField label="Date" value={date} onChange={setDate} error={errors.date} />
-      <View style={styles.quickDates}>
-        <QuickDate label="Today" selected={date === todayISO()} onPress={() => setDate(todayISO())} />
-        <QuickDate label="Yesterday" selected={date === daysAgoISO(1)} onPress={() => setDate(daysAgoISO(1))} />
-      </View>
-
-      <TextField
-        label="Note (optional)"
-        labelIcon="document-text-outline"
-        maxLength={200}
-        showCount
-        value={note}
-        onChangeText={setNote}
-        placeholder="Anything worth remembering"
-        multiline
-        style={styles.noteInput}
-      />
-
       {/* marginTop: 'auto' pushes the buttons to the bottom on tall screens
           and lets them scroll naturally on short ones. */}
       <View style={styles.footer}>
@@ -362,50 +397,59 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
           onPress={onSave}
           loading={mutating}
         />
-        {/* Hands the template half to the rule form (lesson 18); the schedule is chosen there. */}
-        <Button
-          title="Repeat this monthly"
-          variant="ghost"
-          icon="repeat-outline"
-          iconPosition="left"
-          onPress={() =>
-            navigation.navigate('AddEditRecurring', {
-              prefill: {
-                kind,
-                title: title.trim(),
-                amount: Number(amount) || 0,
-                category: kind === 'expense' ? expenseCategory : kind === 'income' ? incomeCategory : TRANSFER_CATEGORY,
-                accountId,
-                toAccountId: kind === 'transfer' ? toAccountId : null,
-                note: note.trim(),
-                goalId: isSetAside ? goalId : null,
-              },
-            })
-          }
-        />
-        {expenseId ? <Button title="Delete" variant="danger" onPress={onDelete} disabled={mutating} /> : null}
+        {/* Secondary actions share one wrapping row of small buttons instead of a full-width button each. */}
+        <View style={styles.extras}>
+          {/* A new expense only: one date and account, many lines. */}
+          {!expenseId && kind === 'expense' ? (
+            <Button
+              title="Add several"
+              size="sm"
+              variant="ghost"
+              icon="layers-outline"
+              iconPosition="left"
+              onPress={() => {
+                releaseGuard();
+                navigation.replace('AddMultipleExpenses');
+              }}
+            />
+          ) : null}
+          {/* Hands the template half to the rule form (lesson 18); the schedule is chosen there. */}
+          <Button
+            title="Repeat monthly"
+            size="sm"
+            variant="ghost"
+            icon="repeat-outline"
+            iconPosition="left"
+            onPress={() =>
+              navigation.navigate('AddEditRecurring', {
+                prefill: {
+                  kind,
+                  title: title.trim(),
+                  amount: Number(amount) || 0,
+                  category:
+                    kind === 'expense' ? expenseCategory : kind === 'income' ? incomeCategory : TRANSFER_CATEGORY,
+                  accountId,
+                  toAccountId: kind === 'transfer' ? toAccountId : null,
+                  note: note.trim(),
+                  goalId: isSetAside ? goalId : null,
+                },
+              })
+            }
+          />
+          {expenseId ? (
+            <Button
+              title="Delete"
+              size="sm"
+              variant="danger"
+              icon="trash-outline"
+              iconPosition="left"
+              onPress={onDelete}
+              disabled={mutating}
+            />
+          ) : null}
+        </View>
       </View>
     </Screen>
-  );
-}
-
-function QuickDate({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.quickDate, selected && styles.quickDateSelected]}
-      hitSlop={6}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-    >
-      {selected ? (
-        <Gradient style={styles.quickDateFill}>
-          <Text style={[styles.quickDateText, styles.quickDateTextSelected]}>{label}</Text>
-        </Gradient>
-      ) : (
-        <Text style={[styles.quickDateText, styles.quickDateFill]}>{label}</Text>
-      )}
-    </Pressable>
   );
 }
 
@@ -419,66 +463,47 @@ const styles = StyleSheet.create({
     marginTop: -spacing.sm,
     marginBottom: spacing.md,
   },
-  amountCard: {
-    alignItems: 'flex-start',
-    borderRadius: radius.xl,
+  hero: {
+    borderRadius: radius.hero,
     borderWidth: 1,
     borderColor: 'transparent',
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.lg,
-    overflow: 'hidden',
-    ...shadow.glow,
+    padding: 16,
+    marginBottom: spacing.md,
   },
-  amountCardError: { borderColor: colors.danger },
-  blob: {
-    position: 'absolute',
-    width: 160,
-    height: 160,
-    borderRadius: radius.full,
-    top: -70,
-    right: -40,
-    backgroundColor: colors.whiteFaint,
-  },
-  amountLabel: {
-    fontSize: typography.small,
-    fontWeight: '600',
-    color: colors.onPrimaryMuted,
-  },
+  heroError: { borderColor: colors.danger },
+  heroLabel: { ...type.label, color: colors.onPrimaryMuted },
+  heroErrorText: { ...type.caption, color: colors.dangerSoft, marginTop: spacing.xs },
   amountRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  amountArt: { position: 'absolute', right: spacing.md, top: spacing.sm, transform: [{ rotate: '-12deg' }] },
-  currency: { fontSize: 28, fontWeight: '600', color: colors.onPrimaryMuted },
+  currency: { fontSize: 24, fontWeight: '600', color: colors.onPrimaryMuted },
   amountInput: {
-    fontSize: 48,
+    flex: 1,
+    fontSize: 38,
     fontWeight: '700',
     color: colors.white,
-    minWidth: 100,
     textAlign: 'left',
     padding: 0, // Android adds its own padding; keep the number flush
   },
-  amountError: { color: colors.white, fontSize: typography.small, marginTop: spacing.xs },
-  label: {
-    fontSize: typography.small,
-    fontWeight: '600',
-    color: colors.textMuted,
-    marginBottom: spacing.sm,
-  },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md, marginBottom: spacing.lg },
-  tile: { width: '25%', alignItems: 'center', gap: spacing.xs },
-  tileLabel: { fontSize: 11, fontWeight: '500', color: colors.textMuted, textAlign: 'center', paddingHorizontal: 2 },
-  tileLabelSelected: { color: colors.text, fontWeight: '800' },
-  quickDates: { flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.sm, marginBottom: spacing.md },
-  quickDate: {
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.border,
+  card: {
     backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    marginBottom: spacing.md,
     overflow: 'hidden',
+    ...shadow.card,
   },
-  quickDateSelected: { borderColor: colors.hero },
-  quickDateFill: { paddingVertical: spacing.xs + 1, paddingHorizontal: spacing.md },
-  quickDateText: { color: colors.textMuted, fontSize: typography.small, fontWeight: '600' },
-  quickDateTextSelected: { color: colors.white, fontWeight: '700' },
-  noteInput: { minHeight: 80, textAlignVertical: 'top', paddingTop: spacing.sm },
-  footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },
+  line: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 6,
+  },
+  lineDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
+  lineBad: { backgroundColor: colors.dangerSoft },
+  transferIcon: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, height: 38, padding: 0, color: colors.text, ...type.listTitle },
+  noteIcon: { width: 38, textAlign: 'center' },
+  fieldError: { ...type.caption, color: colors.danger, paddingHorizontal: spacing.md, paddingBottom: 6 },
+  choices: { paddingHorizontal: spacing.sm + 2, paddingBottom: 6 },
+  footer: { marginTop: 'auto', paddingTop: spacing.xs, gap: spacing.sm },
+  extras: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
 });

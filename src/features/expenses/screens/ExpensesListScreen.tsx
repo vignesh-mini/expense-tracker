@@ -12,6 +12,8 @@ import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
 import { SkeletonRows } from '@/components/Skeleton';
 import { Segmented } from '@/components/Segmented';
+import { selectAccounts } from '@/features/accounts/accountsSlice';
+import { ACCOUNT_TYPE_META } from '@/features/accounts/types';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
 import { selectBudgetAlerts } from '@/features/budgets/selectors';
 import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
@@ -25,13 +27,24 @@ import {
   shiftMonth,
 } from '@/utils/format';
 import { ExpenseItem } from '../components/ExpenseItem';
+import { TopCategoriesCard } from '../components/TopCategoriesCard';
 import { selectExpenseItems, selectExpensesError, selectExpensesStatus } from '../expensesSlice';
-import { selectMonthCashFlow, selectMonthCategorySections, selectMonthSections } from '../selectors';
+import {
+  selectMonthCashFlow,
+  selectMonthCategorySections,
+  selectMonthSections,
+  selectMonthTopCategories,
+} from '../selectors';
+import { methodOf, payerLabel, summarizeByMethod, type MethodKey, type PayingAccount } from '../paymentMethods';
 import type { Transaction, TransactionKind } from '../types';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 type GroupBy = 'day' | 'category';
 type KindFilter = 'all' | TransactionKind;
+type MethodFilter = 'all' | MethodKey;
+
+/** Chip look for an entry with no account at all. */
+const UNTRACKED_META = { label: 'Not tracked', icon: 'help-circle-outline', color: colors.textMuted } as const;
 
 const GROUP_OPTIONS = [
   { key: 'day', label: 'Days' },
@@ -96,6 +109,7 @@ export function ExpensesListScreen() {
   const daySections = useAppSelector((state) => selectMonthSections(state, month));
   const categorySections = useAppSelector((state) => selectMonthCategorySections(state, month));
   const flow = useAppSelector((state) => selectMonthCashFlow(state, month));
+  const topCategories = useAppSelector((state) => selectMonthTopCategories(state, month));
   const alerts = useAppSelector((state) => selectBudgetAlerts(state, month));
   const monthCount = daySections.reduce((count, section) => count + section.data.length, 0);
   const isCurrentMonth = month === currentMonthKey();
@@ -103,6 +117,8 @@ export function ExpensesListScreen() {
   // ----- view state: grouping, kind filter, search text, per-group overrides, "all" mode -----
   const [groupBy, setGroupBy] = useState<GroupBy>('day');
   const [kindFilter, setKindFilter] = useState<KindFilter>('all');
+  // Inside "Spent": which account paid (a specific card, bank account, cash...). Only meaningful while the kind is Spent.
+  const [methodFilter, setMethodFilter] = useState<MethodFilter>('all');
   const [query, setQuery] = useState('');
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const [allMode, setAllMode] = useState<'expand' | 'collapse' | null>(null);
@@ -110,8 +126,13 @@ export function ExpensesListScreen() {
   // Resetting view state is part of the EVENT that changes the month or the
   // grouping, not an effect that reacts to it afterwards (that would render
   // the stale state once, then render again). So the handlers do the resetting.
+  const changeKind = (next: KindFilter) => {
+    setKindFilter(next);
+    setMethodFilter('all');
+  };
   const changeMonth = (next: string) => {
     setMonth(next);
+    setMethodFilter('all'); // the methods on offer change with the month
     setQuery('');
     setOverrides({});
     setAllMode(null);
@@ -122,18 +143,44 @@ export function ExpensesListScreen() {
     setAllMode(null);
   };
 
+  // Tapping a top-spending row opens the same detail screen the dashboard uses: every entry of
+  // that category in the month being viewed, grouped by day.
+  const showCategory = (category: string) => navigation.navigate('CategoryExpenses', { category, period: month });
+
   /**
    * Derive what to render from (selector output + view state). useMemo keeps
    * the section objects stable between renders so SectionList does not
    * re-measure every row on each keystroke elsewhere.
    */
+  // How the month's spending was paid: account id -> name and type, then totals per account for the chips.
+  const accounts = useAppSelector(selectAccounts);
+  const payers = useMemo(
+    () =>
+      Object.fromEntries(accounts.map((account) => [account.id, { name: account.name, type: account.type }])) as Record<
+        string,
+        PayingAccount
+      >,
+    [accounts],
+  );
+  const methods = useMemo(
+    () =>
+      summarizeByMethod(
+        daySections.flatMap((section) => section.data),
+        payers,
+      ),
+    [daySections, payers],
+  );
+
   const sections = useMemo<ListSection[]>(() => {
     const needle = query.trim().toLowerCase();
     const searching = needle.length > 0;
     const matches = (item: Transaction) =>
       (kindFilter === 'all' || item.kind === kindFilter) &&
+      (kindFilter !== 'expense' || methodFilter === 'all' || methodOf(item, payers) === methodFilter) &&
       (!searching ||
         item.title.toLowerCase().includes(needle) ||
+        item.note.toLowerCase().includes(needle) ||
+        String(item.amount).includes(needle) ||
         getCategoryMeta(metaMap, item.category).label.toLowerCase().includes(needle));
 
     // Normalise both groupings to the same shape; only the header differs.
@@ -162,7 +209,7 @@ export function ExpensesListScreen() {
         return { ...group, total, income, count: data.length, expanded, data: expanded ? data : [] };
       })
       .filter((section) => section.count > 0);
-  }, [daySections, categorySections, groupBy, kindFilter, query, overrides, allMode, metaMap]);
+  }, [daySections, categorySections, groupBy, kindFilter, methodFilter, payers, query, overrides, allMode, metaMap]);
 
   const everythingOpen = sections.every((section) => section.expanded);
 
@@ -265,6 +312,7 @@ export function ExpensesListScreen() {
 
             {monthCount > 0 ? (
               <>
+                <TopCategoriesCard categories={topCategories} metaMap={metaMap} onSelect={showCategory} />
                 <View style={styles.tools}>
                   <Segmented options={GROUP_OPTIONS} value={groupBy} onChange={changeGroupBy} />
                   {!searching ? (
@@ -278,7 +326,7 @@ export function ExpensesListScreen() {
                   <TextInput
                     value={query}
                     onChangeText={setQuery}
-                    placeholder="Search title or category"
+                    placeholder="Search name, category, note or amount"
                     placeholderTextColor={colors.textMuted}
                     style={styles.searchInput}
                     autoCapitalize="none"
@@ -299,8 +347,9 @@ export function ExpensesListScreen() {
                     return (
                       <Pressable
                         key={option.key}
-                        onPress={() => setKindFilter(option.key)}
+                        onPress={() => changeKind(option.key)}
                         style={[styles.kindChip, selected && styles.kindChipSelected]}
+                        hitSlop={{ top: 6, bottom: 6 }}
                         accessibilityRole="button"
                         accessibilityState={{ selected }}
                       >
@@ -315,6 +364,34 @@ export function ExpensesListScreen() {
                     );
                   })}
                 </View>
+                {/* Inside Spent: how it was paid. One chip per method that has entries, with its total. */}
+                {kindFilter === 'expense' && methods.length > 0 ? (
+                  <View style={styles.methods}>
+                    <MethodChip
+                      label="All"
+                      icon="apps-outline"
+                      color={colors.hero}
+                      amount={methods.reduce((sum, method) => sum + method.total, 0)}
+                      selected={methodFilter === 'all'}
+                      onPress={() => setMethodFilter('all')}
+                    />
+                    {methods.map((method) => {
+                      const payer = payers[method.key];
+                      const meta = payer ? ACCOUNT_TYPE_META[payer.type] : UNTRACKED_META;
+                      return (
+                        <MethodChip
+                          key={method.key}
+                          label={payer ? payerLabel(payer) : meta.label}
+                          icon={meta.icon}
+                          color={meta.color}
+                          amount={method.total}
+                          selected={methodFilter === method.key}
+                          onPress={() => setMethodFilter(method.key)}
+                        />
+                      );
+                    })}
+                  </View>
+                ) : null}
               </>
             ) : null}
           </>
@@ -350,6 +427,15 @@ export function ExpensesListScreen() {
 
       {/* Floating action button: the Pressable clips to a circle, the gradient fills it.
           Opens an expense; the form's kind switch covers income and transfers. */}
+      {/* A smaller sibling above it: several expenses for one day in one go. */}
+      <Pressable
+        onPress={() => navigation.navigate('AddMultipleExpenses')}
+        style={({ pressed }) => [styles.fabMini, pressed && styles.fabPressed]}
+        accessibilityRole="button"
+        accessibilityLabel="Add several expenses for one day"
+      >
+        <Ionicons name="layers-outline" size={22} color={colors.hero} />
+      </Pressable>
       <Pressable
         onPress={() => navigation.navigate('AddEditExpense')}
         style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
@@ -361,6 +447,37 @@ export function ExpensesListScreen() {
         </PrimaryGradient>
       </Pressable>
     </Screen>
+  );
+}
+
+/** One "paid by" chip: icon, label and what was spent that way; the chosen one wears its own colour. */
+function MethodChip({
+  label,
+  icon,
+  color,
+  amount,
+  selected,
+  onPress,
+}: {
+  label: string;
+  icon: IoniconName;
+  color: string;
+  amount: number;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[styles.methodChip, selected && { backgroundColor: `${color}1F`, borderColor: color }]}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={`${label}, spent ${formatCurrency(amount)}`}
+    >
+      <Ionicons name={icon} size={14} color={selected ? color : colors.textMuted} />
+      <Text style={[styles.methodText, selected && { color, fontWeight: '800' }]}>{label}</Text>
+      <Text style={[styles.methodAmount, selected && { color }]}>{formatCurrencyShort(amount)}</Text>
+    </Pressable>
   );
 }
 
@@ -471,6 +588,20 @@ const styles = StyleSheet.create({
   kindChipFill: { paddingVertical: spacing.sm - 1, paddingHorizontal: spacing.md },
   kindChipText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
   kindChipTextSelected: { color: colors.white, fontWeight: '800' },
+  methods: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs, marginBottom: spacing.xs },
+  methodChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingVertical: 8,
+    paddingHorizontal: 11,
+  },
+  methodText: { ...type.chip, color: colors.textMuted },
+  methodAmount: { ...type.axis, color: colors.textMuted },
   // The group card has no shadow: it is built from slices, and a shadow per slice would show seams.
   groupHeader: {
     flexDirection: 'row',
@@ -500,6 +631,20 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: radius.full,
     overflow: 'hidden',
+    ...shadow.control,
+  },
+  fabMini: {
+    position: 'absolute',
+    right: 24,
+    bottom: spacing.md + 56 + 12,
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     ...shadow.control,
   },
   fabInner: { flex: 1, alignItems: 'center', justifyContent: 'center' },

@@ -172,6 +172,21 @@ export const selectYearTotalsByCategory = createSelector(
   [selectExpensesForYear, selectCategoryMetaMap],
   summarizeByCategory,
 );
+/**
+ * The same breakdown over LIVING SPENDING only (lesson 21: savings and investments are set aside,
+ * not spent). Insights uses these so its rows and percentages add up to the "Spent" number above
+ * them. The budget keeps the full versions: a cap on Savings still needs its total.
+ */
+export const selectMonthSpendingByCategory = createSelector(
+  [selectSpendingForMonth, selectCategoryMetaMap],
+  summarizeByCategory,
+);
+export const selectYearSpendingByCategory = createSelector(
+  [selectSpendingForYear, selectCategoryMetaMap],
+  summarizeByCategory,
+);
+/** The month's three biggest spending categories. */
+export const selectMonthTopCategories = createSelector([selectMonthSpendingByCategory], (rows) => rows.slice(0, 3));
 /** Same shape for income sources, so the dashboard can reuse its row component. */
 export const selectMonthIncomeByCategory = createSelector(
   [selectIncomeForMonth, selectCategoryMetaMap],

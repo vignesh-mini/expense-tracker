@@ -16,7 +16,8 @@ rules_version = '2';
 //
 // Rule (lesson 25): a user's ledger may be read and written by its OWNER and by
 // the people listed in that user's settings/household.members. Only the owner
-// may change the membership list.
+// may change the membership list, with one exception (lesson 29): a member may
+// remove THEMSELF, which is how "Leave" works.
 service cloud.firestore {
   match /databases/{database}/documents {
     // Rules can define FUNCTIONS. Write each check once, reuse it per path.
@@ -65,9 +66,20 @@ service cloud.firestore {
 
     // Lesson 10: budget and categories live here. Members may edit them too,
     // but the household document itself (who is a member) is owner-only.
+    // Lesson 29: "Leave". A member may update the household document ONLY to take their own uid
+    // out: the member list after the write must be the old list minus the caller, and nothing
+    // but the three fields the app touches may change (so nobody can rename it or add people).
+    function leavingOnly(userId) {
+      return isMember(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberDetails', 'updatedAt'])
+        && request.resource.data.members.toSet()
+           == resource.data.members.toSet().difference([request.auth.uid].toSet());
+    }
+
     match /users/{userId}/settings/{docId} {
       allow read: if canUse(userId);
       allow write: if isOwner(userId) || (isMember(userId) && docId != 'household');
+      allow update: if docId == 'household' && leavingOnly(userId);
     }
 
     // Lesson 25: a member's own index of ledgers shared with them. The OWNER
@@ -76,6 +88,8 @@ service cloud.firestore {
     match /memberships/{memberId}/households/{ownerId} {
       allow read: if isOwner(memberId);
       allow write: if isOwner(ownerId);
+      // Lesson 29: a member may delete their own entry when they leave.
+      allow delete: if isOwner(memberId);
     }
 
     // Lesson 25: profiles are readable by any signed-in user (that is how an

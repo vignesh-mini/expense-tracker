@@ -17,7 +17,7 @@ import { useLiveData } from '@/app/useLiveData';
 import { selectExpensesStatus } from '@/features/expenses/expensesSlice';
 import { selectAllTransactions } from '@/features/expenses/selectors';
 import { cancelAllReminders, scheduleReminder } from '@/services/notifications';
-import { formatCurrency, todayISO } from '@/utils/format';
+import { formatCurrency, formatDateShort, todayISO } from '@/utils/format';
 import * as recurringService from './recurringService';
 import {
   processRecurring,
@@ -77,7 +77,7 @@ export function useRecurringProcessor(): void {
         const at = new Date(`${remindOn}T${String(REMINDER_HOUR).padStart(2, '0')}:00:00`);
         if (at.getTime() <= Date.now()) continue;
         await scheduleReminder(
-          `${rule.title} due ${rule.remindDaysBefore === 0 ? 'today' : `on ${due}`}`,
+          `${rule.title} due ${rule.remindDaysBefore === 0 ? 'today' : `on ${formatDateShort(due)}`}`,
           rule.mode === 'manual'
             ? `${formatCurrency(rule.amount)} · enter it when you pay`
             : formatCurrency(rule.amount),

@@ -16,6 +16,7 @@ import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/se
 import { categoryFill } from '@/features/expenses/categories';
 import { selectAllTransactions, selectTransactionsForMonth } from '@/features/expenses/selectors';
 import type { RootStackParamList } from '@/navigation/types';
+import { toErrorMessage } from '@/services/firebaseErrors';
 import { colors, spacing, typography } from '@/theme';
 import { currentMonthKey, formatCurrencyShort, formatMonth, formatMonthShort } from '@/utils/format';
 import { csvFileName, toCsv } from '../csv';
@@ -73,7 +74,7 @@ export function ReportsScreen(_props: Props) {
         await dialog.alert('Sharing not available', 'This device cannot open a share sheet.', { tone: 'warning' });
       }
     } catch (error) {
-      await dialog.alert('Export failed', String(error), { tone: 'danger' });
+      await dialog.alert('Export failed', toErrorMessage(error), { tone: 'danger' });
     } finally {
       setSharing(null);
     }

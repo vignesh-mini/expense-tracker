@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, shadow, spacing } from '@/theme';
 import type { AppTabsParamList } from './types';
@@ -33,13 +33,11 @@ const TILE = 50;
  * icon, muted icons for the rest. A 3px white ring around the tile separates
  * it from the page where it overhangs the pill.
  *
- * The pill is OPAQUE on purpose (lesson 28). Lesson 27 tried a "liquid glass"
- * finish: a translucent white fill, an emerald rim and a lit top edge. On the
- * emulator it looked fine; on a real phone the translucent fill let the
- * elevation shadow show through near the edges, so the pill read as a white
- * band across its middle with tinted strips above and below. A translucent
- * background plus Android elevation is a combination to avoid: the shadow is
- * drawn under the view, and anything you can see through shows it.
+ * "Liquid glass" (lesson 27): the pill is translucent white with an emerald rim.
+ * (A lit top-edge line was removed: it read as a pale patch between the icons.) It is FAKED
+ * with layered fills, not a
+ * real blur: the bar sits in normal layout flow, so nothing ever scrolls
+ * behind it and expo-blur would only blur the plain page colour.
  *
  * React Navigation hands a custom bar three things:
  *   state       which routes exist and which index is focused
@@ -105,9 +103,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     height: 64,
     borderRadius: radius.xl,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    // Android draws an elevation shadow through a translucent view, which shows up as a pale patch
+    // between the icons. At 85% white over the page the opaque colour looks the same, so use it there.
+    backgroundColor: Platform.OS === 'android' ? colors.white : colors.glassFill,
+    borderWidth: 1.5,
+    borderColor: colors.glassBorder,
     ...shadow.control,
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' },

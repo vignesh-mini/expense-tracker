@@ -6,7 +6,7 @@
  *              payments = transactions with `loanId` (users/{uid}/expenses)
  */
 import {
-  addDoc,
+  setDoc,
   collection,
   deleteDoc,
   doc,
@@ -19,6 +19,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
+import { queued } from '@/services/writes';
 import { LOAN_DIRECTIONS, LOAN_TYPES, type Loan, type LoanDirection, type LoanInput, type LoanType } from './types';
 
 function loansCollection(uid: string) {
@@ -71,7 +72,8 @@ export function subscribeLoans(
 export async function addLoan(uid: string, input: LoanInput): Promise<Loan> {
   const now = new Date().toISOString();
   const data = { ...input, createdAt: now, updatedAt: now };
-  const ref = await addDoc(loansCollection(uid), data);
+  const ref = doc(loansCollection(uid));
+  await queued(setDoc(ref, data));
   return { id: ref.id, ...data };
 }
 
@@ -87,13 +89,13 @@ export interface LoanUpdateResult {
 
 export async function updateLoan(uid: string, { id, changes }: LoanUpdate): Promise<LoanUpdateResult> {
   const patch = { ...changes, updatedAt: new Date().toISOString() };
-  await updateDoc(doc(loansCollection(uid), id), patch);
+  await queued(updateDoc(doc(loansCollection(uid), id), patch));
   return { id, changes: patch };
 }
 
 /** Payments keep their loanId; they are history, and the detail screen simply disappears. */
 export async function deleteLoan(uid: string, id: string): Promise<string> {
-  await deleteDoc(doc(loansCollection(uid), id));
+  await queued(deleteDoc(doc(loansCollection(uid), id)));
   return id;
 }
 
@@ -102,6 +104,6 @@ export async function deleteLoans(uid: string, ids: string[]): Promise<string[]>
   if (ids.length === 0) return ids;
   const batch = writeBatch(getDb());
   for (const id of ids) batch.delete(doc(loansCollection(uid), id));
-  await batch.commit();
+  await queued(batch.commit());
   return ids;
 }

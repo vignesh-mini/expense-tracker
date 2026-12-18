@@ -22,11 +22,11 @@ import {
   selectMonthIncomeByCategory,
   selectMonthlyTotalsForYear,
   selectMonthTotal,
-  selectMonthTotalsByCategory,
+  selectMonthSpendingByCategory,
   selectYearCashFlow,
   selectYearIncomeByCategory,
   selectYearTotal,
-  selectYearTotalsByCategory,
+  selectYearSpendingByCategory,
   type CategoryTotal,
   type MonthComparison,
   type TimePoint,
@@ -77,7 +77,7 @@ export function DashboardScreen() {
   // ----- month data -----
   const monthTotal = useAppSelector((state) => selectMonthTotal(state, month));
   const dailyTotals = useAppSelector((state) => selectDailyTotalsForMonth(state, month));
-  const monthByCategory = useAppSelector((state) => selectMonthTotalsByCategory(state, month));
+  const monthByCategory = useAppSelector((state) => selectMonthSpendingByCategory(state, month));
   const comparison = useAppSelector((state) => selectMonthComparison(state, month));
   const budgetLines = useAppSelector((state) => selectBudgetLines(state, month));
   const alerts = useAppSelector((state) => selectBudgetAlerts(state, month));
@@ -88,7 +88,7 @@ export function DashboardScreen() {
   // ----- year data -----
   const yearTotal = useAppSelector((state) => selectYearTotal(state, year));
   const monthlyTotals = useAppSelector((state) => selectMonthlyTotalsForYear(state, year));
-  const yearByCategory = useAppSelector((state) => selectYearTotalsByCategory(state, year));
+  const yearByCategory = useAppSelector((state) => selectYearSpendingByCategory(state, year));
   const yearFlow = useAppSelector((state) => selectYearCashFlow(state, year));
   const yearIncomeByCategory = useAppSelector((state) => selectYearIncomeByCategory(state, year));
 

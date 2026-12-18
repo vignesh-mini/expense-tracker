@@ -3,12 +3,14 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppSelector } from '@/app/hooks';
+import { selectHomeLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { useDialog } from '@/components/dialog';
 import { Screen } from '@/components/Screen';
 import { selectLedgerUid } from '@/features/household/selectors';
 import { shareTextFile } from '@/features/reports/exportService';
+import { toErrorMessage } from '@/services/firebaseErrors';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, spacing, typography } from '@/theme';
 import { formatDateLong } from '@/utils/format';
@@ -45,6 +47,8 @@ export function BackupScreen(_props: Props) {
   const uid = useAppSelector(selectLedgerUid);
   const data = useAppSelector(selectBackupData);
   const existingIds = useAppSelector(selectExistingIds);
+  // A backup shared before the first snapshot lands would be an empty file that looks like a real one.
+  const loading = useAppSelector(selectHomeLoading);
   const [picked, setPicked] = useState<PickedBackup | null>(null);
   const [busy, setBusy] = useState<'share' | 'pick' | 'restore' | null>(null);
 
@@ -63,7 +67,7 @@ export function BackupScreen(_props: Props) {
         await dialog.alert('Sharing not available', 'This device cannot open a share sheet.', { tone: 'warning' });
       }
     } catch (error) {
-      await dialog.alert('Backup failed', String(error), { tone: 'danger' });
+      await dialog.alert('Backup failed', toErrorMessage(error), { tone: 'danger' });
     } finally {
       setBusy(null);
     }
@@ -81,7 +85,7 @@ export function BackupScreen(_props: Props) {
       }
       setPicked({ fileName: file.name, backup: outcome.backup, warnings: outcome.warnings });
     } catch (error) {
-      await dialog.alert('Could not read the file', String(error), { tone: 'danger' });
+      await dialog.alert('Could not read the file', toErrorMessage(error), { tone: 'danger' });
     } finally {
       setBusy(null);
     }
@@ -91,21 +95,21 @@ export function BackupScreen(_props: Props) {
     if (!picked || !plan || !uid) return;
     const confirmed = await dialog.confirm({
       title: 'Restore this backup?',
-      message: `${plan.total} records will be written. Existing records with the same id are replaced; nothing is deleted.`,
+      message: `${plan.total} records will be written. Existing records with the same id are replaced and nothing is deleted. Your monthly budget is replaced by the one in the file.`,
       confirmLabel: 'Restore',
       icon: 'cloud-download-outline',
     });
     if (!confirmed) return;
     setBusy('restore');
     try {
-      const result = await restoreBackup(uid, picked.backup);
+      const result = await restoreBackup(uid, picked.backup, data.categories);
       setPicked(null);
       await dialog.alert('Restored', `${result.written} records written. Your lists have already updated.`, {
         tone: 'success',
         icon: 'checkmark-circle-outline',
       });
     } catch (error) {
-      await dialog.alert('Restore failed', String(error), { tone: 'danger' });
+      await dialog.alert('Restore failed', toErrorMessage(error), { tone: 'danger' });
     } finally {
       setBusy(null);
     }
@@ -123,14 +127,15 @@ export function BackupScreen(_props: Props) {
           icon="cloud-upload-outline"
           onPress={onShare}
           loading={busy === 'share'}
-          disabled={busy !== null}
+          disabled={busy !== null || loading}
         />
       </Card>
 
       <Card title="Restore">
         <Text style={styles.hint}>
           Pick a backup file. Records are matched by id: ones already here are replaced, the rest are added, nothing is
-          deleted. For an exact copy, wipe first in Data tools.
+          deleted. Only the monthly budget is swapped for the one in the file. For an exact copy, wipe first in Data
+          tools.
         </Text>
         <Button
           title={picked ? 'Choose another file' : 'Choose a backup file'}

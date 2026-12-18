@@ -9,7 +9,9 @@
  * the ledger but cannot see it listed, or the reverse.
  */
 import {
+  arrayRemove,
   collection,
+  deleteField,
   doc,
   getDocs,
   limit,
@@ -150,6 +152,23 @@ export async function removeMember(ownerUid: string, household: Household, membe
   batch.delete(membershipDoc(memberUid, ownerUid));
   await batch.commit();
   return next;
+}
+
+/**
+ * "Leave" (lesson 29), run by the MEMBER: take my uid out of the owner's member list and delete my
+ * own index entry, in one batch. `arrayRemove` and `deleteField` change only those fields, which is
+ * exactly what the security rule (`leavingOnly`) allows a member to do. Needs the rules from
+ * firestore.rules to be published; older rules answer permission-denied.
+ */
+export async function leaveHousehold(ownerUid: string, memberUid: string): Promise<void> {
+  const batch = writeBatch(getDb());
+  batch.update(householdDoc(ownerUid), {
+    members: arrayRemove(memberUid),
+    [`memberDetails.${memberUid}`]: deleteField(),
+    updatedAt: new Date().toISOString(),
+  });
+  batch.delete(membershipDoc(memberUid, ownerUid));
+  await batch.commit();
 }
 
 /** Renames the household and every member's index entry, in one batch. */

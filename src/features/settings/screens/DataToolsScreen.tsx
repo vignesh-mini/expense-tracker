@@ -11,6 +11,7 @@ import { Screen } from '@/components/Screen';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { selectExpenseItems } from '@/features/expenses/expensesSlice';
 import { selectGoals } from '@/features/goals/goalsSlice';
+import { selectLedgerScope } from '@/features/household/selectors';
 import { selectLoans } from '@/features/loans/loansSlice';
 import { selectRecurringRules } from '@/features/recurring/recurringSlice';
 import type { RootStackParamList } from '@/navigation/types';
@@ -37,6 +38,9 @@ export function DataToolsScreen({ navigation }: Props) {
   const rules = useAppSelector(selectRecurringRules);
   const loans = useAppSelector(selectLoans);
   const goals = useAppSelector(selectGoals);
+  // Lesson 25: the wipe hits the ledger being VIEWED, which may be someone else's shared one.
+  const scope = useAppSelector(selectLedgerScope);
+  const shared = scope ? !scope.own : false;
 
   const counts = {
     incomeTransfers: transactions.filter((item) => item.kind !== 'expense').length,
@@ -67,7 +71,9 @@ export function DataToolsScreen({ navigation }: Props) {
   async function onDelete() {
     const confirmed = await dialog.confirm({
       title: 'Delete this data?',
-      message: `This removes ${selected.join(', ')} from your account. It cannot be undone.`,
+      message: `This removes ${selected.join(', ')} from ${
+        shared ? `the shared ledger "${scope?.label}", for everyone in it` : 'your account'
+      }. It cannot be undone.`,
       confirmLabel: 'Delete',
       destructive: true,
       icon: 'trash-outline',
@@ -103,6 +109,20 @@ export function DataToolsScreen({ navigation }: Props) {
       <Text style={styles.intro}>
         Start parts of your ledger over. Tick what to remove; everything else stays exactly as it is.
       </Text>
+      {shared ? (
+        <Text style={styles.sharedWarning}>
+          You are viewing the shared ledger “{scope?.label}”. Anything removed here is removed for every member.
+        </Text>
+      ) : null}
+      <Button
+        title="Back up first"
+        size="sm"
+        variant="ghost"
+        icon="cloud-upload-outline"
+        iconPosition="left"
+        onPress={() => navigation.navigate('Backup')}
+        style={styles.backupFirst}
+      />
 
       <Card title="Remove">
         <View style={styles.rows}>
@@ -143,6 +163,13 @@ export function DataToolsScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
+  sharedWarning: {
+    color: colors.danger,
+    fontSize: typography.small,
+    fontWeight: '700',
+    marginBottom: spacing.md,
+  },
+  backupFirst: { alignSelf: 'flex-start', marginBottom: spacing.md },
   intro: { fontSize: typography.body, color: colors.textMuted, marginBottom: spacing.lg },
   // Each Checkbox is already a 44px row (lesson 27), so the list needs almost no extra gap.
   rows: { gap: 2 },

@@ -12,7 +12,7 @@ import { Screen } from '@/components/Screen';
 import { getAccountName, selectAccountNameMap } from '@/features/accounts/selectors';
 import { ExpenseItem } from '@/features/expenses/components/ExpenseItem';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, type } from '@/theme';
 import { formatCurrency, formatDate, formatMonth, todayISO } from '@/utils/format';
 import { summarizeLoan } from '../math';
 import { selectLoanById, selectLoanPayments, selectRuleForLoan } from '../selectors';
@@ -77,7 +77,10 @@ export function LoanDetailScreen({ route, navigation }: Props) {
           {formatCurrency(summary.remaining)}
         </Text>
         <Text style={styles.heroMeta}>
-          remaining of {formatCurrency(loan.principal)} · {summary.percentPaid}% paid
+          {summary.interest > 0
+            ? `of ${formatCurrency(loan.principal)} + ${formatCurrency(summary.interest)} interest so far`
+            : `remaining of ${formatCurrency(loan.principal)}`}{' '}
+          · {summary.percentPaid}% paid
         </Text>
         <View style={styles.track}>
           <View style={[styles.fill, { width: `${summary.percentPaid}%` }]} />
@@ -105,6 +108,18 @@ export function LoanDetailScreen({ route, navigation }: Props) {
 
       <Card title="Terms">
         <Row label="Interest" value={loan.interestRate > 0 ? `${loan.interestRate}% per year` : 'Interest-free'} />
+        {loan.interestRate > 0 ? (
+          <Text style={styles.interestNote}>
+            The balance includes interest, estimated day by day on what is still owed. The statement from your lender is
+            the exact figure.
+          </Text>
+        ) : null}
+        {summary.emiTooLow ? (
+          <Text style={[styles.interestNote, styles.interestWarning]}>
+            This instalment is smaller than one month of interest, so the balance keeps growing. Raise the instalment to
+            see an end date.
+          </Text>
+        ) : null}
         <Row label={owed ? 'EMI' : 'Instalment'} value={loan.emi ? formatCurrency(loan.emi) : 'Not fixed'} />
         <Row
           label="Next due"
@@ -153,6 +168,8 @@ function Row({ label, value, highlight }: { label: string; value: string; highli
 }
 
 const styles = StyleSheet.create({
+  interestNote: { ...type.caption, color: colors.textMuted, marginTop: 2, marginBottom: spacing.xs },
+  interestWarning: { color: colors.danger, fontWeight: '700' },
   headerAction: { color: colors.primaryLight, fontWeight: '600', fontSize: typography.body },
   hero: { borderRadius: radius.hero, padding: 20, marginBottom: 14 },
   heroLabel: { color: colors.onPrimaryMuted, fontSize: 13, fontWeight: '600' },

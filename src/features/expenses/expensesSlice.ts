@@ -83,6 +83,22 @@ export const importExpenses = createAsyncThunk<expensesService.ImportResult, Tra
   },
 );
 
+/**
+ * Several NEW entries at once ("add many for one day"). Unlike importExpenses this does NOT
+ * de-duplicate: two lines with the same name and amount are two real purchases.
+ * One Firestore batch, so it is atomic and a single round trip.
+ */
+export const addExpenses = createAsyncThunk<expensesService.ImportResult, TransactionInput[], ThunkConfig>(
+  'expenses/addMany',
+  async (inputs, { getState, rejectWithValue }) => {
+    try {
+      return await expensesService.upsertExpenses(requireLedgerUid(getState()), { adds: inputs, updates: [] });
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
 export const updateExpense = createAsyncThunk<
   expensesService.ExpenseUpdateResult,
   expensesService.ExpenseUpdate,
@@ -148,17 +164,20 @@ const expensesSlice = createSlice({
         return state;
       })
       // ----- shared mutation flags -----
-      .addMatcher(isPending(addExpense, importExpenses, updateExpense, deleteExpense), (state) => {
+      .addMatcher(isPending(addExpense, addExpenses, importExpenses, updateExpense, deleteExpense), (state) => {
         state.mutating = true;
         state.error = null;
       })
-      .addMatcher(isFulfilled(addExpense, importExpenses, updateExpense, deleteExpense), (state) => {
+      .addMatcher(isFulfilled(addExpense, addExpenses, importExpenses, updateExpense, deleteExpense), (state) => {
         state.mutating = false;
       })
-      .addMatcher(isRejected(addExpense, importExpenses, updateExpense, deleteExpense), (state, action) => {
-        state.mutating = false;
-        state.error = action.payload ?? 'Could not save the expense.';
-      });
+      .addMatcher(
+        isRejected(addExpense, addExpenses, importExpenses, updateExpense, deleteExpense),
+        (state, action) => {
+          state.mutating = false;
+          state.error = action.payload ?? 'Could not save the expense.';
+        },
+      );
   },
   selectors: {
     selectExpenseItems: (state) => state.items,

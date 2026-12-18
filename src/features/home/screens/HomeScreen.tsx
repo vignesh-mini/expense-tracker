@@ -5,7 +5,7 @@ import { useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppSelector } from '@/app/hooks';
-import { selectHomeLoading } from '@/app/loadingSelectors';
+import { selectHomeScreenLoading } from '@/app/loadingSelectors';
 import { Card } from '@/components/Card';
 import { ProgressRing } from '@/components/charts/ProgressRing';
 import { IconTile } from '@/components/IconTile';
@@ -127,6 +127,9 @@ export function HomeScreen() {
   const initial = (firstName === 'there' ? (user?.email ?? '?') : firstName).charAt(0).toUpperCase();
   const greetingLine = scope && !scope.own ? `${greeting()} · ${scope.label}` : greeting();
 
+  // The month tiles are doors: each opens the screen that breaks its number down.
+  const openExpenses = () => navigation.navigate('Tabs', { screen: 'Expenses' });
+  const openInsights = () => navigation.navigate('Tabs', { screen: 'Dashboard' });
   const addTransaction = (kind: TransactionKind) => navigation.navigate('AddEditExpense', { kind });
   const openExpense = useCallback(
     (id: string) => navigation.navigate('AddEditExpense', { expenseId: id }),
@@ -169,7 +172,7 @@ export function HomeScreen() {
   );
 
   // First load (lesson 26): the balance card and tiles in grey; the header is real because the user is.
-  const loading = useAppSelector(selectHomeLoading);
+  const loading = useAppSelector(selectHomeScreenLoading);
   if (loading) {
     return (
       <Screen scroll edges={['top']}>
@@ -228,12 +231,17 @@ export function HomeScreen() {
 
       {/* ----- 8.3 This month, in four tints ----- */}
       <View style={styles.grid}>
-        <SummaryTile label="In this month" value={flow.income} tint="mint" />
-        <SummaryTile label="Spent" value={flow.spent} tint="peach" />
+        <SummaryTile label="In this month" value={flow.income} tint="mint" onPress={openInsights} />
+        <SummaryTile label="Spent" value={flow.spent} tint="peach" onPress={openExpenses} />
       </View>
       <View style={[styles.grid, styles.gridLast]}>
-        <SummaryTile label={flow.saved >= 0 ? 'Saved' : 'Over'} value={Math.abs(flow.saved)} tint="lavender" />
-        <SummaryTile label="Set aside" value={flow.setAside} tint="sand" />
+        <SummaryTile
+          label={flow.saved >= 0 ? 'Saved' : 'Over'}
+          value={Math.abs(flow.saved)}
+          tint="lavender"
+          onPress={openInsights}
+        />
+        <SummaryTile label="Set aside" value={flow.setAside} tint="sand" onPress={() => navigation.navigate('Goals')} />
       </View>
 
       <BudgetAlertBanner alerts={alerts} onPress={() => navigation.navigate('Budget')} />
@@ -333,14 +341,29 @@ function plural(n: number, word: string): string {
   return n === 1 ? word : `${word}s`;
 }
 
-function SummaryTile({ label, value, tint }: { label: string; value: number; tint: TintName }) {
+function SummaryTile({
+  label,
+  value,
+  tint,
+  onPress,
+}: {
+  label: string;
+  value: number;
+  tint: TintName;
+  onPress: () => void;
+}) {
   return (
-    <View style={[styles.tile, { backgroundColor: tints[tint].fill }]}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.tile, { backgroundColor: tints[tint].fill }, pressed && styles.tilePressed]}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${formatCurrency(value)}. Opens the details`}
+    >
       <Text style={[styles.tileLabel, { color: tints[tint].text }]}>{label}</Text>
       <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {formatCurrency(value)}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -477,6 +500,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', gap: layout.grid, marginBottom: layout.grid },
   gridLast: { marginBottom: layout.block },
   tile: { flex: 1, minHeight: 64, borderRadius: radius.tile, paddingVertical: 11, paddingHorizontal: 14 },
+  tilePressed: { opacity: 0.7 },
   tileLabel: { ...type.label },
   tileValue: { ...type.stat, color: colors.text, marginTop: 2 },
   // ----- 8.4 quick actions -----

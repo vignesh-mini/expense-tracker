@@ -14,6 +14,7 @@
  */
 import { doc, writeBatch, type WriteBatch } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
+import type { CustomCategory } from '@/features/categories/types';
 import { BACKUP_COLLECTIONS, type Backup, type BackupCollection } from './backup';
 
 /** Firestore path segment for each backup list; only transactions keep their historical name. */
@@ -31,7 +32,17 @@ export interface RestoreResult {
   written: number;
 }
 
-export async function restoreBackup(uid: string, backup: Backup): Promise<RestoreResult> {
+/**
+ * `existingCategories` are the custom categories in the ledger right now. Categories live in ONE
+ * document (an array), so writing the backup's array alone would silently drop any category
+ * created after the backup was taken. They are merged by id instead: the file wins for an id it
+ * has, everything else stays. That keeps the promise the screen makes: nothing is deleted.
+ */
+export async function restoreBackup(
+  uid: string,
+  backup: Backup,
+  existingCategories: readonly CustomCategory[] = [],
+): Promise<RestoreResult> {
   const db = getDb();
   const now = new Date().toISOString();
   const CHUNK = 400;
@@ -57,7 +68,12 @@ export async function restoreBackup(uid: string, backup: Backup): Promise<Restor
     }
   }
 
-  batch.set(doc(db, 'users', uid, 'settings', 'categories'), { items: backup.data.categories, updatedAt: now });
+  const restoredIds = new Set(backup.data.categories.map((category) => category.id));
+  const categories = [
+    ...backup.data.categories,
+    ...existingCategories.filter((category) => !restoredIds.has(category.id)),
+  ];
+  batch.set(doc(db, 'users', uid, 'settings', 'categories'), { items: categories, updatedAt: now });
   batch.set(doc(db, 'users', uid, 'settings', 'budget'), { ...backup.data.budget, updatedAt: now });
   written += 2;
   await batch.commit();

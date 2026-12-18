@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  baseSmall: { minHeight: 40, paddingHorizontal: spacing.md, borderRadius: radius.full },
+  baseSmall: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.full },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   ghost: { borderWidth: 1, borderColor: colors.border },
   disabled: { opacity: 0.4 },

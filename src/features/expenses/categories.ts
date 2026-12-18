@@ -49,6 +49,8 @@ export const CATEGORY_META: Record<BuiltInCategory, CategoryMeta> = {
   // Ionicons has no fruit glyph; 'nutrition' is its apple.
   fruits: tinted('Fruits', 'nutrition-outline', 'rose'),
   vegetables: tinted('Vegetables', 'leaf-outline', 'mint'),
+  // Ionicons has no drumstick or meat glyph; 'paw' (an animal) covers chicken, mutton, fish and the rest without singling one out.
+  nonveg: tinted('Non-veg', 'paw-outline', 'peach'),
   // Money set aside, not spent (lesson 21): sand, the "set aside" tint.
   savings: tinted('Savings', 'cash-outline', 'sand'),
   // Savings = money parked (FD, RD, chit); Investment = money put at risk (SIP, stocks, gold).

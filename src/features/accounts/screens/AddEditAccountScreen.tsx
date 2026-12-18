@@ -8,6 +8,8 @@ import { useDialog } from '@/components/dialog';
 import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
+import { selectExpenseItems } from '@/features/expenses/expensesSlice';
+import { selectRecurringRules } from '@/features/recurring/recurringSlice';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, spacing, typography } from '@/theme';
 import { sanitizeAmountInput } from '@/utils/format';
@@ -57,11 +59,26 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
     }
   }
 
+  // What still points at this account: shown in the delete confirm so nobody is surprised later.
+  const usedByEntries = useAppSelector(selectExpenseItems).filter(
+    (item) => accountId && (item.accountId === accountId || item.toAccountId === accountId),
+  ).length;
+  const usedByRules = useAppSelector(selectRecurringRules).filter(
+    (rule) => accountId && (rule.accountId === accountId || rule.toAccountId === accountId),
+  ).length;
+
   async function onDelete() {
     if (!accountId) return;
+    const uses = [
+      usedByEntries > 0 && `${usedByEntries} ${usedByEntries === 1 ? 'transaction' : 'transactions'}`,
+      usedByRules > 0 && `${usedByRules} recurring ${usedByRules === 1 ? 'rule' : 'rules'}`,
+    ].filter((item): item is string => Boolean(item));
     const confirmed = await dialog.confirm({
       title: 'Delete this account?',
-      message: 'Its transactions stay, but they will show "Unknown account" until you edit them.',
+      message:
+        uses.length > 0
+          ? `${uses.join(' and ')} use this account. They stay, but show "Unknown account" and stop counting towards any balance until you edit them.`
+          : 'Nothing uses this account yet, so nothing else changes.',
       confirmLabel: 'Delete',
       destructive: true,
       icon: 'trash-outline',
@@ -96,7 +113,12 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
           return (
             <Pressable
               key={key}
-              onPress={() => setType(key)}
+              onPress={() => {
+                setType(key);
+                // The card field is labelled "Amount owed", so a typed 5000 must mean -5000 (it used to
+                // default to +5000 and RAISE net worth). Editing keeps whatever sign was saved.
+                if (!existing) setNegative(key === 'card');
+              }}
               style={styles.tile}
               accessibilityRole="button"
               accessibilityState={{ selected }}

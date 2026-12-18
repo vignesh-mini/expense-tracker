@@ -17,6 +17,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, typography } from '@/theme';
 import {
   addMemberByEmail,
+  leaveHousehold,
   removeMember,
   renameHousehold,
   selectHousehold,
@@ -54,6 +55,14 @@ export function HouseholdScreen(_props: Props) {
       return;
     }
     setEmailError(null);
+    // A typo here hands a stranger every transaction, so the address is read back first.
+    const confirmed = await dialog.confirm({
+      title: `Add ${trimmed}?`,
+      message: 'They will be able to see, add, edit and delete everything in this ledger.',
+      confirmLabel: 'Add member',
+      icon: 'person-add-outline',
+    });
+    if (!confirmed) return;
     try {
       await dispatch(addMemberByEmail(trimmed)).unwrap();
       setEmail('');
@@ -63,6 +72,24 @@ export function HouseholdScreen(_props: Props) {
       });
     } catch (error) {
       void dialog.alert('Could not add', String(error), { tone: 'danger' });
+    }
+  }
+
+  async function onLeave(ownerUid: string, label: string) {
+    const confirmed = await dialog.confirm({
+      title: `Leave ${label}?`,
+      message: 'You lose access to this ledger immediately. Nothing you added is deleted. The owner can add you again.',
+      confirmLabel: 'Leave',
+      destructive: true,
+      icon: 'exit-outline',
+    });
+    if (!confirmed) return;
+    try {
+      // Looking at that ledger right now? Go back to my own first, or the screens would lose access mid-read.
+      if (ledgerUid === ownerUid) dispatch(ledgerSwitched(null));
+      await dispatch(leaveHousehold(ownerUid)).unwrap();
+    } catch (error) {
+      void dialog.alert('Could not leave', String(error), { tone: 'danger' });
     }
   }
 
@@ -189,6 +216,14 @@ export function HouseholdScreen(_props: Props) {
                 <Text style={styles.optionLabel}>{m.householdName}</Text>
                 <Text style={styles.optionHint}>shared by {m.ownerName || 'someone'}</Text>
               </View>
+              <Button
+                title="Leave"
+                size="sm"
+                variant="ghost"
+                icon="exit-outline"
+                iconPosition="left"
+                onPress={() => onLeave(m.ownerUid, m.householdName)}
+              />
             </View>
           ))
         )}

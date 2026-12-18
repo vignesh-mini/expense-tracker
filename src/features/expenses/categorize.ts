@@ -6,7 +6,7 @@
  * screen are for) and right often enough to save a hundred taps on import.
  *
  * Order matters. "Small onion" must hit `vegetables` before `groceries`
- * ("onion" is in both worlds), "Chicken 1kg" must hit `groceries` before
+ * ("onion" is in both worlds), "Chicken 1kg" must hit `nonveg` before
  * `food` (raw meat is shopping, a hotel chicken dish is eating out), and
  * "Petrol" must hit `petrol` before `transport` ever gets a look, or the
  * more general rule swallows the specific one.
@@ -58,6 +58,11 @@ const RULES: readonly (readonly [BuiltInCategory, readonly string[]])[] = [
       'kai ',
     ],
   ],
+  // Non-veg before groceries: "chicken 1kg" is a meat purchase, not a general grocery.
+  [
+    'nonveg',
+    ['nonveg', 'non veg', 'non-veg', 'chicken', 'mutton', 'goat', 'fish', 'prawn', 'crab', 'beef', 'pork', 'meat'],
+  ],
   [
     'groceries',
     [
@@ -72,12 +77,6 @@ const RULES: readonly (readonly [BuiltInCategory, readonly string[]])[] = [
       'zepto',
       'blinkit',
       'instamart',
-      'chicken',
-      'mutton',
-      'goat',
-      'fish',
-      'nonveg',
-      'non veg',
       'sugar',
       'flour',
       'atta',

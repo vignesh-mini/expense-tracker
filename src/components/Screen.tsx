@@ -1,4 +1,4 @@
-import { useCallback, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -36,6 +36,50 @@ interface ScreenProps {
 export function Screen({ children, scroll = false, padded = true, edges = ['top', 'bottom'] }: ScreenProps) {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const offsetY = useRef(0);
+
+  /**
+   * Android only. How many px of this screen's body the keyboard actually covers.
+   *
+   * Whether Android resizes the window for the keyboard depends on the build: Expo Go (and
+   * some devices) resize it, but an installed APK that is edge-to-edge (SDK 54+, Android 15+)
+   * does NOT, so the keyboard simply sits on top of the form and hides the field. Instead of
+   * guessing which case we are in, MEASURE it: compare the bottom of our body with the top of
+   * the keyboard. If the window already resized the overlap is 0 and we add nothing (no double
+   * shrink, so no flicker); if it did not, we pad the body by exactly the covered amount, which
+   * shrinks the ScrollView and lets the reveal below lift the focused field above the keyboard.
+   */
+  const bodyRef = useRef<ComponentRef<typeof View>>(null);
+  const [keyboardOverlap, setKeyboardOverlap] = useState(0);
+  // Top edge of the open keyboard in window coordinates; null while it is closed.
+  const keyboardTop = useRef<number | null>(null);
+
+  // The padding is INSIDE the body, so applying it does not move the body's own box: measuring again
+  // gives the same answer (no feedback loop). If Android resizes the window a moment after the
+  // keyboard event, the body shrinks, onLayout fires, and this drops the padding back to 0.
+  const measureOverlap = useCallback(() => {
+    const top = keyboardTop.current;
+    if (top === null) return;
+    bodyRef.current?.measureInWindow((_x, y, _w, h) => {
+      setKeyboardOverlap(Math.max(0, Math.round(y + h - top)));
+    });
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const show = Keyboard.addListener('keyboardDidShow', (event) => {
+      keyboardTop.current = event.endCoordinates.screenY;
+      // One frame later so a window resize (if any) has laid out before we measure.
+      requestAnimationFrame(measureOverlap);
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => {
+      keyboardTop.current = null;
+      setKeyboardOverlap(0);
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [measureOverlap]);
 
   /**
    * Scroll the focused input into the visible part of the ScrollView.
@@ -98,7 +142,9 @@ export function Screen({ children, scroll = false, padded = true, edges = ['top'
         every tap. With no behavior the KeyboardAvoidingView is a plain View on Android.
       */}
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          {content}
+          <View ref={bodyRef} onLayout={measureOverlap} style={[styles.fill, { paddingBottom: keyboardOverlap }]}>
+            {content}
+          </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </Gradient>

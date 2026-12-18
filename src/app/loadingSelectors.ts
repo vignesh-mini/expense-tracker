@@ -20,5 +20,8 @@ export const selectBudgetLoading = (state: RootState) => waiting(state.budget.st
 export const selectHouseholdLoading = (state: RootState) =>
   waiting(state.household.householdStatus) || waiting(state.household.membershipsStatus);
 
-/** Home needs the ledger's two big slices before its numbers mean anything. */
+/** The ledger's two big slices: enough for a list, a backup or an export to mean anything. */
 export const selectHomeLoading = (state: RootState) => selectExpensesLoading(state) || selectAccountsLoading(state);
+/** Home also shows goals, dues and net worth, so it waits for those slices as well. */
+export const selectHomeScreenLoading = (state: RootState) =>
+  selectHomeLoading(state) || selectGoalsLoading(state) || selectLoansLoading(state) || selectRecurringLoading(state);
