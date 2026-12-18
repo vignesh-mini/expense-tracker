@@ -26,7 +26,8 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
   const dialog = useDialog();
 
   const [name, setName] = useState(existing?.name ?? '');
-  const [type, setType] = useState<AccountType>(existing?.type ?? 'cash');
+  // A new account starts on the type the caller asked for (the picker's "Add card" chip passes 'card').
+  const [type, setType] = useState<AccountType>(existing?.type ?? route.params?.type ?? 'cash');
   // Negative openings are allowed: a card you already owe on starts below zero.
   // The field holds the MAGNITUDE only; the sign lives in `negative` (the toggle on the right).
   // Loading "-26292" here would double the sign on save and flip it to +26292.

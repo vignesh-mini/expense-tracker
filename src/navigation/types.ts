@@ -4,6 +4,7 @@
  * navigate() calls and route.params.
  */
 import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { AccountType } from '@/features/accounts/types';
 import type { TransactionKind } from '@/features/expenses/types';
 import type { RecurringPrefill } from '@/features/recurring/types';
 
@@ -39,7 +40,8 @@ export type RootStackParamList = {
   CategoryExpenses: { category: string; period: string };
   /** Lesson 15: where the money is. */
   Accounts: undefined;
-  AddEditAccount: { accountId?: string } | undefined;
+  /** `type` preselects the type tile: the picker's "Add card" chip opens the form on Credit card. */
+  AddEditAccount: { accountId?: string; type?: AccountType } | undefined;
   /** Lesson 16: the tray behind the bell on Home. */
   Notifications: undefined;
   /** Lesson 18: rules that add transactions and remind you. `loanId` pre-fills an EMI rule. */

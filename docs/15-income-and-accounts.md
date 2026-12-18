@@ -22,11 +22,11 @@ export interface TransactionInput {
   kind: 'expense' | 'income' | 'transfer';
   title: string;
   amount: number;
-  category: ExpenseCategory;      // expense category, income source, or 'transfer'
+  category: ExpenseCategory; // expense category, income source, or 'transfer'
   date: string;
   note: string;
-  accountId: string | null;       // where the money left (or entered, for income)
-  toAccountId: string | null;     // transfers only
+  accountId: string | null; // where the money left (or entered, for income)
+  toAccountId: string | null; // transfers only
 }
 ```
 
@@ -55,7 +55,7 @@ export const selectAllExpenses = createSelector([selectAllTransactions], (items)
 export const selectAllIncome    = createSelector([selectAllTransactions], (items) => items.filter((i) => i.kind === 'income'));
 ```
 
-Everything that existed before (`selectMonthTotal`, the daily chart, the category breakdown, budget lines) derives from `selectAllExpenses`, so it still means *spending* and the budget alerts did not change at all. New selectors build on the income slice, and `selectMonthCashFlow` joins the two:
+Everything that existed before (`selectMonthTotal`, the daily chart, the category breakdown, budget lines) derives from `selectAllExpenses`, so it still means _spending_ and the budget alerts did not change at all. New selectors build on the income slice, and `selectMonthCashFlow` joins the two:
 
 ```ts
 { income, spent, net: income - spent, savingsRate: income > 0 ? round(net / income * 100) : null }
@@ -71,11 +71,11 @@ The list screen is the one place that wants every kind, so it reads `selectTrans
 
 An account document stores three things: a name, a type and an **opening balance**. No running balance. `selectAccountBalances` starts each account at its opening balance and replays every transaction that names it:
 
-| kind | account | toAccount |
-|---|---|---|
-| expense | − amount | |
-| income | + amount | |
-| transfer | − amount | + amount |
+| kind     | account  | toAccount |
+| -------- | -------- | --------- |
+| expense  | − amount |           |
+| income   | + amount |           |
+| transfer | − amount | + amount  |
 
 That is the same "derive, don't store" rule as lesson 07, and it has the same payoff: edit or delete any transaction and every balance is right on the next render, with no reconciliation code anywhere. Net worth is the sum of balances. A credit card's balance goes negative as you spend on it, so it subtracts itself from net worth without a special case; the UI just labels it "owed".
 
@@ -96,3 +96,7 @@ Two small things to notice:
 2. Why does the list's day header show spent and received as two numbers instead of their difference?
 3. Record a transfer from Bank to Cash, then look at the cash-flow card. Why did neither In nor Out change?
 4. A user deletes an account that 40 transactions point to. What does the row show, and where would "reassign them to another account" live?
+
+## Credit cards get their own row (added in lesson 28)
+
+The first build on a real phone made one thing obvious on the transaction form: "Paid from" listed every account in one strip, and a credit card looked exactly like a bank account. `AccountPicker` now draws two strips: the accounts that hold money, and underneath, labelled "Credit cards", the ones that hold money you owe (`isLiability`, the same test the Accounts screen uses to show a card's balance as owed). Each strip ends with an add chip; the cards' chip navigates to `AddEditAccount` with `{ type: 'card' }`, a new optional route param that preselects the type tile. Nothing changed in the data: a card is still an account, spending from it is still an expense, and paying the bill is still a transfer from the bank into the card.

@@ -7,7 +7,8 @@ import { FieldLabel } from '@/components/FieldLabel';
 import { Gradient } from '@/components/Gradient';
 import { colors, radius, spacing, typography } from '@/theme';
 import { selectAccounts } from '../accountsSlice';
-import { ACCOUNT_TYPE_META } from '../types';
+import { isLiability } from '../selectors';
+import { ACCOUNT_TYPE_META, type Account } from '../types';
 
 interface AccountPickerProps {
   label: string;
@@ -21,35 +22,62 @@ interface AccountPickerProps {
 }
 
 /**
- * A horizontal strip of account chips. The last chip always adds a new
- * account, so the first-time user is never stuck on a form that asks for
- * something they have not created yet.
+ * Two horizontal strips of chips: the accounts that HOLD money (cash, bank,
+ * wallet) and, underneath, the credit cards, which hold money you OWE. One
+ * mixed row hid the difference, and "Paid from: card" is the choice people
+ * most often forget to make. Each strip ends with an add chip, so the
+ * first-time user is never stuck on a form asking for something they have
+ * not created; the cards' chip opens the account form on the Credit card
+ * tile (a route param, lesson 28).
+ *
+ * Paying a card bill is a transfer from the bank INTO the card: the card's
+ * negative balance rises towards zero, and nothing is counted as spending
+ * twice (lesson 15).
  */
 export function AccountPicker({ label, value, onChange, allowNone = true, exclude, error }: AccountPickerProps) {
   const navigation = useNavigation();
   const accounts = useAppSelector(selectAccounts).filter((account) => account.id !== exclude);
+  const holdings = accounts.filter((account) => !isLiability(account));
+  const cards = accounts.filter(isLiability);
+
+  const chip = (account: Account) => {
+    const meta = ACCOUNT_TYPE_META[account.type];
+    return (
+      <Chip
+        key={account.id}
+        label={account.name}
+        icon={meta.icon}
+        color={meta.color}
+        selected={value === account.id}
+        onPress={() => onChange(account.id)}
+      />
+    );
+  };
 
   return (
     <View style={styles.wrapper}>
-      <FieldLabel text={label} icon="card-outline" />
+      <FieldLabel text={label} icon="wallet-outline" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {allowNone ? (
           <Chip label="None" icon="remove-circle-outline" selected={value === null} onPress={() => onChange(null)} />
         ) : null}
-        {accounts.map((account) => {
-          const meta = ACCOUNT_TYPE_META[account.type];
-          return (
-            <Chip
-              key={account.id}
-              label={account.name}
-              icon={meta.icon}
-              color={meta.color}
-              selected={value === account.id}
-              onPress={() => onChange(account.id)}
-            />
-          );
-        })}
+        {holdings.map(chip)}
         <Chip label="Add" icon="add" selected={false} onPress={() => navigation.navigate('AddEditAccount')} dashed />
+      </ScrollView>
+
+      <View style={styles.subLabel}>
+        <Ionicons name="card-outline" size={13} color={ACCOUNT_TYPE_META.card.color} />
+        <Text style={styles.subLabelText}>Credit cards</Text>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        {cards.map(chip)}
+        <Chip
+          label={cards.length === 0 ? 'Add credit card' : 'Add card'}
+          icon="add"
+          selected={false}
+          onPress={() => navigation.navigate('AddEditAccount', { type: 'card' })}
+          dashed
+        />
       </ScrollView>
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </View>
@@ -95,13 +123,15 @@ function Chip({ label, icon, selected, onPress, color, dashed }: ChipProps) {
 
 const styles = StyleSheet.create({
   wrapper: { marginBottom: spacing.md },
-  label: {
-    fontSize: typography.small,
-    fontWeight: '600',
-    color: colors.textMuted,
-    marginBottom: spacing.sm,
-  },
   chips: { gap: spacing.sm, paddingVertical: 2 },
+  subLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs + 2,
+  },
+  subLabelText: { fontSize: typography.small, fontWeight: '700', color: colors.textMuted },
   chip: {
     borderRadius: radius.full,
     overflow: 'hidden',
