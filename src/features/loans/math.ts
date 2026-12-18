@@ -11,6 +11,7 @@
 import type { Transaction } from '@/features/expenses/types';
 import { addMonthsClamped, daysBetween } from '@/features/recurring/schedule';
 import { daysInMonth } from '@/utils/format';
+import { round2 } from '@/utils/money';
 import type { Loan } from './types';
 
 export interface LoanSummary {
@@ -41,8 +42,6 @@ export function nextDueFromDay(dueDay: number, today: string): string {
   const next = addMonthsClamped(`${month}-01`, 1).slice(0, 7);
   return `${next}-${String(Math.min(dueDay, daysInMonth(next))).padStart(2, '0')}`;
 }
-
-const round2 = (value: number) => Math.round(value * 100) / 100;
 
 /**
  * Walks the loan from its start date to `today`: add the interest for each gap, subtract each
@@ -86,8 +85,9 @@ export function instalmentsLeft(balance: number, emi: number, annualRate: number
 }
 
 export function summarizeLoan(loan: Loan, payments: Transaction[], today: string): LoanSummary {
-  const paid = payments.reduce((sum, item) => sum + item.amount, 0);
+  const paid = round2(payments.reduce((sum, item) => sum + item.amount, 0));
   const { balance: remaining, interest } = accrue(loan, payments, today);
+  // `remaining` comes out of accrue() rounded to paise (audit M4), so this equality is safe.
   const settled = loan.closed || remaining === 0;
   // Share of everything due so far (what was paid + what is left), so interest does not inflate it.
   const percentPaid = paid + remaining > 0 ? Math.min(100, Math.round((paid / (paid + remaining)) * 100)) : 0;

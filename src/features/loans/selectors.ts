@@ -11,6 +11,7 @@ import { selectAllTransactions } from '@/features/expenses/selectors';
 import type { Transaction } from '@/features/expenses/types';
 import { selectRecurringRules } from '@/features/recurring/recurringSlice';
 import { daysBetween } from '@/features/recurring/schedule';
+import { round2 } from '@/utils/money';
 import { selectLoans } from './loansSlice';
 import { summarizeLoan, type LoanSummary } from './math';
 import type { Loan } from './types';
@@ -23,7 +24,10 @@ export const selectPaymentsByLoan = createSelector([selectAllTransactions], (ite
   const map = new Map<string, Transaction[]>();
   for (const item of items) {
     if (!item.loanId) continue;
-    map.set(item.loanId, [...(map.get(item.loanId) ?? []), item]);
+    // Push into the existing bucket (audit L4): re-spreading the array per item made this quadratic.
+    const bucket = map.get(item.loanId);
+    if (bucket) bucket.push(item);
+    else map.set(item.loanId, [item]);
   }
   return map;
 });
@@ -45,18 +49,20 @@ export interface DebtTotals {
 export const selectDebtTotals = createSelector([selectLoanSummaries], (summaries): DebtTotals => {
   const totals: DebtTotals = { owed: 0, lent: 0, openCount: 0 };
   for (const summary of summaries) {
+    // `remaining` is rounded to paise by loans/math.ts (audit M4), so a settled loan is exactly 0.
     if (summary.loan.closed || summary.remaining === 0) continue;
     totals.openCount += 1;
     if (summary.loan.direction === 'owed') totals.owed += summary.remaining;
     else totals.lent += summary.remaining;
   }
+  totals.owed = round2(totals.owed);
+  totals.lent = round2(totals.lent);
   return totals;
 });
 
 /** Accounts minus what I owe plus what is owed to me: the real net worth. */
-export const selectTotalNetWorth = createSelector(
-  [selectNetWorth, selectDebtTotals],
-  (accounts, debts) => accounts - debts.owed + debts.lent,
+export const selectTotalNetWorth = createSelector([selectNetWorth, selectDebtTotals], (accounts, debts) =>
+  round2(accounts - debts.owed + debts.lent),
 );
 
 export interface UpcomingLoanDue {

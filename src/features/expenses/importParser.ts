@@ -169,7 +169,10 @@ export function planImport(items: TransactionInput[], existing: Transaction[]): 
     // The importer only produces expenses, so an income or transfer with the same title is never a match.
     if (expense.kind !== 'expense') continue;
     const key = keyOf(expense.date, expense.title);
-    pool.set(key, [...(pool.get(key) ?? []), expense]);
+    // Push into the existing bucket (audit L4): re-spreading the array per item made this quadratic.
+    const bucket = pool.get(key);
+    if (bucket) bucket.push(expense);
+    else pool.set(key, [expense]);
   }
 
   const plan: ImportPlan = { adds: [], updates: [], kinds: [] };

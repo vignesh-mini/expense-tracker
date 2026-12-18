@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { TextInput } from '@/components/TextInput';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { selectBudgetLoading, selectExpensesLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';
 import { useDialog } from '@/components/dialog';
 import { IconTile } from '@/components/IconTile';
@@ -18,7 +19,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { requestNotificationPermission } from '@/services/notifications';
 import { colors, radius, shadow, spacing, type, typography } from '@/theme';
 import { currentMonthKey, formatCurrency, sanitizeAmountInput } from '@/utils/format';
-import { saveBudget, selectBudget, selectBudgetSaving, selectBudgetStatus } from '../budgetSlice';
+import { saveBudget, selectBudget, selectBudgetSaving } from '../budgetSlice';
 import type { Budget } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Budget'>;
@@ -47,11 +48,13 @@ function parseLimit(text: string): number | null {
  * loaded; otherwise the fields would start empty and never catch up.
  */
 export function BudgetScreen({ navigation }: Props) {
-  const status = useAppSelector(selectBudgetStatus);
+  // Lesson 26 first-load rule, tightened by the release audit: the caps read expense totals too,
+  // so wait for BOTH slices or the page can show "₹0.00 this month" for a moment.
+  const loading = useAppSelector((state) => selectBudgetLoading(state) || selectExpensesLoading(state));
   const budget = useAppSelector(selectBudget);
 
   // First load (lesson 26): the form in grey rather than a spinner on an empty page.
-  if (status === 'idle' || status === 'loading') {
+  if (loading) {
     return (
       <Screen scroll edges={['bottom']}>
         <SkeletonForm fields={4} />

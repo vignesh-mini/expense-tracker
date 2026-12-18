@@ -1,6 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import type { TextInputRef } from '@/components/TextInput';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
@@ -37,6 +38,10 @@ export function SignUpScreen({ navigation }: Props) {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
+  // One ref per field after the first: each "Next" key focuses the field below (audit M16).
+  const emailRef = useRef<TextInputRef>(null);
+  const passwordRef = useRef<TextInputRef>(null);
+  const confirmRef = useRef<TextInputRef>(null);
 
   function validate(): boolean {
     const next: FieldErrors = {};
@@ -75,9 +80,13 @@ export function SignUpScreen({ navigation }: Props) {
             autoComplete="name"
             textContentType="name"
             returnKeyType="next"
+            // "submit" keeps the keyboard up between fields; the default would dismiss it each time.
+            submitBehavior="submit"
+            onSubmitEditing={() => emailRef.current?.focus()}
             style={styles.input}
           />
           <TextField
+            ref={emailRef}
             leftIcon="mail-outline"
             value={email}
             onChangeText={setEmail}
@@ -88,9 +97,12 @@ export function SignUpScreen({ navigation }: Props) {
             autoComplete="email"
             textContentType="emailAddress"
             returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => passwordRef.current?.focus()}
             style={styles.input}
           />
           <PasswordField
+            ref={passwordRef}
             leftIcon="lock-closed-outline"
             value={password}
             onChangeText={setPassword}
@@ -99,9 +111,12 @@ export function SignUpScreen({ navigation }: Props) {
             autoComplete="new-password"
             textContentType="newPassword"
             returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => confirmRef.current?.focus()}
             style={styles.input}
           />
           <PasswordField
+            ref={confirmRef}
             leftIcon="lock-closed-outline"
             value={confirm}
             onChangeText={setConfirm}

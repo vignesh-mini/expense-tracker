@@ -17,6 +17,7 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useLiveData } from '@/app/useLiveData';
 import { useDialog } from '@/components/dialog';
 import { selectExpensesStatus } from '@/features/expenses/expensesSlice';
+import { selectLedgerUid } from '@/features/household/selectors';
 import { notificationAdded } from '@/features/notifications/notificationsSlice';
 import { sendLocalNotification } from '@/services/notifications';
 import { currentMonthKey, formatCurrency } from '@/utils/format';
@@ -39,9 +40,12 @@ export function useBudgetAlerts(): void {
   const budgetStatus = useAppSelector(selectBudgetStatus);
   const expensesStatus = useAppSelector(selectExpensesStatus);
   const lines = useAppSelector((state) => selectBudgetLines(state, currentMonthKey()));
+  const ledgerUid = useAppSelector(selectLedgerUid);
 
   // useRef, not useState: remembering the last statuses must NOT cause a re-render.
-  const lastSeen = useRef<Map<BudgetKey, BudgetStatus> | null>(null);
+  // The picture is tagged with the ledger it came from (audit M6): after a ledger switch the
+  // other household's caps and spending must not be read as an escalation of mine.
+  const lastSeen = useRef<{ ledgerUid: string | null; statuses: Map<BudgetKey, BudgetStatus> } | null>(null);
 
   // Lesson 23: the budget document is watched live, so a cap edited on another phone alerts here too.
   useLiveData(budgetService.subscribeBudget, budgetLive);
@@ -52,9 +56,10 @@ export function useBudgetAlerts(): void {
     if (budgetStatus !== 'succeeded' || expensesStatus !== 'succeeded') return;
 
     const current = new Map(lines.map((line) => [line.key, line.status]));
-    const previous = lastSeen.current;
-    lastSeen.current = current;
-    if (!previous) return; // first full picture: remember it, do not nag
+    // A picture from another ledger counts as no picture at all.
+    const previous = lastSeen.current?.ledgerUid === ledgerUid ? lastSeen.current.statuses : null;
+    lastSeen.current = { ledgerUid, statuses: current };
+    if (!previous) return; // first full picture of this ledger: remember it, do not nag
 
     const escalated = lines.filter((line) => SEVERITY[line.status] > SEVERITY[previous.get(line.key) ?? 'ok']);
     if (escalated.length === 0) return;
@@ -69,5 +74,5 @@ export function useBudgetAlerts(): void {
     void sendLocalNotification(title, body); // system tray, if permission was granted
     // The in-app tray (lesson 16): what the bell on Home shows, kept on this device.
     dispatch(notificationAdded({ title, body, tone: over ? 'danger' : 'warning', icon: 'wallet-outline' }));
-  }, [lines, budgetStatus, expensesStatus, dialog, dispatch]);
+  }, [lines, budgetStatus, expensesStatus, ledgerUid, dialog, dispatch]);
 }

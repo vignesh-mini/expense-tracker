@@ -17,14 +17,13 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
-  orderBy,
-  query,
   updateDoc,
   writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
+import { deleteInBatches } from '@/services/firestoreBatch';
 import { queued } from '@/services/writes';
 import {
   TRANSACTION_KINDS,
@@ -82,12 +81,10 @@ export function subscribeExpenses(
   onData: (items: Transaction[]) => void,
   onError: (error: unknown) => void,
 ): Unsubscribe {
-  // orderBy on a single field uses Firestore's automatic index, no setup needed.
-  return onSnapshot(
-    query(expensesCollection(uid), orderBy('date', 'desc')),
-    (snapshot) => onData(snapshot.docs.map(toTransaction)),
-    onError,
-  );
+  // No server `orderBy` (audit M3): a query ordered by a field silently drops documents that lack
+  // it. `selectAllTransactions` already sorts (date, createdAt, id), so the server's order was
+  // never what the screen showed anyway.
+  return onSnapshot(expensesCollection(uid), (snapshot) => onData(snapshot.docs.map(toTransaction)), onError);
 }
 
 export async function addExpense(uid: string, input: TransactionInput): Promise<Transaction> {
@@ -169,13 +166,8 @@ export async function deleteExpense(uid: string, id: string): Promise<string> {
   return id;
 }
 
-/** Deletes many documents in atomic batches of 400 (Data tools, lesson 20). Returns the ids removed. */
+/** Deletes many documents in atomic batches of 400 (Data tools, lesson 20; shared helper since audit L1). */
 export async function deleteExpenses(uid: string, ids: string[]): Promise<string[]> {
-  const CHUNK = 400;
-  for (let start = 0; start < ids.length; start += CHUNK) {
-    const batch = writeBatch(getDb());
-    for (const id of ids.slice(start, start + CHUNK)) batch.delete(doc(expensesCollection(uid), id));
-    await queued(batch.commit());
-  }
+  await deleteInBatches(ids.map((id) => doc(expensesCollection(uid), id)));
   return ids;
 }

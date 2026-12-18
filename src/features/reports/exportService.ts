@@ -31,6 +31,17 @@ export async function shareTextFile(
   const file = new File(Paths.cache, fileName);
   file.create({ overwrite: true });
   await file.write(text);
-  await Sharing.shareAsync(file.uri, { mimeType: options.mimeType, dialogTitle: 'Share export', UTI: options.uti });
+  try {
+    await Sharing.shareAsync(file.uri, { mimeType: options.mimeType, dialogTitle: 'Share export', UTI: options.uti });
+  } finally {
+    // Audit L15: an export is the whole ledger in plain text and must not linger in the cache.
+    // `shareAsync` settles once the share sheet hands control back, by which time the receiving
+    // app has copied the file. Failing to delete is not worth failing the share over.
+    try {
+      file.delete();
+    } catch {
+      // already gone, or the OS cleared the cache first
+    }
+  }
   return 'shared';
 }

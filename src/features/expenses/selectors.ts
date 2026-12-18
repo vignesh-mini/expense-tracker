@@ -22,6 +22,8 @@
 import { createSelector } from '@reduxjs/toolkit';
 import type { RootState } from '@/app/store';
 import { datesOfMonth, formatMonthShort, monthsOfYear, shiftMonth } from '@/utils/format';
+import { round2 } from '@/utils/money';
+import { compareText } from '@/utils/order';
 import { getCategoryMeta, selectCategoryMetaMap, type CategoryMetaMap } from '@/features/categories/selectors';
 import { toCashFlow } from './cashFlow';
 import { selectExpenseItems } from './expensesSlice';
@@ -29,8 +31,10 @@ import { SET_ASIDE_CATEGORIES, type ExpenseCategory, type Transaction } from './
 
 export type { CashFlow } from './cashFlow';
 
+// Newest first; the id breaks ties (audit M3) so two rows written in one batch, with the same
+// timestamp, keep a fixed order now that the server no longer sorts the subscription.
 const byNewestFirst = (a: Transaction, b: Transaction) =>
-  b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
+  b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt) || compareText(b.id, a.id);
 
 /** Every kind, newest first: what the list screen shows. */
 export const selectAllTransactions = createSelector([selectExpenseItems], (items) => [...items].sort(byNewestFirst));
@@ -107,7 +111,9 @@ export const selectIncomeForYear = createSelector([selectAllIncome, selectYearAr
   items.filter((item) => item.date.startsWith(year)),
 );
 
-const sumAmounts = (items: Transaction[]) => items.reduce((sum, item) => sum + item.amount, 0);
+// Rounded to paise (audit M4): a float sum of two-decimal amounts can miss by 1e-14, which is
+// enough to turn "left ₹0" into "-₹0.00" and a reached cap into 99%.
+const sumAmounts = (items: Transaction[]) => round2(items.reduce((sum, item) => sum + item.amount, 0));
 
 // "Total" means LIVING spending since lesson 21; set-aside money has its own selectors.
 export const selectMonthTotal = createSelector([selectSpendingForMonth], sumAmounts);
@@ -157,7 +163,7 @@ function summarizeByCategory(items: Transaction[], metaMap: CategoryMetaMap): Ca
       category,
       label: getCategoryMeta(metaMap, category).label,
       color: getCategoryMeta(metaMap, category).color,
-      total,
+      total: round2(total),
       count,
       percent: grandTotal > 0 ? Math.round((total / grandTotal) * 100) : 0,
     }))
@@ -219,7 +225,7 @@ export const selectDailyTotalsForMonth = createSelector(
     return datesOfMonth(month).map((date) => ({
       key: date,
       label: String(Number(date.slice(8))), // "2025-12-07" -> "7"
-      total: totals.get(date) ?? 0,
+      total: round2(totals.get(date) ?? 0),
     }));
   },
 );
@@ -235,7 +241,7 @@ export const selectMonthlyTotalsForYear = createSelector(
     return monthsOfYear(year).map((month) => ({
       key: month,
       label: formatMonthShort(month),
-      total: totals.get(month) ?? 0,
+      total: round2(totals.get(month) ?? 0),
     }));
   },
 );
@@ -268,6 +274,10 @@ function groupByDay(items: Transaction[]): ExpenseSection[] {
     section.data.push(item);
     if (item.kind === 'expense') section.total += item.amount;
     else if (item.kind === 'income') section.income += item.amount;
+  }
+  for (const section of sections) {
+    section.total = round2(section.total);
+    section.income = round2(section.income);
   }
   return sections;
 }
@@ -339,5 +349,6 @@ export const selectMonthCategorySections = createSelector([selectTransactionsFor
       groups.set(item.category, { category: item.category, total: item.amount, data: [item] });
     }
   }
+  for (const group of groups.values()) group.total = round2(group.total);
   return [...groups.values()].sort((a, b) => b.total - a.total);
 });

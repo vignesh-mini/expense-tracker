@@ -24,7 +24,7 @@ A learning project that builds a real, working expense tracker from scratch with
 - Loans and debts in both directions: terms, derived balances from tagged payments, EMI rules, projected finish month, net worth that subtracts what you owe
 - Dashboard: month or year view, spending-by-day / by-month bar chart, daily average, top day, change versus last month, category breakdown
 - Monthly budget with per-category caps: progress bars, over-budget banners, and alerts (in-app dialog + local notification) the moment a cap is crossed
-- Dark navy theme with gradient accents and glassy controls, driven entirely by design tokens
+- Fresh Light theme (pale page, white cards, one deep green, four tint pairs) driven entirely by design tokens, Manrope typeface, skeleton loaders on first load
 
 ## Run it
 
@@ -77,7 +77,9 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 26. [Design refresh](docs/26-design-refresh.md): gradient tones by name, one page gradient, sheened cards, buttons that respond
 27. [Fresh Light redesign](docs/27-fresh-light-redesign.md): a whole new light theme from a written spec, tint pairs, spec rules as pure functions, a profile screen
 28. [Release readiness](docs/28-release-readiness.md): what a build reads that Expo Go ignored, EAS environment variables, a preview APK, the first-install checklist
-29. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+29. [Audit fixes](docs/29-audit-fixes.md): what a code review found and the lesson behind each fix
+30. [Release audit](docs/30-release-audit.md): three reviewers before the store, blockers to UX polish, a four-phase plan
+31. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Project map
 
@@ -86,7 +88,7 @@ App.tsx                         providers only
 src/
   app/        store.ts, hooks.ts, requireUid.ts   Redux wiring
   components/ Button, TextField, DateField, Card, IconTile, PrimaryGradient, Screen…  shared, "dumb" UI
-    charts/   BarChart.tsx                        hand-drawn with react-native-svg
+    charts/   BarChart, FlowChart, ProgressRing   hand-drawn with react-native-svg
   features/
     auth/      types, authService, authSlice, useAuthListener, screens/
     expenses/  types, categories, expensesService, expensesSlice, selectors, screens/, components/
@@ -98,13 +100,19 @@ src/
     notifications/ types, notificationsService, notificationsSlice, useNotificationsSync, screens/
     recurring/ types, schedule (pure), recurringService, recurringSlice, selectors, useRecurringProcessor, screens/
     loans/     types, math (pure), emiRule, loansService, loansSlice, selectors, useLoansLoader, screens/
+    goals/     types, math (pure), goalsService, goalsSlice, selectors, useGoalsLoader, screens/, components/
+    reports/   trends + csv (pure), exportService (the only expo-file-system/expo-sharing importer), screens/
+    backup/    backup (pure), backupFiles, backupService, screens/
+    household/ types, ledger (pure), householdService, householdSlice, selectors, useHouseholdLoader, screens/
+    profile/   stats (pure), profileService, profilePhoto (the only expo-image-picker importer), screens/, components/
     settings/  screens/
   navigation/ types.ts, AppTabs.tsx, FloatingTabBar.tsx, RootNavigator.tsx
-  services/   firebase.ts (lazy init), firebaseErrors.ts, notifications.ts
+  services/   firebase.ts (lazy init), firebaseErrors.ts, writes.ts (queued writes), notifications.ts
   theme/      colours, gradients, shadow, spacing, radius, typography
   types/      TypeScript augmentations
   utils/      pure helpers (format.ts)
 design/       source artwork (logo, background, wordmark originals; not bundled)
 docs/         the lessons
+scripts/      make-icons.js: every icon PNG is cut from assets/emblem.png
 firestore.rules                 paste into the Firebase console
 ```

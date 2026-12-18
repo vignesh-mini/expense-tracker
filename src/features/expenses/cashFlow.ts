@@ -8,6 +8,8 @@
  * moved into a SIP on purpose or simply never left the account. The savings
  * rate is saved / income, the number personal-finance advice is written in.
  */
+import { round2 } from '@/utils/money';
+
 export interface CashFlow {
   income: number;
   /** living expenses: every expense except the set-aside categories */
@@ -23,12 +25,14 @@ export interface CashFlow {
 }
 
 export function toCashFlow(income: number, spent: number, setAside: number): CashFlow {
-  const saved = income - spent;
+  // Rounded to paise (audit M4): 100 - 8.21 is 91.78999999999999 in binary floats, and a month
+  // that balanced exactly would otherwise show "left" as a negative crumb.
+  const saved = round2(income - spent);
   return {
     income,
     spent,
     setAside,
-    left: saved - setAside,
+    left: round2(saved - setAside),
     saved,
     savingsRate: income > 0 ? Math.round((saved / income) * 100) : null,
   };

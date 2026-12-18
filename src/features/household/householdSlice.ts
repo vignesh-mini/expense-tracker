@@ -47,8 +47,11 @@ type ThunkConfig = { state: RootState; rejectValue: string };
  * it already a member?) and the lookup; the screen only validates the shape.
  * Household writes always use the user's OWN uid (requireUid), never the
  * ledger being viewed: you can only share what is yours.
+ *
+ * The write thunks resolve with nothing (audit M5): the household document is
+ * live, so the snapshot after the write is the only writer of `household`.
  */
-export const addMemberByEmail = createAsyncThunk<Household, string, ThunkConfig>(
+export const addMemberByEmail = createAsyncThunk<void, string, ThunkConfig>(
   'household/addMember',
   async (email, { getState, rejectWithValue }) => {
     try {
@@ -59,7 +62,7 @@ export const addMemberByEmail = createAsyncThunk<Household, string, ThunkConfig>
       if (!member) return rejectWithValue('No account with that email. They need to sign in to the app once first.');
       if (member.uid === uid) return rejectWithValue('That is your own account.');
       if (state.household.household.members.includes(member.uid)) return rejectWithValue('Already a member.');
-      return await householdService.addMember({
+      await householdService.addMember({
         owner,
         household: state.household.household,
         defaultName: defaultHouseholdName(owner.displayName),
@@ -71,12 +74,12 @@ export const addMemberByEmail = createAsyncThunk<Household, string, ThunkConfig>
   },
 );
 
-export const removeMember = createAsyncThunk<Household, string, ThunkConfig>(
+export const removeMember = createAsyncThunk<void, string, ThunkConfig>(
   'household/removeMember',
   async (memberUid, { getState, rejectWithValue }) => {
     try {
       const state = getState();
-      return await householdService.removeMember(requireUid(state), state.household.household, memberUid);
+      await householdService.removeMember(requireUid(state), state.household.household, memberUid);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -95,12 +98,12 @@ export const leaveHousehold = createAsyncThunk<void, string, ThunkConfig>(
   },
 );
 
-export const renameHousehold = createAsyncThunk<Household, string, ThunkConfig>(
+export const renameHousehold = createAsyncThunk<void, string, ThunkConfig>(
   'household/rename',
   async (name, { getState, rejectWithValue }) => {
     try {
       const state = getState();
-      return await householdService.renameHousehold(requireUid(state), state.household.household, name.trim());
+      await householdService.renameHousehold(requireUid(state), state.household.household, name.trim());
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }
@@ -147,10 +150,11 @@ const householdSlice = createSlice({
         state.saving = true;
         state.error = null;
       })
-      // The household document is live, so the payload is only a convenience for the optimistic moment.
-      .addMatcher(isFulfilled(addMemberByEmail, removeMember, renameHousehold), (state, action) => {
+      // Two-writers rule (lesson 23, audit M5): `household` is written by the live snapshot only. The
+      // local write shows up through it at once (latency compensation), and if the server later
+      // rejects the write, the snapshot rolls it back, which a copy from the payload would not.
+      .addMatcher(isFulfilled(addMemberByEmail, removeMember, renameHousehold), (state) => {
         state.saving = false;
-        state.household = action.payload;
       })
       .addMatcher(isRejected(addMemberByEmail, removeMember, renameHousehold), (state, action) => {
         state.saving = false;

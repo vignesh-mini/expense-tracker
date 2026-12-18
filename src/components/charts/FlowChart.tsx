@@ -105,18 +105,12 @@ export function FlowChart({ data, highlightKey, height = 200 }: FlowChartProps) 
                       height={baseline - y(point.income)}
                       rx={2}
                       fill="none"
-                      stroke={colors.success}
+                      stroke={colors.primary}
                       strokeWidth={1.5}
                     />
                   ) : null}
                   {point.spent > 0 ? (
-                    <Rect
-                      x={xOut(i)}
-                      y={spentTop}
-                      width={barWidth}
-                      height={baseline - spentTop}
-                      fill={colors.primary}
-                    />
+                    <Rect x={xOut(i)} y={spentTop} width={barWidth} height={baseline - spentTop} fill={colors.danger} />
                   ) : null}
                   {point.setAside > 0 ? (
                     <Rect
@@ -124,7 +118,7 @@ export function FlowChart({ data, highlightKey, height = 200 }: FlowChartProps) 
                       y={stackTop}
                       width={barWidth}
                       height={spentTop - stackTop}
-                      fill={colors.success}
+                      fill={colors.setAside}
                     />
                   ) : null}
                   <SvgText
@@ -153,8 +147,8 @@ export function FlowChart({ data, highlightKey, height = 200 }: FlowChartProps) 
       </Pressable>
       <View style={styles.legend}>
         <LegendItem label="in" outline />
-        <LegendItem label="spent" color={colors.primary} />
-        <LegendItem label="set aside" color={colors.success} />
+        <LegendItem label="spent" color={colors.danger} />
+        <LegendItem label="set aside" color={colors.setAside} />
       </View>
     </View>
   );
@@ -194,6 +188,6 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', gap: spacing.md, justifyContent: 'center', marginTop: spacing.xs },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   swatch: { width: 10, height: 10, borderRadius: 2 },
-  swatchOutline: { borderWidth: 1.5, borderColor: colors.success },
+  swatchOutline: { borderWidth: 1.5, borderColor: colors.primary },
   legendText: { fontSize: 11, color: colors.textMuted },
 });

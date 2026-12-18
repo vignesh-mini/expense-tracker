@@ -1,5 +1,5 @@
 import { useNavigation, usePreventRemove } from '@react-navigation/native';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useDialog } from '@/components/dialog';
 
 /**
@@ -39,4 +39,24 @@ export function useUnsavedGuard(dirty: boolean, what = 'entry'): () => void {
   return useCallback(() => {
     released.current = true;
   }, []);
+}
+
+/** The values a form keeps in state: strings, numbers, flags and nullable ids, nothing nested. */
+type Draft = Record<string, string | number | boolean | null>;
+
+/**
+ * The common case of the guard (release audit M13): a form whose inputs all live in `useState`.
+ * Pass them as ONE flat object on every render; the first render's values are the baseline, and
+ * the form is dirty while any field differs from it. Comparing the whole draft is the point: the
+ * first version only watched the typed fields, so changing the category, date, account or goal and
+ * pressing Back lost the change without asking.
+ *
+ * Returns `release`, exactly like `useUnsavedGuard`.
+ */
+export function useUnsavedDraft<T extends Draft>(draft: T, what = 'entry'): () => void {
+  // useState with the first draft (not useRef) because the baseline is part of what this render
+  // derives from; it is never updated, so the initialiser runs once and the object stays put.
+  const [initial] = useState(draft);
+  const dirty = (Object.keys(draft) as (keyof T)[]).some((key) => draft[key] !== initial[key]);
+  return useUnsavedGuard(dirty, what);
 }

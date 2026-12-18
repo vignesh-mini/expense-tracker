@@ -61,6 +61,21 @@ describe('summarizeGoal', () => {
     expect(summary.monthsLeft).toBeNull();
   });
 
+  it('is done when two-decimal contributions reach the target in float arithmetic (audit M4)', () => {
+    const hundred: Goal = { ...goal, targetAmount: 100, startingAmount: 0, targetDate: null };
+    // 33.33 + 33.33 + 33.34 happens to be exact in binary floats; 0.02 + 64.07 + 35.91 is 99.99999999999999.
+    for (const amounts of [
+      [33.33, 33.33, 33.34],
+      [0.02, 64.07, 35.91],
+    ]) {
+      const summary = summarizeGoal(hundred, amounts.map(contribution), '2026-12-14');
+      expect(summary.saved).toBe(100);
+      expect(summary.remaining).toBe(0);
+      expect(summary.percent).toBe(100);
+      expect(summary.done).toBe(true);
+    }
+  });
+
   it('paces against one month when the date is this month', () => {
     const summary = summarizeGoal({ ...goal, targetDate: '2026-12-20' }, [], '2026-12-14');
     expect(summary.monthsLeft).toBe(1);

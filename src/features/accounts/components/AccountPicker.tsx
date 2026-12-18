@@ -19,6 +19,12 @@ interface AccountPickerProps {
   /** hide one account, e.g. the "from" side when picking "to" */
   exclude?: string | null;
   error?: string;
+  /**
+   * Offer the "Credit cards" strip even when there are no cards yet (its only chip is then
+   * "Add credit card"). Income forms pass false: money is rarely RECEIVED into a card, so the
+   * strip only appears there if a card already exists (release audit L12).
+   */
+  showCards?: boolean;
 }
 
 /**
@@ -34,11 +40,21 @@ interface AccountPickerProps {
  * negative balance rises towards zero, and nothing is counted as spending
  * twice (lesson 15).
  */
-export function AccountPicker({ label, value, onChange, allowNone = true, exclude, error }: AccountPickerProps) {
+export function AccountPicker({
+  label,
+  value,
+  onChange,
+  allowNone = true,
+  exclude,
+  error,
+  showCards = true,
+}: AccountPickerProps) {
   const navigation = useNavigation();
   const accounts = useAppSelector(selectAccounts).filter((account) => account.id !== exclude);
   const holdings = accounts.filter((account) => !isLiability(account));
   const cards = accounts.filter(isLiability);
+  // An existing card is always offered (a refund can land on one); the empty strip is opt-out.
+  const cardsStrip = cards.length > 0 || showCards;
 
   const chip = (account: Account) => {
     const meta = ACCOUNT_TYPE_META[account.type];
@@ -65,20 +81,24 @@ export function AccountPicker({ label, value, onChange, allowNone = true, exclud
         <Chip label="Add" icon="add" selected={false} onPress={() => navigation.navigate('AddEditAccount')} dashed />
       </ScrollView>
 
-      <View style={styles.subLabel}>
-        <Ionicons name="card-outline" size={13} color={ACCOUNT_TYPE_META.card.color} />
-        <Text style={styles.subLabelText}>Credit cards</Text>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {cards.map(chip)}
-        <Chip
-          label={cards.length === 0 ? 'Add credit card' : 'Add card'}
-          icon="add"
-          selected={false}
-          onPress={() => navigation.navigate('AddEditAccount', { type: 'card' })}
-          dashed
-        />
-      </ScrollView>
+      {cardsStrip ? (
+        <>
+          <View style={styles.subLabel}>
+            <Ionicons name="card-outline" size={13} color={ACCOUNT_TYPE_META.card.color} />
+            <Text style={styles.subLabelText}>Credit cards</Text>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            {cards.map(chip)}
+            <Chip
+              label={cards.length === 0 ? 'Add credit card' : 'Add card'}
+              icon="add"
+              selected={false}
+              onPress={() => navigation.navigate('AddEditAccount', { type: 'card' })}
+              dashed
+            />
+          </ScrollView>
+        </>
+      ) : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </View>
   );
@@ -98,6 +118,9 @@ function Chip({ label, icon, selected, onPress, color, dashed }: ChipProps) {
     <Pressable
       onPress={onPress}
       style={[styles.chip, selected && styles.chipSelected, dashed && styles.chipDashed]}
+      // A 36px chip plus 4px of slop each side is the 44px touch target (release audit M17); the
+      // strip pads 4px so the slop stays inside the scroll view, where touches are delivered.
+      hitSlop={{ top: 4, bottom: 4 }}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       accessibilityLabel={label}
@@ -123,7 +146,7 @@ function Chip({ label, icon, selected, onPress, color, dashed }: ChipProps) {
 
 const styles = StyleSheet.create({
   wrapper: { marginBottom: spacing.md },
-  chips: { gap: spacing.sm, paddingVertical: 2 },
+  chips: { gap: spacing.sm, paddingVertical: 4 },
   subLabel: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -133,6 +156,7 @@ const styles = StyleSheet.create({
   },
   subLabelText: { fontSize: typography.small, fontWeight: '700', color: colors.textMuted },
   chip: {
+    minHeight: 36,
     borderRadius: radius.full,
     overflow: 'hidden',
     borderWidth: 1,

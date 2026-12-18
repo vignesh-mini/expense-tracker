@@ -21,6 +21,10 @@ export function SetupRequiredScreen() {
         <Text style={styles.hint}>
           EXPO_PUBLIC_* variables are inlined at bundle time, so a restart with --clear is required after editing .env.
         </Text>
+        <Text style={styles.hint}>
+          EAS build (lesson 28): the same values must be pushed once with `eas env:push --environment preview
+          --environment production --path .env`, because .env never leaves your machine.
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );

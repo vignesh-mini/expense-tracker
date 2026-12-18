@@ -4,17 +4,17 @@ Date: 18 Dec 2026, at commit `03e63a9`. Three read-only reviewers (UI/UX, code a
 
 ## Automated checks, as found
 
-- [ ] `npm run typecheck` FAILS: `src/navigation/FloatingTabBar.tsx` reads `colors.glassFill` and `colors.glassBorder`, which the theme no longer has (the merge `b60dc74` kept the tab bar from one branch and the theme from the other). The gate is red, so an EAS build would fail too.
-- [ ] `expo-doctor`: `node_modules` drifted from the lockfile (`expo` 58.1.3 installed vs 58.1.4 locked, same for `expo-notifications` and `jest-expo`). `npm ci` fixes it; add `expo-doctor` to `npm run check`.
-- [ ] Dependencies: `expo-linear-gradient` is installed and autolinked but imported nowhere (Gradient is a plain View since lesson 27). `jest`, `jest-expo`, `@types/jest`, `prettier`, `eslint-config-prettier`, `eslint-plugin-prettier` sit in `dependencies` instead of `devDependencies`.
-- [ ] Docs: `docs/00-start-here.md` starts with a stray table row above the heading; `README.md` lists no lesson 29 and still says "dark navy theme"; the project map predates lessons 20–28.
-- [ ] Two screens do one job: `App.tsx` already renders `SetupRequiredScreen` when Firebase is not configured, so lesson 28's `NotConfiguredScreen` in `RootNavigator` is unreachable. Keep one.
+- [x] `npm run typecheck` FAILS: `src/navigation/FloatingTabBar.tsx` reads `colors.glassFill` and `colors.glassBorder`, which the theme no longer has (the merge `b60dc74` kept the tab bar from one branch and the theme from the other). The gate is red, so an EAS build would fail too.
+- [x] `expo-doctor`: `node_modules` drifted from the lockfile (`expo` 58.1.3 installed vs 58.1.4 locked, same for `expo-notifications` and `jest-expo`). `npm ci` fixes it; add `expo-doctor` to `npm run check`.
+- [x] Dependencies: `expo-linear-gradient` is installed and autolinked but imported nowhere (Gradient is a plain View since lesson 27). `jest`, `jest-expo`, `@types/jest`, `prettier`, `eslint-config-prettier`, `eslint-plugin-prettier` sit in `dependencies` instead of `devDependencies`.
+- [x] Docs: `docs/00-start-here.md` starts with a stray table row above the heading; `README.md` lists no lesson 29 and still says "dark navy theme"; the project map predates lessons 20–28.
+- [x] Two screens do one job: `App.tsx` already renders `SetupRequiredScreen` when Firebase is not configured, so lesson 28's `NotConfiguredScreen` in `RootNavigator` is unreachable. Keep one.
 
 ## Blockers for a Play Store listing
 
 - [ ] **B1. No in-app account deletion.** Play's User Data policy requires it for any app with sign-up; "Delete all data" in Data tools is not enough, and a web URL for deletion requests must be declared too. Flow: Profile → "Delete account" → confirm with password → `reauthenticateWithCredential` → wipe the user's tree client-side (the five collections in 400-batches, the four settings docs, `profiles/{uid}`, leave every household, remove every member) → `deleteUser`.
 - [ ] **B2. No privacy policy.** No URL, no file. Needed for the listing and the Data safety form. Write it (email, name, optional photo, user-entered financial records, household sharing, Firebase as processor, retention, deletion, contact), host it on GitHub Pages, link it from Sign-up, the Settings footer and the listing.
-- [ ] **B3. The typecheck failure above.** Trivial, but it blocks everything.
+- [x] **B3. The typecheck failure above.** Trivial, but it blocks everything.
 
 ## High
 
@@ -23,35 +23,35 @@ Date: 18 Dec 2026, at commit `03e63a9`. Three read-only reviewers (UI/UX, code a
 - [ ] **H3. A household member can overwrite the owner's profile photo.** `users/{uid}/settings/{docId}` allows member writes for every doc except `household`, and the photo lives in `settings/profile`. Fix: members may write only `budget` and `categories`.
 - [ ] **H4. Reminders never fire on Android 13+ unless the user once saved a budget.** `POST_NOTIFICATIONS` is a runtime permission and the only request lives in `BudgetScreen`; `scheduleReminder` returns silently when denied. Fix: request when a rule with a reminder is saved; show "Notifications are off — Open settings" on the Recurring screen when denied; give reminders their own channel (everything posts on `budget-alerts` today, so muting one mutes the other).
 - [ ] **H5. Offline saves can be lost while the strip says "syncs when you are back".** The Firebase JS SDK has a memory-only Firestore cache on React Native; `queued` resolves after 2.5 s; if Android kills the app before it reconnects, the write is gone, and the AsyncStorage cache even shows the entry once more on the next launch before the first server snapshot removes it. Fix (smallest honest step): copy that says "keep the app open until it syncs" plus an unsynced badge from `SnapshotMetadata.hasPendingWrites`; the full fix is an AsyncStorage outbox replayed on launch (every write is `setDoc` by id, so replay is idempotent).
-- [ ] **H6. FlowChart draws "spent" and "set aside" in the same colour.** `colors.primary` and `colors.success` are both `#0B8A5F`, so the stacked bar has two identical segments and the legend two identical swatches, while CashFlowCard on the same screen uses danger for spent and `setAside` amber. Fix: spent → `danger`, set aside → `setAside`, income outline → `primary`.
-- [ ] **H7. Expenses tab flashes "₹0.00 / 0 transactions" on first load.** The hero summary renders unconditionally; only the list gets `SkeletonRows`, and `isFirstLoad` is re-derived by hand instead of `selectExpensesLoading`. Budget has the same gap (`selectBudgetStatus` only, while it reads expense totals).
-- [ ] **H8. Writes built from a `cached` slice can erase data.** `addCustomCategory` writes the whole array back with `setDoc` from `state.categories.items`; Data tools delete "all" from possibly cached lists; `planImport` runs against possibly cached items. `loadingSelectors` treats `cached` as loaded, and AGENTS says `cached` must not be acted on. Fix: these thunks reject with "Still syncing, try again" unless the slice is `succeeded`; categories move to `updateDoc` + `arrayUnion`.
-- [ ] **H9. OS reminder rescheduling race.** `useRecurringProcessor` awaits `cancelAllReminders()` then schedules in a loop but checks `cancelled` once, before the loop; a newer run's cancel-all can land mid-loop, after which the older run keeps scheduling its stale set. Fix: check `cancelled` after every `await`.
-- [ ] **H10. Household name overwritten on a tap-in/tap-out.** `HouseholdScreen` seeds `name` with `useState` on the first render, which happens while the household doc is still loading, so the default name wins; `onBlur={onRename}` then renames the real household. Fix: mount the form only after `householdStatus === 'succeeded'`.
-- [ ] **H11. Selected goal colour is invisible.** The selected swatch is a 3px white ring on the pale page, and its accessibility label is a hex code. Fix: ink ring plus a white check inside the disc; name the colours.
+- [x] **H6. FlowChart draws "spent" and "set aside" in the same colour.** `colors.primary` and `colors.success` are both `#0B8A5F`, so the stacked bar has two identical segments and the legend two identical swatches, while CashFlowCard on the same screen uses danger for spent and `setAside` amber. Fix: spent → `danger`, set aside → `setAside`, income outline → `primary`.
+- [x] **H7. Expenses tab flashes "₹0.00 / 0 transactions" on first load.** The hero summary renders unconditionally; only the list gets `SkeletonRows`, and `isFirstLoad` is re-derived by hand instead of `selectExpensesLoading`. Budget has the same gap (`selectBudgetStatus` only, while it reads expense totals).
+- [x] **H8. Writes built from a `cached` slice can erase data.** `addCustomCategory` writes the whole array back with `setDoc` from `state.categories.items`; Data tools delete "all" from possibly cached lists; `planImport` runs against possibly cached items. `loadingSelectors` treats `cached` as loaded, and AGENTS says `cached` must not be acted on. Fix: these thunks reject with "Still syncing, try again" unless the slice is `succeeded`; categories move to `updateDoc` + `arrayUnion`.
+- [x] **H9. OS reminder rescheduling race.** `useRecurringProcessor` awaits `cancelAllReminders()` then schedules in a loop but checks `cancelled` once, before the loop; a newer run's cancel-all can land mid-loop, after which the older run keeps scheduling its stale set. Fix: check `cancelled` after every `await`.
+- [x] **H10. Household name overwritten on a tap-in/tap-out.** `HouseholdScreen` seeds `name` with `useState` on the first render, which happens while the household doc is still loading, so the default name wins; `onBlur={onRename}` then renames the real household. Fix: mount the form only after `householdStatus === 'succeeded'`.
+- [x] **H11. Selected goal colour is invisible.** The selected swatch is a 3px white ring on the pale page, and its accessibility label is a hex code. Fix: ink ring plus a white check inside the disc; name the colours.
 
 ## Medium
 
-- [ ] M1. Failed subscriptions are invisible: `loadingSelectors` treats `failed` as loaded, so permission-denied or a network failure shows zeros and empty states everywhere except the Expenses list. One `selectAnyLiveError` + a banner under the connectivity strip.
+- [x] M1. Failed subscriptions are invisible: `loadingSelectors` treats `failed` as loaded, so permission-denied or a network failure shows zeros and empty states everywhere except the Expenses list. One `selectAnyLiveError` + a banner under the connectivity strip.
 - [ ] M2. Implicit ledger fallback (owner removed me) switches `selectLedgerUid` without `ledgerSwitched`, so slices keep the household's rows and the cache writer can store them under my own uid. Dispatch `ledgerSwitched(null)` when the active choice disappears from memberships; persist the resolved uid, not the raw choice.
-- [ ] M3. `orderBy('createdAt')` hides any document without that field, and restore writes records verbatim (a partial backup record is written but never shown). Default `createdAt` on restore; drop the server `orderBy` and sort in the selector (expenses already do).
-- [ ] M4. Float equality decides "done" and "settled" (`remaining === 0` in goals and loans; raw float sums). Round money sums to 2 dp in the pure modules.
-- [ ] M5. `processRecurring.fulfilled` patches `items` with `Object.assign`, and three household thunks set `state.household` from their payload: both break the two-writers rule and would leave a rejected late write in place until the next snapshot. Delete the patches.
-- [ ] M6. Budget alerts fire spuriously after a ledger switch because `lastSeen` survives it. Reset it when `selectLedgerUid` changes.
+- [x] M3. `orderBy('createdAt')` hides any document without that field, and restore writes records verbatim (a partial backup record is written but never shown). Default `createdAt` on restore; drop the server `orderBy` and sort in the selector (expenses already do).
+- [x] M4. Float equality decides "done" and "settled" (`remaining === 0` in goals and loans; raw float sums). Round money sums to 2 dp in the pure modules.
+- [x] M5. `processRecurring.fulfilled` patches `items` with `Object.assign`, and three household thunks set `state.household` from their payload: both break the two-writers rule and would leave a rejected late write in place until the next snapshot. Delete the patches.
+- [x] M6. Budget alerts fire spuriously after a ledger switch because `lastSeen` survives it. Reset it when `selectLedgerUid` changes.
 - [ ] M7. Household rename/add/remove write the whole document from Redux state (`batch.set`), so a concurrent "Leave" gets undone. Use `updateDoc` with `arrayUnion`/`arrayRemove` and dotted `memberDetails.<uid>` fields.
 - [ ] M8. `android:allowBackup` is true: Android Auto Backup uploads AsyncStorage, i.e. the Firebase refresh token and the whole financial cache. Set `android.allowBackup: false`.
 - [ ] M9. Permissions nobody uses: `SYSTEM_ALERT_WINDOW`, `READ/WRITE_EXTERNAL_STORAGE`. Add them to `android.blockedPermissions`. Check the built AAB for `uses-feature android.hardware.camera` without `required="false"` (it would hide the app from camera-less devices).
 - [ ] M10. The package name `com.vignesh_128.kanakuvazhakuvm` is permanent after the first Play upload. Decide now.
 - [ ] M11. Rules are deployed by hand and nothing tests them. Add `firebase.json`, `firebase deploy --only firestore:rules` to the release checklist, rule tests with `@firebase/rules-unit-testing`; tighten the membership index (anyone can make a "Shared ledger" row appear in anyone's app) and `leavingOnly` (the leaver may rewrite everyone's `memberDetails`).
 - [ ] M12. No crash reporting and no global JS error handler; `ErrorBoundary` only catches render errors and `console.warn`s. `@sentry/react-native` has an Expo config plugin; optional for a learning app, expected for a store app.
-- [ ] M13. Unsaved-changes guard covers only the two expense forms, and its dirty check ignores category, date, account and goal. Wire `useUnsavedGuard` into the recurring, loan, goal and account forms; compare the whole input.
+- [x] M13. Unsaved-changes guard covers only the two expense forms, and its dirty check ignores category, date, account and goal. Wire `useUnsavedGuard` into the recurring, loan, goal and account forms; compare the whole input.
 - [ ] M14. Add and Delete have four recipes: Expenses FAB + an unexplained mini FAB; Accounts/Loans/Recurring/Goals put Add AFTER the list (scroll to the end with 8+ rows); Delete is a small chip on one form and a full-width button on four. Pick one of each (headerRight Add like LoanDetail; small danger chip "Delete").
 - [ ] M15. Three list-row recipes (bordered `radius.lg` rows vs borderless shadowed cards vs edge-highlight rows). One `ListRow`.
-- [ ] M16. `returnKeyType="next"` without `onSubmitEditing` on Login, SignUp, Recurring, Loan and Goal forms: "Next" dismisses the keyboard. Add refs and focus the next field (AddMultipleExpenses shows the pattern).
-- [ ] M17. Touch targets under 44px without `hitSlop`: category dropdown pill and chips, method chips, remind chips, account/goal picker chips, goal swatches, new-category icon tiles, the opening-balance sign toggle.
+- [x] M16. `returnKeyType="next"` without `onSubmitEditing` on Login, SignUp, Recurring, Loan and Goal forms: "Next" dismisses the keyboard. Add refs and focus the next field (AddMultipleExpenses shows the pattern).
+- [x] M17. Touch targets under 44px without `hitSlop`: category dropdown pill and chips, method chips, remind chips, account/goal picker chips, goal swatches, new-category icon tiles, the opening-balance sign toggle.
 - [ ] M18. iOS modal forms (`presentation: 'modal'`) have no visible close button, and the swipe-down is intercepted while dirty. Add a `headerLeft` close.
-- [ ] M19. Busy states missing on Household Remove / Leave (double tap = two requests); rename on blur gives no feedback.
-- [ ] M20. The Expenses title sits 16px higher than the other tabs (`padded={false}` + `paddingTop: 10`); the next-month arrow is never disabled there while Insights disables it on the current month.
+- [x] M19. Busy states missing on Household Remove / Leave (double tap = two requests); rename on blur gives no feedback.
+- [x] M20. The Expenses title sits 16px higher than the other tabs (`padded={false}` + `paddingTop: 10`); the next-month arrow is never disabled there while Insights disables it on the current month.
 - [ ] M21. Home's hero is not a door (only the empty-state chip navigates), and Loans is reachable only from Settings or a due row.
 - [ ] M22. Play listing: write the description as "track loans you have taken or given", keep "loan" out of the title, declare no financial features, target audience 18+, supply a test login under App access.
 - [ ] M23. Submission: `submit.production` is empty; create the Play service account (JSON gitignored: add `play-service-account*.json`), download the EAS keystore once into a password manager, enrol in Play App Signing on the first upload.
@@ -59,21 +59,21 @@ Date: 18 Dec 2026, at commit `03e63a9`. Three read-only reviewers (UI/UX, code a
 
 ## Low
 
-- [ ] L1. Bulk deletes in accounts/recurring/loans/goals services are one `writeBatch` with no 500-op cap (expenses chunk correctly).
+- [x] L1. Bulk deletes in accounts/recurring/loans/goals services are one `writeBatch` with no 500-op cap (expenses chunk correctly).
 - [ ] L2. Writes that bypass `queued` spin forever offline: profile photo, restore, household writes. Wrap the photo; say "needs a connection" for the rest.
-- [ ] L3. A write rejected after the 2.5 s wait vanishes without feedback (lesson 29's "still open"). Route the late rejection to `notificationAdded({ tone: 'danger' })`.
-- [ ] L4. Quadratic grouping (`map.set(k, [...(map.get(k) ?? []), item])`) in loans/goals selectors and the import parser.
-- [ ] L5. Inline `renderItem` in NotificationsScreen defeats the row's `memo`.
+- [x] L3. A write rejected after the 2.5 s wait vanishes without feedback (lesson 29's "still open"). Route the late rejection to `notificationAdded({ tone: 'danger' })`.
+- [x] L4. Quadratic grouping (`map.set(k, [...(map.get(k) ?? []), item])`) in loans/goals selectors and the import parser.
+- [x] L5. Inline `renderItem` in NotificationsScreen defeats the row's `memo`.
 - [ ] L6. Expenses list re-sums per-section totals after filtering inside the screen; move "filter then total" into a tested pure function.
 - [ ] L7. Rule loops are bounded by `MAX_OCCURRENCES`, not dates, and `planProcessing` re-walks from the rule's start on every snapshot.
-- [ ] L8. `notificationsLoaded` replaces the tray, dropping a notification raised before the load finished.
+- [x] L8. `notificationsLoaded` replaces the tray, dropping a notification raised before the load finished.
 - [ ] L9. Accessibility: a few Pressables without roles (Back to this month, clear search, Remove), the sign toggle reads "−"/"+", no `maxFontSizeMultiplier` anywhere (hero amounts and the tab pill clip at 200% font size).
 - [ ] L10. Font sizes re-typed instead of `type.*` (Accounts/LoanDetail balance, Profile name, DialogCard, EmptyState, Reports, Home badge); signs and arrows hand-built outside `utils/format.ts`.
 - [ ] L11. Wording drift: "Spent / Income / Transfers" chips vs "Expense / Income / Transfer" segments; "Recurring & reminders" row vs "Recurring" title.
-- [ ] L12. `AccountPicker` always shows the Credit cards strip, even for "Received into"; ImportExpenses wraps it in a Card with a second title.
+- [x] L12. `AccountPicker` always shows the Credit cards strip, even for "Received into"; ImportExpenses wraps it in a Card with a second title.
 - [ ] L13. `fontFamily: 'monospace'` in ImportExpenses and ErrorBoundary is not an iOS family; FlowChart labels are SVG text in the system font with a guessed tooltip width.
-- [ ] L14. Loan form lacks `autoFocus`; Settings section headers show a bare count.
-- [ ] L15. Export/backup files in `Paths.cache` are never deleted after sharing.
+- [x] L14. Loan form lacks `autoFocus`; Settings section headers show a bare count.
+- [x] L15. Export/backup files in `Paths.cache` are never deleted after sharing.
 - [ ] L16. No `expo-updates`: every JS fix is a store release. Decide before 1.0 (adding it changes the native build).
 - [ ] L17. Store assets missing: 512px icon under 1 MB, 1024×500 feature graphic, screenshots; extend `make-icons.js`.
 - [ ] L18. Versioning and changelog: `version` lives in `app.json` and `package.json`; no `CHANGELOG.md`; no release section in the README.
@@ -99,3 +99,34 @@ Date: 18 Dec 2026, at commit `03e63a9`. Three read-only reviewers (UI/UX, code a
 - **Phase B, security rules (republish afterwards):** H1, H2, H3, M7, M11.
 - **Phase C, Play requirements (lesson 31):** B1, B2, H4, H5, M8, M9, M10, M22, M23, M24, L16, L17, L18.
 - **Phase D, UX consistency:** M14, M15, M18, M19, M21, L6, L9, L10, L11, L13, the first-time-user list.
+
+## Phase A, done (18 Dec 2026)
+
+Twenty-seven items, no product decisions. The lessons behind them, one line each:
+
+- **Builds break at merges, not at edits.** The tab bar kept one branch's translucent pill and lost the other branch's tokens; `npm run check` is the merge gate too. The pill is opaque white for good (lesson 27 note).
+- **One job, one screen.** `App.tsx` already showed `SetupRequiredScreen` for a missing config; lesson 28's second screen was unreachable and is gone. The kept one now names the EAS fix.
+- **A write BUILT FROM a list must use the list the server confirmed.** `requireSynced(status, what)` in `loadingSelectors.ts` throws "Still syncing…" while a slice is `cached`; the category, delete-all, import and restore paths call it. Categories append with `arrayUnion` inside a merge-set, so two devices never overwrite each other's array.
+- **Every money SUM goes through `round2`** (`utils/money.ts`): 0.02 + 64.07 + 35.91 is 99.99999999999999 in floats, so a reached goal sat at 99% and a balanced month showed a negative "left".
+- **A query ordered by a field drops documents without it.** Subscriptions fetch the collection and sort with `sortByCreatedAt` (`utils/order.ts`, id tie-break = Firestore's own); restore defaults a missing `createdAt`.
+- **Re-check `cancelled` after every await**, not once before the loop, or a newer run's cancel-all is followed by the older run's stale schedules.
+- **Two writers per list, no exceptions.** The `processRecurring` payload patch and the household thunks' `state.household = payload` are gone; latency compensation already shows the local write.
+- **Tag remembered state with the ledger it came from** (`useBudgetAlerts`), or another household's caps read as an escalation of yours.
+- **Bulk deletes chunk at 400** through one `deleteInBatches` (`services/firestoreBatch.ts`); Firestore rejects a batch over 500.
+- **Get the bucket once and push**; `map.set(k, [...(map.get(k) ?? []), item])` is quadratic.
+- **The tray load MERGES** with notifications already in the store (`notifications/tray.ts`, tested).
+- **The export file dies in a `finally`** after the share sheet copied it; it is the whole ledger in plain text.
+- **`failed` must not look like an empty ledger.** `selectAnyLiveError` plus a danger strip in `ConnectivityBanner`; offline wins because it usually explains the failure.
+- **A late-rejected write reaches the bell.** `writes.ts` exposes `setLateWriteHandler`; the store installs one that raises a danger notification (lesson 29's "still open" item, closed).
+- **Compare the WHOLE draft.** `useUnsavedDraft(draft)` snapshots the form state on first render; every Add/Edit form asks before Back while any field differs, and Save/Delete call `release()` first.
+- **`returnKeyType="next"` does nothing by itself**: a ref on the next field, `onSubmitEditing`, and `submitBehavior="submit"` so the keyboard stays up.
+- **Chips reach 44px with `hitSlop`**, but overlapping slops resolve to the later sibling, so row gaps must be at least the two slops added together.
+- **Never seed a form's `useState` from a slice that may still be loading**: Household's name form mounts only once the status is `succeeded`, and Remove/Leave/rename hold a `busy` id.
+- **A selection ring must contrast with the PAGE**: goal colours use an ink ring plus a white check, and each colour has a name for the screen reader.
+- **The empty Credit cards strip is opt-out** (`showCards={false}` on income forms); a picker with its own label never sits under a Card title that repeats it.
+- **`memo` on a row only pays when `renderItem` is stable** (Notifications).
+- **Skeleton the hero too** (Expenses, Budget): a "₹0.00" flash is still a flash. The Expenses title now sits at the same offset as the other tabs and the next-month arrow disables on the current month.
+- **FlowChart draws spent in red and set-aside in amber**, the same language as the cash-flow card; `primary` and `success` are the same green on purpose, which is exactly why a chart cannot use them as two series.
+- **Hygiene**: tooling packages in `devDependencies`, `expo-linear-gradient` removed, `npm ci` to match the lockfile, `npm run check:release` adds `expo-doctor` and `expo install --check`.
+
+Still in Phase A's "flagged, not done": `accounts/balances.ts` running sums are not rounded (display only, no equality checks); there is no custom-category delete, so no `arrayRemove` path exists yet.

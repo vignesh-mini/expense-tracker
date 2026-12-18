@@ -13,7 +13,10 @@ export const selectContributionsByGoal = createSelector([selectAllTransactions],
   const map = new Map<string, Transaction[]>();
   for (const item of items) {
     if (!item.goalId) continue;
-    map.set(item.goalId, [...(map.get(item.goalId) ?? []), item]);
+    // Push into the existing bucket (audit L4): re-spreading the array per item made this quadratic.
+    const bucket = map.get(item.goalId);
+    if (bucket) bucket.push(item);
+    else map.set(item.goalId, [item]);
   }
   return map;
 });

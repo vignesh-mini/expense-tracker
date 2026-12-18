@@ -1,5 +1,6 @@
 import { createSlice, nanoid, type PayloadAction } from '@reduxjs/toolkit';
 import { userChanged } from '@/features/auth/authSlice';
+import { MAX_NOTIFICATIONS, mergeNotifications } from './tray';
 import type { AppNotification, NewNotification } from './types';
 
 interface NotificationsState {
@@ -10,9 +11,6 @@ interface NotificationsState {
 
 const initialState: NotificationsState = { items: [], loaded: false };
 
-/** Keep the tray short; nobody scrolls past the first hundred. */
-const MAX_ITEMS = 100;
-
 /**
  * A slice with NO thunks: nothing here talks to a server. Persistence is a
  * side effect handled by useNotificationsSync, which watches `items` and
@@ -22,8 +20,9 @@ const notificationsSlice = createSlice({
   name: 'notifications',
   initialState,
   reducers: {
+    // MERGED, not replaced (audit L8): a budget alert raised before the disk read finished stays.
     notificationsLoaded(state, action: PayloadAction<AppNotification[]>) {
-      state.items = action.payload;
+      state.items = mergeNotifications(state.items, action.payload);
       state.loaded = true;
     },
     /**
@@ -34,7 +33,7 @@ const notificationsSlice = createSlice({
     notificationAdded: {
       reducer(state, action: PayloadAction<AppNotification>) {
         state.items.unshift(action.payload);
-        if (state.items.length > MAX_ITEMS) state.items.length = MAX_ITEMS;
+        if (state.items.length > MAX_NOTIFICATIONS) state.items.length = MAX_NOTIFICATIONS;
       },
       prepare(input: NewNotification) {
         return { payload: { id: nanoid(), createdAt: new Date().toISOString(), read: false, ...input } };

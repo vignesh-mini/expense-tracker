@@ -1,6 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import type { TextInputRef } from '@/components/TextInput';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
@@ -11,12 +13,13 @@ import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import type { RootStackParamList } from '@/navigation/types';
+import { useUnsavedDraft } from '@/navigation/useUnsavedGuard';
 import { colors, radius, spacing, typography } from '@/theme';
 import { sanitizeAmountInput, todayISO } from '@/utils/format';
 import { addDays } from '@/features/recurring/schedule';
 import { addGoal, deleteGoal, selectGoalsSaving, updateGoal } from '../goalsSlice';
 import { selectGoalById } from '../selectors';
-import { GOAL_COLOR_CHOICES, GOAL_ICON_CHOICES, type GoalInput, type IoniconName } from '../types';
+import { GOAL_COLOR_CHOICES, GOAL_COLOR_NAMES, GOAL_ICON_CHOICES, type GoalInput, type IoniconName } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditGoal'>;
 
@@ -40,6 +43,16 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
   const [note, setNote] = useState(existing?.note ?? '');
   const [closed, setClosed] = useState(existing?.closed ?? false);
   const [errors, setErrors] = useState<FieldErrors>({});
+
+  // The next two typed fields, so each "Next" key moves the focus instead of closing the keyboard.
+  const targetRef = useRef<TextInputRef>(null);
+  const startingRef = useRef<TextInputRef>(null);
+
+  // Back asks "Discard changes?" while any field differs from what the form opened with (audit M13).
+  const releaseGuard = useUnsavedDraft(
+    { title, target, hasDate, targetDate, starting, icon, color, note, closed },
+    'goal',
+  );
 
   function validate(): GoalInput | null {
     const next: FieldErrors = {};
@@ -66,6 +79,7 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
     try {
       if (goalId) await dispatch(updateGoal({ id: goalId, changes: input })).unwrap();
       else await dispatch(addGoal(input)).unwrap();
+      releaseGuard(); // saved: this exit must not ask
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });
@@ -84,6 +98,7 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
     if (!confirmed) return;
     try {
       await dispatch(deleteGoal(goalId)).unwrap();
+      releaseGuard();
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not delete', String(error), { tone: 'danger' });
@@ -101,8 +116,12 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
         placeholder="Emergency fund"
         autoFocus={!goalId}
         returnKeyType="next"
+        // "submit" keeps the keyboard up between fields; the default would dismiss it.
+        submitBehavior="submit"
+        onSubmitEditing={() => targetRef.current?.focus()}
       />
       <TextField
+        ref={targetRef}
         label="Target (₹)"
         labelIcon="trophy-outline"
         value={target}
@@ -110,14 +129,20 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
         error={errors.target}
         keyboardType="decimal-pad"
         placeholder="100000"
+        // iOS's decimal pad has no return key, so this step only helps Android; it costs nothing on iOS.
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => startingRef.current?.focus()}
       />
       <TextField
+        ref={startingRef}
         label="Already saved (₹)"
         labelIcon="cash-outline"
         value={starting}
         onChangeText={(text) => setStarting(sanitizeAmountInput(text))}
         keyboardType="decimal-pad"
         placeholder="0"
+        returnKeyType="done"
       />
       <Text style={styles.hint}>
         Counted once, now. From here on, tag savings entries with this goal and they add up.
@@ -149,17 +174,28 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
       </ScrollView>
 
       <Text style={styles.label}>Colour</Text>
+      {/* The selected swatch gets an INK ring and a white check (release audit H11): the old white ring
+          vanished on the pale page, and the check is the one mark that reads on every hue. */}
       <View style={styles.swatches}>
-        {GOAL_COLOR_CHOICES.map((choice) => (
-          <Pressable
-            key={choice}
-            onPress={() => setColor(choice)}
-            style={[styles.swatch, { backgroundColor: choice }, choice === color && styles.swatchSelected]}
-            accessibilityRole="button"
-            accessibilityState={{ selected: choice === color }}
-            accessibilityLabel={`Colour ${choice}`}
-          />
-        ))}
+        {GOAL_COLOR_CHOICES.map((choice) => {
+          const selected = choice === color;
+          return (
+            <Pressable
+              key={choice}
+              onPress={() => setColor(choice)}
+              style={[styles.swatch, selected && styles.swatchSelected]}
+              // 36px swatch + 4px slop all round = the 44px target; the 8px gap keeps slops apart.
+              hitSlop={4}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`${GOAL_COLOR_NAMES[choice]} colour`}
+            >
+              <View style={[styles.swatchDisc, { backgroundColor: choice }]}>
+                {selected ? <Ionicons name="checkmark" size={18} color={colors.white} /> : null}
+              </View>
+            </Pressable>
+          );
+        })}
       </View>
 
       {goalId ? (
@@ -196,7 +232,9 @@ const styles = StyleSheet.create({
   stripWrap: { flexGrow: 0, marginBottom: spacing.md },
   strip: { gap: spacing.sm, paddingVertical: 2 },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.lg },
-  swatch: { width: 32, height: 32, borderRadius: radius.full, borderWidth: 3, borderColor: 'transparent' },
-  swatchSelected: { borderColor: colors.white },
+  // Ring (2) + gap (2) + disc: the ring is always laid out, transparent at rest, so selecting never shifts.
+  swatch: { width: 36, height: 36, borderRadius: radius.full, borderWidth: 2, borderColor: 'transparent', padding: 2 },
+  swatchSelected: { borderColor: colors.text },
+  swatchDisc: { flex: 1, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },
 });

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import type { ComponentProps } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, shadow, spacing } from '@/theme';
 import type { AppTabsParamList } from './types';
@@ -33,7 +33,9 @@ const TILE = 50;
  * icon, muted icons for the rest. A 3px white ring around the tile separates
  * it from the page where it overhangs the pill.
  *
- * "Liquid glass" (lesson 27): the pill is translucent white with an emerald rim.
+ * The pill is OPAQUE (lesson 28). Lesson 27 tried a translucent "liquid glass" fill; on a
+ * real phone the Android elevation shadow showed through it as a pale band across the
+ * middle, so the fill is plain white. Translucent background + elevation: avoid.
  * (A lit top-edge line was removed: it read as a pale patch between the icons.) It is FAKED
  * with layered fills, not a
  * real blur: the bar sits in normal layout flow, so nothing ever scrolls
@@ -103,11 +105,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     height: 64,
     borderRadius: radius.xl,
-    // Android draws an elevation shadow through a translucent view, which shows up as a pale patch
-    // between the icons. At 85% white over the page the opaque colour looks the same, so use it there.
-    backgroundColor: Platform.OS === 'android' ? colors.white : colors.glassFill,
-    borderWidth: 1.5,
-    borderColor: colors.glassBorder,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     ...shadow.control,
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: '100%' },

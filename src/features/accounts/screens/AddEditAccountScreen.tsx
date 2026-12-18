@@ -11,6 +11,7 @@ import { TextField } from '@/components/TextField';
 import { selectExpenseItems } from '@/features/expenses/expensesSlice';
 import { selectRecurringRules } from '@/features/recurring/recurringSlice';
 import type { RootStackParamList } from '@/navigation/types';
+import { useUnsavedDraft } from '@/navigation/useUnsavedGuard';
 import { colors, spacing, typography } from '@/theme';
 import { sanitizeAmountInput } from '@/utils/format';
 import { addAccount, deleteAccount, selectAccountsSaving, updateAccount } from '../accountsSlice';
@@ -37,6 +38,9 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
   const [negative, setNegative] = useState((existing?.openingBalance ?? 0) < 0);
   const [nameError, setNameError] = useState<string | null>(null);
 
+  // Back asks "Discard changes?" while any field differs from what the form opened with (audit M13).
+  const releaseGuard = useUnsavedDraft({ name, type, opening, negative }, 'account');
+
   function validate(): AccountInput | null {
     if (!name.trim()) {
       setNameError('Give the account a name');
@@ -53,6 +57,7 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
     try {
       if (accountId) await dispatch(updateAccount({ id: accountId, changes: input })).unwrap();
       else await dispatch(addAccount(input)).unwrap();
+      releaseGuard(); // saved: this exit must not ask
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });
@@ -86,6 +91,7 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
     if (!confirmed) return;
     try {
       await dispatch(deleteAccount(accountId)).unwrap();
+      releaseGuard();
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not delete', String(error), { tone: 'danger' });
@@ -145,7 +151,14 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
         keyboardType="decimal-pad"
         placeholder="0"
         rightAccessory={
-          <Pressable onPress={() => setNegative((current) => !current)} hitSlop={8} accessibilityRole="button">
+          // A full 44px square (audit M17) and a label that says what the tap DOES: a screen reader
+          // announcing "minus" or "plus" told nobody what the glyph was for (audit L9).
+          <Pressable
+            onPress={() => setNegative((current) => !current)}
+            style={styles.signButton}
+            accessibilityRole="button"
+            accessibilityLabel={negative ? 'Make the opening balance positive' : 'Make the opening balance negative'}
+          >
             <Text style={styles.sign}>{negative ? '−' : '+'}</Text>
           </Pressable>
         }
@@ -175,6 +188,7 @@ const styles = StyleSheet.create({
   tile: { width: '25%', alignItems: 'center', gap: spacing.xs },
   tileLabel: { fontSize: 11.5, fontWeight: '600', color: colors.text, textAlign: 'center', paddingHorizontal: 2 },
   tileLabelSelected: { color: colors.text, fontWeight: '800' },
+  signButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   sign: { fontSize: 22, fontWeight: '700', color: colors.primaryLight, width: 24, textAlign: 'center' },
   hint: { fontSize: typography.small, color: colors.textMuted, marginTop: -spacing.sm, marginBottom: spacing.lg },
   footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },

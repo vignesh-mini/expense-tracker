@@ -92,7 +92,8 @@ export function ImportExpensesScreen({ navigation }: Props) {
         />
       </Card>
 
-      <Card title="Account">
+      {/* No card title: the picker carries its own label, and "Account" above it said it twice (audit L12). */}
+      <Card>
         <AccountPicker label="Every imported entry is paid from" value={accountId} onChange={setAccountId} allowNone />
       </Card>
 

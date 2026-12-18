@@ -10,14 +10,15 @@ import { EmptyState } from '@/components/EmptyState';
 import { Gradient } from '@/components/Gradient';
 import { PrimaryGradient } from '@/components/PrimaryGradient';
 import { Screen } from '@/components/Screen';
-import { SkeletonRows } from '@/components/Skeleton';
+import { Skeleton, SkeletonRows } from '@/components/Skeleton';
+import { selectExpensesLoading } from '@/app/loadingSelectors';
 import { Segmented } from '@/components/Segmented';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { ACCOUNT_TYPE_META } from '@/features/accounts/types';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
 import { selectBudgetAlerts } from '@/features/budgets/selectors';
 import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
-import { colors, radius, shadow, spacing, type, typography } from '@/theme';
+import { layout, colors, radius, shadow, spacing, type, typography } from '@/theme';
 import {
   currentMonthKey,
   formatCurrency,
@@ -28,7 +29,7 @@ import {
 } from '@/utils/format';
 import { ExpenseItem } from '../components/ExpenseItem';
 import { TopCategoriesCard } from '../components/TopCategoriesCard';
-import { selectExpenseItems, selectExpensesError, selectExpensesStatus } from '../expensesSlice';
+import { selectExpenseItems, selectExpensesError } from '../expensesSlice';
 import {
   selectMonthCashFlow,
   selectMonthCategorySections,
@@ -99,7 +100,7 @@ export function ExpensesListScreen() {
   // Thanks to the global declaration in navigation/types.ts this is fully typed.
   const navigation = useNavigation();
 
-  const status = useAppSelector(selectExpensesStatus);
+  const loading = useAppSelector(selectExpensesLoading); // idle or loading; `cached` counts as loaded
   const error = useAppSelector(selectExpensesError);
   const hasAnyTransactions = useAppSelector((state) => selectExpenseItems(state).length > 0);
   const metaMap = useAppSelector(selectCategoryMetaMap);
@@ -260,7 +261,7 @@ export function ExpensesListScreen() {
     [setGroupExpanded],
   );
 
-  const isFirstLoad = (status === 'idle' || status === 'loading') && !hasAnyTransactions;
+  const isFirstLoad = loading && !hasAnyTransactions;
   const searching = query.trim().length > 0;
 
   return (
@@ -279,34 +280,44 @@ export function ExpensesListScreen() {
             <Text style={styles.screenTitle} accessibilityRole="header">
               Expenses
             </Text>
-            <PrimaryGradient style={styles.summary}>
-              <View style={styles.summaryRow}>
-                <NavArrow
-                  icon="chevron-back"
-                  label="Previous month"
-                  onPress={() => changeMonth(shiftMonth(month, -1))}
-                />
-                <View style={styles.summaryCenter}>
-                  <Text style={styles.summaryLabel}>Spent in {formatMonth(month)}</Text>
-                  <Text style={styles.summaryTotal} numberOfLines={1} adjustsFontSizeToFit>
-                    {formatCurrency(flow.spent)}
-                  </Text>
-                  {/* One short line (lesson 27): Home's tiles already show the full breakdown.
+            {isFirstLoad ? (
+              // First load (lesson 26): the hero too, or it flashes "₹0.00 / 0 transactions" before the data.
+              <Skeleton height={128} style={styles.summarySkeleton} />
+            ) : (
+              <PrimaryGradient style={styles.summary}>
+                <View style={styles.summaryRow}>
+                  <NavArrow
+                    icon="chevron-back"
+                    label="Previous month"
+                    onPress={() => changeMonth(shiftMonth(month, -1))}
+                  />
+                  <View style={styles.summaryCenter}>
+                    <Text style={styles.summaryLabel}>Spent in {formatMonth(month)}</Text>
+                    <Text style={styles.summaryTotal} numberOfLines={1} adjustsFontSizeToFit>
+                      {formatCurrency(flow.spent)}
+                    </Text>
+                    {/* One short line (lesson 27): Home's tiles already show the full breakdown.
                       Lesson 21: day totals below include savings and investments; the big number does not. */}
-                  <Text style={styles.summaryMeta} numberOfLines={1}>
-                    {flow.income > 0
-                      ? `In ${formatCurrencyShort(flow.income)} · ${flow.saved >= 0 ? 'Saved' : 'Over by'} ${formatCurrencyShort(Math.abs(flow.saved))}`
-                      : `${monthCount} ${monthCount === 1 ? 'transaction' : 'transactions'}`}
-                  </Text>
+                    <Text style={styles.summaryMeta} numberOfLines={1}>
+                      {flow.income > 0
+                        ? `In ${formatCurrencyShort(flow.income)} · ${flow.saved >= 0 ? 'Saved' : 'Over by'} ${formatCurrencyShort(Math.abs(flow.saved))}`
+                        : `${monthCount} ${monthCount === 1 ? 'transaction' : 'transactions'}`}
+                    </Text>
+                  </View>
+                  <NavArrow
+                    icon="chevron-forward"
+                    label="Next month"
+                    onPress={() => changeMonth(shiftMonth(month, 1))}
+                    disabled={isCurrentMonth}
+                  />
                 </View>
-                <NavArrow icon="chevron-forward" label="Next month" onPress={() => changeMonth(shiftMonth(month, 1))} />
-              </View>
-              {!isCurrentMonth ? (
-                <Pressable onPress={() => changeMonth(currentMonthKey())} hitSlop={8} style={styles.nowLink}>
-                  <Text style={styles.nowLinkText}>Back to this month</Text>
-                </Pressable>
-              ) : null}
-            </PrimaryGradient>
+                {!isCurrentMonth ? (
+                  <Pressable onPress={() => changeMonth(currentMonthKey())} hitSlop={8} style={styles.nowLink}>
+                    <Text style={styles.nowLinkText}>Back to this month</Text>
+                  </Pressable>
+                ) : null}
+              </PrimaryGradient>
+            )}
 
             <BudgetAlertBanner alerts={alerts} onPress={() => navigation.navigate('Tabs', { screen: 'Dashboard' })} />
 
@@ -468,6 +479,7 @@ function MethodChip({
 }) {
   return (
     <Pressable
+      hitSlop={6}
       onPress={onPress}
       style={[styles.methodChip, selected && { backgroundColor: `${color}1F`, borderColor: color }]}
       accessibilityRole="button"
@@ -519,12 +531,23 @@ function GroupHeader({ section, onPress }: { section: ListSection; onPress: () =
   );
 }
 
-function NavArrow({ icon, label, onPress }: { icon: IoniconName; label: string; onPress: () => void }) {
+function NavArrow({
+  icon,
+  label,
+  onPress,
+  disabled = false,
+}: {
+  icon: IoniconName;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       hitSlop={8}
-      style={({ pressed }) => [styles.arrow, pressed && styles.arrowPressed]}
+      style={({ pressed }) => [styles.arrow, pressed && styles.arrowPressed, disabled && styles.arrowDisabled]}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
@@ -534,7 +557,8 @@ function NavArrow({ icon, label, onPress }: { icon: IoniconName; label: string; 
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 96 },
+  // Same top offset as the other tabs (Screen padding + title gap), so nothing jumps when swiping between them.
+  list: { paddingHorizontal: 18, paddingTop: layout.screenTop, paddingBottom: 96 },
   screenTitle: { ...type.screenTitle, color: colors.text, marginBottom: 14 },
   // A row's slice of its group card; the last one closes the card.
   slice: { backgroundColor: colors.surface, paddingHorizontal: spacing.md },
@@ -544,6 +568,7 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 14,
   },
+  summarySkeleton: { borderRadius: radius.hero, marginBottom: 14 },
   summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   summaryCenter: { alignItems: 'center', flex: 1 },
   summaryLabel: { color: colors.onPrimaryMuted, fontSize: 13, fontWeight: '600' },
@@ -559,6 +584,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   arrowPressed: { backgroundColor: colors.onPrimaryMuted },
+  arrowDisabled: { opacity: 0.35 },
   nowLink: { alignSelf: 'center', marginTop: spacing.sm },
   nowLinkText: { color: colors.white, fontSize: typography.small, fontWeight: '600', textDecorationLine: 'underline' },
   tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },

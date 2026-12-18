@@ -31,6 +31,9 @@ export function CategoryPill({
     <Pressable
       onPress={onPress}
       style={[styles.pill, { backgroundColor: categoryFill(meta) }]}
+      // The pill draws 38px tall to sit level with the text input beside it; the slop lifts the
+      // touch target to 54px (release audit M17). Vertical only: the input starts right of it.
+      hitSlop={{ top: 8, bottom: 8 }}
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
       accessibilityLabel={accessibilityLabel}
@@ -59,6 +62,8 @@ export function CategoryChoices({
             key={id}
             onPress={() => onPick(id)}
             style={[styles.option, selected && { backgroundColor: categoryFill(meta), borderColor: meta.color }]}
+            // 36px chip + 4px slop each side = the 44px target; the 8px row gap keeps slops apart.
+            hitSlop={{ top: 4, bottom: 4 }}
             accessibilityRole="button"
             accessibilityState={{ selected }}
           >
@@ -80,11 +85,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     borderRadius: radius.md,
   },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 8, paddingBottom: 4 },
+  // rowGap 8 (not 6) so one chip's hitSlop never reaches into the row below.
+  choices: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6, rowGap: 8, paddingTop: 8, paddingBottom: 4 },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    minHeight: 36,
     borderRadius: radius.full,
     borderWidth: 1,
     borderColor: colors.border,

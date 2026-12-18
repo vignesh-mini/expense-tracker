@@ -1,4 +1,3 @@
-| 28 Release readiness | 30 min | app.json for a real build, EAS env vars, a preview APK, a checklist for the first install |
 # 00 · Start here
 
 ## What you are building
@@ -92,6 +91,8 @@ A bank analogy that holds up well: you never walk into the vault (state) yoursel
 | 26 Design refresh | 30 min | Change the design system, not the screens: tones, one page gradient, sheen, press feedback |
 | 27 Fresh Light redesign | 30 min | A whole new theme from a written spec: semantic tokens, tint pairs, spec rules as pure functions |
 | 28 Release readiness | 30 min | app.json for a real build, EAS env vars, a preview APK, a checklist for the first install |
+| 29 Audit fixes | 30 min | What a code review found: wrong numbers, lost data, friction, and the lesson behind each fix |
+| 30 Release audit | 20 min | Three reviewers before the store: blockers, security rules, data flow, UX, and a four-phase plan |
 | 09 Exercises | ongoing | Make it yours |
 
 ## Run it now

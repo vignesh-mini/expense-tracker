@@ -20,9 +20,11 @@ import expensesReducer from '@/features/expenses/expensesSlice';
 import goalsReducer from '@/features/goals/goalsSlice';
 import householdReducer from '@/features/household/householdSlice';
 import loansReducer from '@/features/loans/loansSlice';
-import notificationsReducer from '@/features/notifications/notificationsSlice';
+import notificationsReducer, { notificationAdded } from '@/features/notifications/notificationsSlice';
 import profileReducer from '@/features/profile/profileSlice';
 import recurringReducer from '@/features/recurring/recurringSlice';
+import { toErrorMessage } from '@/services/firebaseErrors';
+import { setLateWriteHandler } from '@/services/writes';
 
 export const store = configureStore({
   reducer: {
@@ -50,6 +52,23 @@ export const store = configureStore({
     //   state.profile -> managed by profileSlice (lesson 27): the user's photo
     profile: profileReducer,
   },
+});
+
+/**
+ * Lesson 29 / audit L3: a write that the server rejects AFTER `queued` stopped waiting can no
+ * longer reach the form that made it. The services cannot import the store (the store imports
+ * them), so writes.ts exposes a hook and the store, the one place that knows how to dispatch,
+ * installs it here: the rejection becomes a danger notification in the bell on Home.
+ */
+setLateWriteHandler((error) => {
+  store.dispatch(
+    notificationAdded({
+      title: 'A change did not sync',
+      body: toErrorMessage(error),
+      tone: 'danger',
+      icon: 'cloud-offline-outline',
+    }),
+  );
 });
 
 // Infer types FROM the store instead of writing them by hand, so they can

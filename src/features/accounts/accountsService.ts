@@ -15,15 +15,14 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
-  orderBy,
-  query,
   updateDoc,
-  writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
+import { deleteInBatches } from '@/services/firestoreBatch';
 import { queued } from '@/services/writes';
+import { sortByCreatedAt } from '@/utils/order';
 import { ACCOUNT_TYPES, type Account, type AccountInput, type AccountType } from './types';
 
 function accountsCollection(uid: string) {
@@ -50,9 +49,11 @@ export function subscribeAccounts(
   onData: (items: Account[]) => void,
   onError: (error: unknown) => void,
 ): () => void {
+  // No server `orderBy` (audit M3): a query ordered by a field silently drops documents that lack
+  // it, so the list is sorted here instead (utils/order.ts), oldest first exactly as before.
   return onSnapshot(
-    query(accountsCollection(uid), orderBy('createdAt', 'asc')),
-    (snapshot) => onData(snapshot.docs.map(toAccount)),
+    accountsCollection(uid),
+    (snapshot) => onData(sortByCreatedAt(snapshot.docs.map(toAccount))),
     onError,
   );
 }
@@ -90,11 +91,8 @@ export async function deleteAccount(uid: string, id: string): Promise<string> {
   return id;
 }
 
-/** Deletes every given account in one batch (Data tools). */
+/** Deletes every given account in batches of 400 (Data tools; see services/firestoreBatch.ts). */
 export async function deleteAccounts(uid: string, ids: string[]): Promise<string[]> {
-  if (ids.length === 0) return ids;
-  const batch = writeBatch(getDb());
-  for (const id of ids) batch.delete(doc(accountsCollection(uid), id));
-  await queued(batch.commit());
+  await deleteInBatches(ids.map((id) => doc(accountsCollection(uid), id)));
   return ids;
 }

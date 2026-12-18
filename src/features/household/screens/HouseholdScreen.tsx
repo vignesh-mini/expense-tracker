@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { selectHouseholdLoading } from '@/app/loadingSelectors';
@@ -26,6 +26,7 @@ import {
 } from '../householdSlice';
 import { defaultHouseholdName } from '../ledger';
 import { selectLedgerOptions, selectLedgerUid } from '../selectors';
+import type { Household } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Household'>;
 
@@ -43,10 +44,15 @@ export function HouseholdScreen(_props: Props) {
   const options = useAppSelector(selectLedgerOptions);
   const ledgerUid = useAppSelector(selectLedgerUid);
   const saving = useAppSelector(selectHouseholdSaving);
+  // The raw status, not `selectHouseholdLoading`: the name form must wait for the DOCUMENT
+  // (`succeeded`), while the skeleton below also waits for the memberships index.
+  const householdStatus = useAppSelector((state) => state.household.householdStatus);
 
-  const [name, setName] = useState(household.name || defaultHouseholdName(user?.displayName ?? null));
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
+  // Which member (or shared ledger) has a request in flight: that row's button spins, every other
+  // Remove / Leave is disabled, and a second tap on the same row is ignored (release audit M19).
+  const [busy, setBusy] = useState<string | null>(null);
 
   async function onInvite() {
     const trimmed = email.trim();
@@ -76,45 +82,46 @@ export function HouseholdScreen(_props: Props) {
   }
 
   async function onLeave(ownerUid: string, label: string) {
-    const confirmed = await dialog.confirm({
-      title: `Leave ${label}?`,
-      message: 'You lose access to this ledger immediately. Nothing you added is deleted. The owner can add you again.',
-      confirmLabel: 'Leave',
-      destructive: true,
-      icon: 'exit-outline',
-    });
-    if (!confirmed) return;
+    // `busy` is set BEFORE the confirm, so the row is already taken by the time a second tap lands.
+    if (busy) return;
+    setBusy(ownerUid);
     try {
+      const confirmed = await dialog.confirm({
+        title: `Leave ${label}?`,
+        message:
+          'You lose access to this ledger immediately. Nothing you added is deleted. The owner can add you again.',
+        confirmLabel: 'Leave',
+        destructive: true,
+        icon: 'exit-outline',
+      });
+      if (!confirmed) return;
       // Looking at that ledger right now? Go back to my own first, or the screens would lose access mid-read.
       if (ledgerUid === ownerUid) dispatch(ledgerSwitched(null));
       await dispatch(leaveHousehold(ownerUid)).unwrap();
     } catch (error) {
       void dialog.alert('Could not leave', String(error), { tone: 'danger' });
+    } finally {
+      setBusy(null);
     }
   }
 
   async function onRemove(memberUid: string, label: string) {
-    const confirmed = await dialog.confirm({
-      title: `Remove ${label}?`,
-      message: 'They lose access to this ledger immediately. Nothing they added is deleted.',
-      confirmLabel: 'Remove',
-      destructive: true,
-      icon: 'person-remove-outline',
-    });
-    if (!confirmed) return;
+    if (busy) return;
+    setBusy(memberUid);
     try {
+      const confirmed = await dialog.confirm({
+        title: `Remove ${label}?`,
+        message: 'They lose access to this ledger immediately. Nothing they added is deleted.',
+        confirmLabel: 'Remove',
+        destructive: true,
+        icon: 'person-remove-outline',
+      });
+      if (!confirmed) return;
       await dispatch(removeMember(memberUid)).unwrap();
     } catch (error) {
       void dialog.alert('Could not remove', String(error), { tone: 'danger' });
-    }
-  }
-
-  async function onRename() {
-    if (!name.trim() || name.trim() === household.name) return;
-    try {
-      await dispatch(renameHousehold(name)).unwrap();
-    } catch (error) {
-      void dialog.alert('Could not rename', String(error), { tone: 'danger' });
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -164,20 +171,18 @@ export function HouseholdScreen(_props: Props) {
         <Text style={styles.hint}>
           People you add see and edit everything in your own ledger. They must have signed in to Kanaku Vazhaku once.
         </Text>
-        <TextField
-          label="Household name"
-          value={name}
-          onChangeText={setName}
-          onBlur={onRename}
-          placeholder={defaultHouseholdName(user?.displayName ?? null)}
-          returnKeyType="done"
-        />
+        {/* Mounted only once the document is here, so the form seeds from the real name (audit H10).
+            After a failed subscription there is nothing trustworthy to seed from, so no form. */}
+        {householdStatus === 'succeeded' ? (
+          <HouseholdNameForm household={household} fallback={defaultHouseholdName(user?.displayName ?? null)} />
+        ) : null}
         {household.members.length === 0 ? (
           <Text style={styles.empty}>No members yet.</Text>
         ) : (
           household.members.map((uid) => {
             const detail = household.memberDetails[uid];
             const label = detail?.name || detail?.email || uid;
+            const removing = busy === uid;
             return (
               <View key={uid} style={styles.member}>
                 <Ionicons name="person-circle-outline" size={28} color={colors.textMuted} />
@@ -185,8 +190,21 @@ export function HouseholdScreen(_props: Props) {
                   <Text style={styles.optionLabel}>{label}</Text>
                   {detail?.email && detail.name ? <Text style={styles.optionHint}>{detail.email}</Text> : null}
                 </View>
-                <Pressable onPress={() => onRemove(uid, label)} hitSlop={8} accessibilityLabel={`Remove ${label}`}>
-                  <Text style={styles.remove}>Remove</Text>
+                <Pressable
+                  onPress={() => onRemove(uid, label)}
+                  disabled={busy !== null}
+                  style={({ pressed }) => [styles.remove, pressed && styles.removePressed]}
+                  // 36px chip + 4px slop each side = the 44px target (audit M17); the row pads 8.
+                  hitSlop={{ top: 4, bottom: 4 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${label}`}
+                  accessibilityState={{ disabled: busy !== null, busy: removing }}
+                >
+                  {removing ? (
+                    <ActivityIndicator size="small" color={colors.danger} />
+                  ) : (
+                    <Text style={styles.removeText}>Remove</Text>
+                  )}
                 </Pressable>
               </View>
             );
@@ -223,12 +241,68 @@ export function HouseholdScreen(_props: Props) {
                 icon="exit-outline"
                 iconPosition="left"
                 onPress={() => onLeave(m.ownerUid, m.householdName)}
+                loading={busy === m.ownerUid}
+                disabled={busy !== null}
               />
             </View>
           ))
         )}
       </Card>
     </Screen>
+  );
+}
+
+/**
+ * The household's name, in a component of its own so that `useState` seeds from REAL data: the
+ * parent mounts it only once the household document has arrived (release audit H10). Seeded on
+ * the screen's first render, the field held the default name while the document was still
+ * loading, and the blur after a tap-in/tap-out renamed the real household to that default.
+ *
+ * The default is the PLACEHOLDER, not the value: an unnamed household shows an empty field, and
+ * nothing is written until the trimmed text differs from the saved name. "Saved" stays under the
+ * field until the next keystroke; no timer, so nothing to cancel (lesson 26).
+ */
+function HouseholdNameForm({ household, fallback }: { household: Household; fallback: string }) {
+  const dispatch = useAppDispatch();
+  const dialog = useDialog();
+  const [name, setName] = useState(household.name);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  async function onRename() {
+    const trimmed = name.trim();
+    // Only a real change writes: the same name (or an empty field) on blur is not a rename.
+    if (busy || !trimmed || trimmed === household.name) return;
+    setBusy(true);
+    try {
+      await dispatch(renameHousehold(trimmed)).unwrap();
+      setSaved(true);
+    } catch (error) {
+      void dialog.alert('Could not rename', String(error), { tone: 'danger' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <TextField
+        label="Household name"
+        value={name}
+        onChangeText={(text) => {
+          setName(text);
+          setSaved(false);
+        }}
+        onBlur={onRename}
+        editable={!busy}
+        placeholder={fallback}
+        returnKeyType="done"
+      />
+      {/* Always rendered (empty at rest) so "Saving…" and "Saved" never shift the members below. */}
+      <Text style={styles.status} accessibilityLiveRegion="polite">
+        {busy ? 'Saving…' : saved ? 'Saved' : ''}
+      </Text>
+    </>
   );
 }
 
@@ -248,5 +322,25 @@ const styles = StyleSheet.create({
   optionLabel: { fontSize: typography.body, fontWeight: '600', color: colors.text },
   optionHint: { fontSize: typography.small, color: colors.textMuted, marginTop: 1 },
   member: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
-  remove: { fontSize: typography.small, fontWeight: '600', color: colors.danger },
+  // The small peach "Remove" chip (the danger button's colours at chip size).
+  remove: {
+    minHeight: 36,
+    minWidth: 76,
+    paddingHorizontal: spacing.sm + 4,
+    borderRadius: radius.full,
+    backgroundColor: colors.dangerSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  removePressed: { backgroundColor: colors.dangerSoftPressed },
+  removeText: { fontSize: typography.small, fontWeight: '700', color: colors.danger },
+  // Pulls up under the field's own bottom margin, like the hints on the other forms.
+  status: {
+    minHeight: 18,
+    fontSize: typography.small,
+    fontWeight: '600',
+    color: colors.primaryLight,
+    marginTop: -spacing.sm,
+    marginBottom: spacing.sm,
+  },
 });

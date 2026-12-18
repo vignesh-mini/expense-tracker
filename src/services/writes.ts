@@ -12,20 +12,49 @@
  *   - no answer after `ms`      -> resolves: the write is queued and Firestore sends it when the
  *                                  connection returns (while the app stays open)
  *
- * A rejection that arrives AFTER the wait is swallowed here; Firestore rolls the local change back
- * and the live snapshot removes it from the list, so the screen never keeps showing a lie.
+ * A rejection that arrives AFTER the wait cannot reach the form any more (its promise has already
+ * resolved). Firestore rolls the local change back and the live snapshot removes it from the list,
+ * so the screen never keeps showing a lie, but until audit L3 the user got no word of it. Now the
+ * late rejection goes to a HANDLER the store installs at start-up (see app/store.ts), which raises an
+ * in-app notification. The handler is injected rather than imported: this file must stay free of
+ * the store, because every service that the store's slices import depends on it.
  */
+export type LateWriteHandler = (error: unknown) => void;
+
+let lateWriteHandler: LateWriteHandler | null = null;
+
+/** Installs (or, with null, removes) the function told about a write that failed after `queued` gave up waiting. */
+export function setLateWriteHandler(handler: LateWriteHandler | null): void {
+  lateWriteHandler = handler;
+}
+
 export function queued(write: Promise<unknown>, ms = 2500): Promise<void> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
+    // `settled` remembers whether the caller already has an answer; a promise cannot be asked.
+    let settled = false;
+    const timer = setTimeout(() => {
+      settled = true;
+      resolve();
+    }, ms);
     write.then(
       () => {
         clearTimeout(timer);
-        resolve();
+        settled = true;
+        resolve(); // a no-op after the timer, and nothing to report: the write landed
       },
       (error: unknown) => {
         clearTimeout(timer);
-        reject(error); // a no-op once the timer has already resolved the promise
+        if (!settled) {
+          settled = true;
+          reject(error);
+          return;
+        }
+        // Too late for the form; tell whoever is listening (never let a handler bug surface here).
+        try {
+          lateWriteHandler?.(error);
+        } catch {
+          // nothing sensible to do: the write is already lost and reported as best we could
+        }
       },
     );
   });

@@ -25,3 +25,39 @@ export const selectHomeLoading = (state: RootState) => selectExpensesLoading(sta
 /** Home also shows goals, dues and net worth, so it waits for those slices as well. */
 export const selectHomeScreenLoading = (state: RootState) =>
   selectHomeLoading(state) || selectGoalsLoading(state) || selectLoansLoading(state) || selectRecurringLoading(state);
+
+/**
+ * Audit M1: a subscription that FAILS (rules denied, network gone for good)
+ * used to look exactly like an empty ledger: zeros and "No transactions yet"
+ * everywhere. This reports the first failed slice's message so one banner
+ * (ConnectivityBanner) can say so; null means every subscription is healthy.
+ */
+export const selectAnyLiveError = (state: RootState): string | null => {
+  const slices: { status: LoadStatus; error: string | null }[] = [
+    state.expenses,
+    state.accounts,
+    state.recurring,
+    state.loans,
+    state.goals,
+    state.budget,
+    state.categories,
+    { status: state.household.householdStatus, error: state.household.error },
+    { status: state.household.membershipsStatus, error: state.household.error },
+    state.profile,
+  ];
+  const failed = slices.find((slice) => slice.status === 'failed');
+  if (!failed) return null;
+  return failed.error ?? 'Something went wrong. Please try again.';
+};
+
+/**
+ * Audit H8: a write BUILT FROM A LIST (delete everything in it, append to it,
+ * de-duplicate against it) must only ever use the list the server confirmed.
+ * `cached` is yesterday's copy from disk: deleting "all" of it leaves behind
+ * what another device added since, and appending to it erases that. The guard
+ * throws, and the thunk's try/catch turns the message into its rejection, the
+ * same way `requireUid` does.
+ */
+export function requireSynced(status: LoadStatus, what: string): void {
+  if (status !== 'succeeded') throw new Error(`Still syncing your ${what}, try again in a moment`);
+}

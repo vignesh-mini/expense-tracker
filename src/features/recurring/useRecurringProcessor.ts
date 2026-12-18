@@ -83,6 +83,10 @@ export function useRecurringProcessor(): void {
             : formatCurrency(rule.amount),
           at,
         );
+        // Audit H9: the rules can change while this loop is still awaiting. The newer run's
+        // cancel-all may land between two schedules here, so a stale check before the loop is
+        // not enough; after EVERY await, ask again whether this run is still the current one.
+        if (cancelled) return;
       }
     })();
     return () => {

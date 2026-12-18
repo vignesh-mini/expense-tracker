@@ -168,14 +168,13 @@ const recurringSlice = createSlice({
       .addCase(processRecurring.pending, (state) => {
         state.processing = true;
       })
-      // The bookkeeping normally arrives through the live snapshot first; applying it
-      // here as well costs nothing and keeps the plan quiet even if that snapshot lags.
-      .addCase(processRecurring.fulfilled, (state, action) => {
+      // Two-writers rule (lesson 23, audit M5): `items` is written by the live snapshot and the
+      // disk cache only. The bookkeeping lands locally the moment the batch is committed (latency
+      // compensation), before this even resolves; patching it here as well would keep a rejected
+      // late write (lesson 29) on screen until the next snapshot. The processor's `attempted`
+      // signature keeps the plan quiet in between.
+      .addCase(processRecurring.fulfilled, (state) => {
         state.processing = false;
-        for (const { id, changes } of action.payload.ruleUpdates) {
-          const existing = state.items.find((item) => item.id === id);
-          if (existing) Object.assign(existing, changes);
-        }
       })
       .addCase(processRecurring.rejected, (state, action) => {
         state.processing = false;

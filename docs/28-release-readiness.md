@@ -45,7 +45,7 @@ So the first build most people make has `undefined` where the API key should be.
 
 Two changes turn the mystery into a sentence:
 
-- `RootNavigator` checks `isFirebaseConfigured` (which `firebase.ts` has exported since lesson 05, unused until now) and renders `NotConfiguredScreen`, which names the fix for both the dev and the build case. The check comes **after** the hooks: hooks must run in the same order on every render.
+- `App.tsx` has rendered `SetupRequiredScreen` whenever `isFirebaseConfigured` is false since lesson 05; it now also names the EAS fix. (This lesson first added a second screen for the same job inside `RootNavigator`; the release audit of lesson 30 found it unreachable, because `App.tsx` returns first, and it was removed. One job, one screen.)
 - `useAuthListener` returns early for the same reason, so nothing throws into the void.
 
 The real fix is **EAS environment variables**: one set per environment, matching the `environment` field each `eas.json` profile declares. One command pushes your local file to both environments you will build:
@@ -130,7 +130,7 @@ A preview APK is for you and your testers. The store needs more: a privacy polic
 
 ## Try it
 
-1. Rename `.env` and run `npm run start:clear`: Expo Go shows `NotConfiguredScreen` instead of hanging. Rename it back.
+1. Rename `.env` and run `npm run start:clear`: Expo Go shows `SetupRequiredScreen` instead of hanging. Rename it back.
 2. Change `imageWidth` to 120 and build again; decide which splash you prefer.
 3. `eas build:inspect --platform android --stage archive --output ./eas-archive` unpacks exactly what EAS would upload. Look for `.env`; it is not there. Delete the folder afterwards.
 4. Lower `LOW` in the icon script to 80 and regenerate: the lotus outline appears in the silhouette. Decide whether it helps at 24dp.

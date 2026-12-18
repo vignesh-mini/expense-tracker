@@ -72,7 +72,8 @@ export function NewCategoryPanel({ onCreated }: NewCategoryPanelProps) {
             accessibilityState={{ selected: choice === icon }}
             accessibilityLabel={choice.replace('-outline', '')}
           >
-            <IconTile icon={choice} active={choice === icon} size={40} iconSize={20} />
+            {/* 44px, the same tile as the goal form's icon strip: the tile IS the touch target. */}
+            <IconTile icon={choice} active={choice === icon} size={44} iconSize={22} />
           </Pressable>
         ))}
       </ScrollView>

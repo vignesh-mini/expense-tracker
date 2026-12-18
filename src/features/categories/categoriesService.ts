@@ -10,7 +10,7 @@
  * (no console change needed). A sub-collection earns its keep when the list
  * is large or items are fetched individually; neither is true here.
  */
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { arrayUnion, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
 import { queued } from '@/services/writes';
 import { CATEGORY_COLOR_CHOICES, CATEGORY_ICON_CHOICES, type CustomCategory, type IoniconName } from './types';
@@ -52,6 +52,18 @@ export function subscribeCustomCategories(
   );
 }
 
-export async function saveCustomCategories(uid: string, items: CustomCategory[]): Promise<void> {
-  await queued(setDoc(categoriesDoc(uid), { items, updatedAt: new Date().toISOString() }));
+/**
+ * Appends ONE category (audit H8). The old version wrote the whole array back
+ * from Redux state, so a phone whose list was still the disk cache erased
+ * whatever another household member had added since. `arrayUnion` tells
+ * Firestore "add this element": the server merges it into whatever the
+ * document holds at that moment, and two devices appending at once both land.
+ * `merge: true` lets the same call CREATE the document on first use, so there
+ * is no "does it exist yet?" check to race against. (`arrayRemove` is the
+ * counterpart when a delete is added; it matches the exact object.)
+ */
+export async function addCustomCategory(uid: string, category: CustomCategory): Promise<void> {
+  await queued(
+    setDoc(categoriesDoc(uid), { items: arrayUnion(category), updatedAt: new Date().toISOString() }, { merge: true }),
+  );
 }

@@ -11,15 +11,14 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
-  orderBy,
-  query,
   updateDoc,
-  writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
+import { deleteInBatches } from '@/services/firestoreBatch';
 import { queued } from '@/services/writes';
+import { sortByCreatedAt } from '@/utils/order';
 import { GOAL_COLOR_CHOICES, GOAL_ICON_CHOICES, type Goal, type GoalInput, type IoniconName } from './types';
 
 function goalsCollection(uid: string) {
@@ -51,11 +50,8 @@ export function subscribeGoals(
   onData: (items: Goal[]) => void,
   onError: (error: unknown) => void,
 ): () => void {
-  return onSnapshot(
-    query(goalsCollection(uid), orderBy('createdAt', 'asc')),
-    (snapshot) => onData(snapshot.docs.map(toGoal)),
-    onError,
-  );
+  // No server `orderBy` (audit M3): see accountsService.subscribeAccounts; sorted in utils/order.ts.
+  return onSnapshot(goalsCollection(uid), (snapshot) => onData(sortByCreatedAt(snapshot.docs.map(toGoal))), onError);
 }
 
 export async function addGoal(uid: string, input: GoalInput): Promise<Goal> {
@@ -88,11 +84,8 @@ export async function deleteGoal(uid: string, id: string): Promise<string> {
   return id;
 }
 
-/** Deletes every given goal in one batch (Data tools). */
+/** Deletes every given goal in batches of 400 (Data tools; see services/firestoreBatch.ts). */
 export async function deleteGoals(uid: string, ids: string[]): Promise<string[]> {
-  if (ids.length === 0) return ids;
-  const batch = writeBatch(getDb());
-  for (const id of ids) batch.delete(doc(goalsCollection(uid), id));
-  await queued(batch.commit());
+  await deleteInBatches(ids.map((id) => doc(goalsCollection(uid), id)));
   return ids;
 }

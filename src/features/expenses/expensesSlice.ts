@@ -8,6 +8,7 @@ import {
 } from '@reduxjs/toolkit';
 import { cacheRestored } from '@/app/cacheActions';
 import { ledgerSwitched } from '@/app/ledgerActions';
+import { requireSynced } from '@/app/loadingSelectors';
 // `import type` is erased at compile time, so this does NOT create a runtime
 // circular dependency even though store.ts imports this file.
 import { requireLedgerUid } from '@/app/requireUid';
@@ -75,6 +76,9 @@ export const importExpenses = createAsyncThunk<expensesService.ImportResult, Tra
   async (inputs, { getState, rejectWithValue }) => {
     try {
       const state = getState();
+      // Audit H8: the plan de-duplicates against the stored list, so a cached (stale) list would
+      // re-add rows that already exist on the server. Wait for the first live snapshot.
+      requireSynced(state.expenses.status, 'transactions');
       const plan = planImport(inputs, state.expenses.items);
       return await expensesService.upsertExpenses(requireLedgerUid(state), plan);
     } catch (error) {

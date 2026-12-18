@@ -1,6 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import type { TextInputRef } from '@/components/TextInput';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
@@ -24,6 +25,7 @@ import { GoalPicker } from '@/features/goals/components/GoalPicker';
 import { emiRuleFor } from '@/features/loans/emiRule';
 import { selectLoanById } from '@/features/loans/selectors';
 import type { RootStackParamList } from '@/navigation/types';
+import { useUnsavedDraft } from '@/navigation/useUnsavedGuard';
 import { colors, radius, spacing, typography } from '@/theme';
 import { sanitizeAmountInput, todayISO } from '@/utils/format';
 import { addRecurring, deleteRecurring, selectRecurringSaving, updateRecurring } from '../recurringSlice';
@@ -97,6 +99,31 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
   const [goalId, setGoalId] = useState<string | null>(seed?.goalId ?? null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const isSetAside = (kind === 'expense' && SET_ASIDE_CATEGORIES.has(expenseCategory)) || kind === 'transfer';
+  // The amount field, so the title's "Next" key lands in it instead of closing the keyboard.
+  const amountRef = useRef<TextInputRef>(null);
+
+  // Back asks "Discard changes?" while any field differs from what the form opened with (audit M13).
+  const releaseGuard = useUnsavedDraft(
+    {
+      kind,
+      title,
+      amount,
+      expenseCategory,
+      incomeCategory,
+      accountId,
+      toAccountId,
+      frequency,
+      startDate,
+      hasEnd,
+      endDate,
+      remindDaysBefore,
+      paused,
+      mode,
+      note,
+      goalId,
+    },
+    'rule',
+  );
 
   function validate(): RecurringInput | null {
     const next: FieldErrors = {};
@@ -147,6 +174,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
             : input;
         await dispatch(updateRecurring({ id: ruleId, changes })).unwrap();
       } else await dispatch(addRecurring(input)).unwrap();
+      releaseGuard(); // saved: this exit must not ask
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });
@@ -165,6 +193,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
     if (!confirmed) return;
     try {
       await dispatch(deleteRecurring(ruleId)).unwrap();
+      releaseGuard();
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not delete', String(error), { tone: 'danger' });
@@ -186,8 +215,12 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
         placeholder={kind === 'income' ? 'Salary' : kind === 'transfer' ? 'Monthly SIP' : 'Rent'}
         autoFocus={!ruleId}
         returnKeyType="next"
+        // "submit" keeps the keyboard up; the default would dismiss it between the two fields.
+        submitBehavior="submit"
+        onSubmitEditing={() => amountRef.current?.focus()}
       />
       <TextField
+        ref={amountRef}
         label="Amount (₹)"
         labelIcon="cash-outline"
         value={amount}
@@ -215,6 +248,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
         onChange={setAccountId}
         allowNone={kind !== 'transfer'}
         exclude={kind === 'transfer' ? toAccountId : undefined}
+        showCards={kind !== 'income'}
         error={errors.account}
       />
       {kind === 'transfer' ? (
@@ -276,6 +310,8 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
               key={days}
               onPress={() => setRemindDaysBefore(days)}
               style={[styles.chip, selected && styles.chipSelected]}
+              // 36px chip + 4px slop each side = the 44px target (audit M17); the 8px gap keeps slops apart.
+              hitSlop={{ top: 4, bottom: 4 }}
               accessibilityRole="button"
               accessibilityState={{ selected }}
             >
@@ -322,6 +358,8 @@ const styles = StyleSheet.create({
   checkRow: { marginBottom: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
   chip: {
+    minHeight: 36,
+    justifyContent: 'center',
     paddingVertical: spacing.xs + 1,
     paddingHorizontal: spacing.md,
     borderRadius: radius.full,

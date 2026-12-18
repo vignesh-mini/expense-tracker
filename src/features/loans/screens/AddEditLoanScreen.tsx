@@ -1,6 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import type { TextInputRef } from '@/components/TextInput';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
@@ -15,6 +16,7 @@ import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import { addRecurring, deleteRecurring, selectRecurringRules } from '@/features/recurring/recurringSlice';
 import type { RootStackParamList } from '@/navigation/types';
+import { useUnsavedDraft } from '@/navigation/useUnsavedGuard';
 import { colors, spacing, typography } from '@/theme';
 import { sanitizeAmountInput, todayISO } from '@/utils/format';
 import { emiRuleFor } from '../emiRule';
@@ -62,6 +64,37 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
   const [createRule, setCreateRule] = useState(true);
   const [errors, setErrors] = useState<FieldErrors>({});
 
+  // One ref per field after the first, so each "Next" key moves the focus down the form. On iOS
+  // the decimal and number pads have no return key at all, so from the amount down the chain
+  // only works on Android; it costs nothing on iOS.
+  const partyRef = useRef<TextInputRef>(null);
+  const principalRef = useRef<TextInputRef>(null);
+  const interestRef = useRef<TextInputRef>(null);
+  const emiRef = useRef<TextInputRef>(null);
+  const dueDayRef = useRef<TextInputRef>(null);
+  const tenureRef = useRef<TextInputRef>(null);
+
+  // Back asks "Discard changes?" while any field differs from what the form opened with (audit M13).
+  const releaseGuard = useUnsavedDraft(
+    {
+      direction,
+      type,
+      party,
+      title,
+      principal,
+      interestRate,
+      emi,
+      dueDay,
+      startDate,
+      tenure,
+      accountId,
+      note,
+      closed,
+      createRule,
+    },
+    'loan',
+  );
+
   const owed = direction === 'owed';
   const numberOrNull = (text: string) => (text.trim() === '' ? null : Number(text));
 
@@ -105,6 +138,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
           await dispatch(addRecurring(emiRuleFor(created, todayISO()))).unwrap();
         }
       }
+      releaseGuard(); // saved: this exit must not ask
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });
@@ -131,6 +165,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
       // Rules first: if the loan went first and a rule delete failed, the rule would be orphaned.
       for (const rule of linkedRules) await dispatch(deleteRecurring(rule.id)).unwrap();
       await dispatch(deleteLoan(loanId)).unwrap();
+      releaseGuard();
       navigation.popTo('Loans');
     } catch (error) {
       void dialog.alert('Could not delete', String(error), { tone: 'danger' });
@@ -177,17 +212,26 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
         onChangeText={setTitle}
         error={errors.title}
         placeholder={owed ? 'Gold loan' : 'Lent to Suresh'}
+        // A new loan opens with the keyboard on the first typed field, like the other forms.
+        autoFocus={!loanId}
         returnKeyType="next"
+        // "submit" keeps the keyboard up between fields; the default would dismiss it.
+        submitBehavior="submit"
+        onSubmitEditing={() => partyRef.current?.focus()}
       />
       <TextField
+        ref={partyRef}
         label={owed ? 'Lender (bank, shop, person)' : 'Borrower'}
         labelIcon="business-outline"
         value={party}
         onChangeText={setParty}
         placeholder={owed ? 'Muthoot' : 'Suresh'}
         returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => principalRef.current?.focus()}
       />
       <TextField
+        ref={principalRef}
         label={owed ? 'Amount borrowed (₹)' : 'Amount lent (₹)'}
         labelIcon="cash-outline"
         value={principal}
@@ -195,32 +239,44 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
         error={errors.principal}
         keyboardType="decimal-pad"
         placeholder="0"
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => interestRef.current?.focus()}
       />
       <View style={styles.pair}>
         <View style={styles.half}>
           <TextField
+            ref={interestRef}
             label="Interest % / year"
             labelIcon="trending-up-outline"
             value={interestRate}
             onChangeText={(text) => setInterestRate(sanitizeAmountInput(text))}
             keyboardType="decimal-pad"
             placeholder="0"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => emiRef.current?.focus()}
           />
         </View>
         <View style={styles.half}>
           <TextField
+            ref={emiRef}
             label={owed ? 'EMI (₹)' : 'Instalment (₹)'}
             labelIcon="calendar-number-outline"
             value={emi}
             onChangeText={(text) => setEmi(sanitizeAmountInput(text))}
             keyboardType="decimal-pad"
             placeholder="optional"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => dueDayRef.current?.focus()}
           />
         </View>
       </View>
       <View style={styles.pair}>
         <View style={styles.half}>
           <TextField
+            ref={dueDayRef}
             label="Due day of month"
             labelIcon="calendar-outline"
             value={dueDay}
@@ -228,16 +284,21 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
             error={errors.dueDay}
             keyboardType="number-pad"
             placeholder="1 - 28"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => tenureRef.current?.focus()}
           />
         </View>
         <View style={styles.half}>
           <TextField
+            ref={tenureRef}
             label="Tenure (months)"
             labelIcon="time-outline"
             value={tenure}
             onChangeText={(text) => setTenure(text.replace(/[^0-9]/g, '').slice(0, 3))}
             keyboardType="number-pad"
             placeholder="optional"
+            returnKeyType="done"
           />
         </View>
       </View>

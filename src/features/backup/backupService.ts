@@ -60,8 +60,14 @@ export async function restoreBackup(
   for (const { key } of BACKUP_COLLECTIONS) {
     if (key === 'categories') continue;
     for (const record of backup.data[key] as unknown as ({ id: string } & Record<string, unknown>)[]) {
-      const { id, ...fields } = record;
-      batch.set(doc(db, 'users', uid, COLLECTION_PATH[key], id), { ...fields, updatedAt: now });
+      const { id, createdAt, ...fields } = record;
+      batch.set(doc(db, 'users', uid, COLLECTION_PATH[key], id), {
+        ...fields,
+        // Audit M3: a record without a creation time (an older or hand-edited backup) must still
+        // sort with the others; "restored now" is the honest default.
+        createdAt: typeof createdAt === 'string' && createdAt ? createdAt : now,
+        updatedAt: now,
+      });
       inBatch += 1;
       written += 1;
       await flushIfFull();

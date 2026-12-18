@@ -18,6 +18,12 @@ describe('toCashFlow', () => {
     expect(flow.saved).toBe(3000);
     expect(flow.left).toBe(-2000);
   });
+
+  it('balances to the paisa instead of leaving a float crumb (audit M4)', () => {
+    expect(toCashFlow(100, 33.33 + 33.33, 33.34).left).toBe(0);
+    // 100 - 8.21 is 91.78999999999999 in binary floats; unrounded, "left" came out negative.
+    expect(toCashFlow(100, 8.21, 91.79)).toMatchObject({ saved: 91.79, left: 0 });
+  });
 });
 
 describe('toFlowBar', () => {

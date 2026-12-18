@@ -4,7 +4,6 @@ import { useAppSelector } from '@/app/hooks';
 import { useOfflineCache } from '@/app/useOfflineCache';
 import { ConnectivityBanner } from '@/components/ConnectivityBanner';
 import { LoadingScreen } from '@/components/LoadingScreen';
-import { NotConfiguredScreen } from '@/components/NotConfiguredScreen';
 import { selectAuthStatus } from '@/features/auth/authSlice';
 import { LoginScreen } from '@/features/auth/screens/LoginScreen';
 import { SignUpScreen } from '@/features/auth/screens/SignUpScreen';
@@ -14,7 +13,6 @@ import { AddEditExpenseScreen } from '@/features/expenses/screens/AddEditExpense
 import { AddMultipleExpensesScreen } from '@/features/expenses/screens/AddMultipleExpensesScreen';
 import { CategoryExpensesScreen } from '@/features/expenses/screens/CategoryExpensesScreen';
 import { ImportExpensesScreen } from '@/features/expenses/screens/ImportExpensesScreen';
-import { isFirebaseConfigured } from '@/services/firebase';
 import { colors, fonts } from '@/theme';
 import { AccountsScreen } from '@/features/accounts/screens/AccountsScreen';
 import { AddEditAccountScreen } from '@/features/accounts/screens/AddEditAccountScreen';
@@ -49,13 +47,6 @@ export function RootNavigator() {
   // Lesson 23: restore the offline cache for the signed-in user and keep it written.
   useOfflineCache();
   const status = useAppSelector(selectAuthStatus);
-
-  // Lesson 28: a build without EXPO_PUBLIC_* values would wait for a session
-  // that can never arrive. Say so instead. (After the hooks: they must run on
-  // every render in the same order.)
-  if (!isFirebaseConfigured) {
-    return <NotConfiguredScreen />;
-  }
 
   // Firebase has not restored the session yet: show a splash instead of
   // flashing the login screen at an already-signed-in user.

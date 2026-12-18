@@ -1,6 +1,7 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { cacheRestored } from '@/app/cacheActions';
 import { ledgerSwitched } from '@/app/ledgerActions';
+import { requireSynced } from '@/app/loadingSelectors';
 import { requireLedgerUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
@@ -33,6 +34,9 @@ export const addCustomCategory = createAsyncThunk<CustomCategory, NewCategoryInp
     try {
       const state = getState();
       const uid = requireLedgerUid(state);
+      // Audit H8: the name check and the colour round-robin below read the list, so the list
+      // must be the server's, not the disk cache's (status 'cached') or an empty 'loading' one.
+      requireSynced(state.categories.status, 'categories');
       const existing = state.categories.items;
       const name = input.name.trim();
 
@@ -50,8 +54,8 @@ export const addCustomCategory = createAsyncThunk<CustomCategory, NewCategoryInp
         color: CATEGORY_COLOR_CHOICES[existing.length % CATEGORY_COLOR_CHOICES.length],
         createdAt: new Date().toISOString(),
       };
-      // The whole list is written back: one document, one source of truth.
-      await categoriesService.saveCustomCategories(uid, [...existing, category]);
+      // Only the NEW category travels (arrayUnion); the server appends it to whatever is there.
+      await categoriesService.addCustomCategory(uid, category);
       return category;
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));

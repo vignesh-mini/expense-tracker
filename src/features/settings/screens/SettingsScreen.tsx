@@ -266,7 +266,8 @@ export function SettingsScreen() {
                 <Ionicons name={section.icon} size={16} color={tints[section.tint].text} />
               </View>
               <Text style={styles.sectionTitle}>{section.title}</Text>
-              <Text style={styles.sectionCount}>{section.rows.length}</Text>
+              {/* No visible count: a bare "5" next to a title reads like an unread badge (audit L14).
+                  The accessibility label above still says "Money, 5 items" for screen readers. */}
               <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
             </Pressable>
 
@@ -377,7 +378,6 @@ const styles = StyleSheet.create({
   },
   sectionIcon: { width: 28, height: 28, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   sectionTitle: { ...type.cardTitle, flex: 1, color: colors.text },
-  sectionCount: { ...type.label, color: colors.textMuted, marginRight: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: spacing.md },
   divider: { height: 1, backgroundColor: colors.divider, marginHorizontal: spacing.md },
   rowPressed: { backgroundColor: colors.pressed },

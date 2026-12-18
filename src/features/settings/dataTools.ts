@@ -5,8 +5,14 @@
  *
  * One thunk per kind of data, each a batch delete, each reflected in its own
  * slice. The screen composes them; nothing here knows about the UI.
+ *
+ * Audit H8: "delete all" is built from the slice's list, so each thunk first
+ * checks that the list is the server's (`requireSynced`). Deleting "all" of a
+ * cached list would leave behind whatever another device added since the
+ * cache was written, and the screen would then report a wipe that was not.
  */
 import { createAsyncThunk } from '@reduxjs/toolkit';
+import { requireSynced } from '@/app/loadingSelectors';
 import { requireLedgerUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import * as accountsService from '@/features/accounts/accountsService';
@@ -25,6 +31,7 @@ export const deleteTransactionsOfKinds = createAsyncThunk<string[], TransactionK
   async (kinds, { getState, rejectWithValue }) => {
     try {
       const state = getState();
+      requireSynced(state.expenses.status, 'transactions');
       const ids = state.expenses.items.filter((item) => kinds.includes(item.kind)).map((item) => item.id);
       return await expensesService.deleteExpenses(requireLedgerUid(state), ids);
     } catch (error) {
@@ -38,6 +45,7 @@ export const deleteAllAccounts = createAsyncThunk<string[], void, ThunkConfig>(
   async (_, { getState, rejectWithValue }) => {
     try {
       const state = getState();
+      requireSynced(state.accounts.status, 'accounts');
       return await accountsService.deleteAccounts(
         requireLedgerUid(state),
         state.accounts.items.map((item) => item.id),
@@ -53,6 +61,7 @@ export const deleteAllRecurring = createAsyncThunk<string[], void, ThunkConfig>(
   async (_, { getState, rejectWithValue }) => {
     try {
       const state = getState();
+      requireSynced(state.recurring.status, 'recurring rules');
       return await recurringService.deleteRules(
         requireLedgerUid(state),
         state.recurring.items.map((item) => item.id),
@@ -68,6 +77,7 @@ export const deleteAllLoans = createAsyncThunk<string[], void, ThunkConfig>(
   async (_, { getState, rejectWithValue }) => {
     try {
       const state = getState();
+      requireSynced(state.loans.status, 'loans');
       return await loansService.deleteLoans(
         requireLedgerUid(state),
         state.loans.items.map((item) => item.id),
@@ -83,6 +93,7 @@ export const deleteAllGoals = createAsyncThunk<string[], void, ThunkConfig>(
   async (_, { getState, rejectWithValue }) => {
     try {
       const state = getState();
+      requireSynced(state.goals.status, 'goals');
       return await goalsService.deleteGoals(
         requireLedgerUid(state),
         state.goals.items.map((item) => item.id),

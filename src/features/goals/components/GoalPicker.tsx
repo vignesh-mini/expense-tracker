@@ -58,6 +58,8 @@ function Chip({ label, icon, selected, onPress, color, dashed }: ChipProps) {
     <Pressable
       onPress={onPress}
       style={[styles.chip, selected && styles.chipSelected, dashed && styles.chipDashed]}
+      // Same recipe as the account picker: 36px chip + 4px slop each side = 44px (audit M17).
+      hitSlop={{ top: 4, bottom: 4 }}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       accessibilityLabel={label}
@@ -89,8 +91,9 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     marginBottom: spacing.sm,
   },
-  chips: { gap: spacing.sm, paddingVertical: 2 },
+  chips: { gap: spacing.sm, paddingVertical: 4 },
   chip: {
+    minHeight: 36,
     borderRadius: radius.full,
     overflow: 'hidden',
     borderWidth: 1,

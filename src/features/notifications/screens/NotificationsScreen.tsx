@@ -1,6 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useLayoutEffect } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { memo, useEffect, useLayoutEffect } from 'react';
+import { FlatList, Pressable, StyleSheet, View, type ListRenderItem } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useDialog } from '@/components/dialog';
@@ -63,7 +63,7 @@ export function NotificationsScreen({ navigation }: Props) {
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <NotificationRow item={item} />}
+        renderItem={renderNotification}
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={Separator}
         ListEmptyComponent={
@@ -78,7 +78,13 @@ export function NotificationsScreen({ navigation }: Props) {
   );
 }
 
-function NotificationRow({ item }: { item: AppNotification }) {
+/**
+ * One row, memoised: a notification never changes once raised, so a row only needs to render
+ * again when its `item` object does. That only pays off if `renderItem` is STABLE: an inline
+ * arrow in the screen is a new function on every render, and FlatList then re-renders every
+ * cell regardless (release audit L5). Hence the module-level `renderNotification` below.
+ */
+const NotificationRow = memo(function NotificationRow({ item }: { item: AppNotification }) {
   const meta = TONE_META[item.tone];
   return (
     <Gradient tone="surface" style={styles.row}>
@@ -90,7 +96,10 @@ function NotificationRow({ item }: { item: AppNotification }) {
       </View>
     </Gradient>
   );
-}
+});
+
+// Defined once per module, not per render: the same function identity on every render.
+const renderNotification: ListRenderItem<AppNotification> = ({ item }) => <NotificationRow item={item} />;
 
 function Separator() {
   return <View style={styles.separator} />;

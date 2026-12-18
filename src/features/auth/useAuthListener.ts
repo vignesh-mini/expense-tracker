@@ -21,8 +21,8 @@ export function useAuthListener(): void {
 
   useEffect(() => {
     // Lesson 28: with no config the subscribe call would throw inside this
-    // async block, an unhandled rejection nobody sees. RootNavigator shows the
-    // setup screen instead; there is nothing to listen to.
+    // async block, an unhandled rejection nobody sees. App.tsx shows
+    // SetupRequiredScreen instead; there is nothing to listen to.
     if (!isFirebaseConfigured) return;
 
     let unsubscribe: (() => void) | undefined;

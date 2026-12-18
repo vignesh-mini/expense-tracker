@@ -10,8 +10,6 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
-  orderBy,
-  query,
   updateDoc,
   writeBatch,
   type DocumentData,
@@ -19,7 +17,9 @@ import {
 } from 'firebase/firestore';
 import { TRANSACTION_KINDS, type ExpenseCategory, type TransactionKind } from '@/features/expenses/types';
 import { getDb } from '@/services/firebase';
+import { deleteInBatches } from '@/services/firestoreBatch';
 import { queued } from '@/services/writes';
+import { sortByCreatedAt } from '@/utils/order';
 import { RECURRENCE_FREQUENCIES, type RecurrenceFrequency, type RecurringInput, type RecurringRule } from './types';
 
 function recurringCollection(uid: string) {
@@ -67,9 +67,10 @@ export function subscribeRules(
   onData: (items: RecurringRule[]) => void,
   onError: (error: unknown) => void,
 ): () => void {
+  // No server `orderBy` (audit M3): see accountsService.subscribeAccounts; sorted in utils/order.ts.
   return onSnapshot(
-    query(recurringCollection(uid), orderBy('createdAt', 'asc')),
-    (snapshot) => onData(snapshot.docs.map(toRule)),
+    recurringCollection(uid),
+    (snapshot) => onData(sortByCreatedAt(snapshot.docs.map(toRule))),
     onError,
   );
 }
@@ -119,11 +120,8 @@ export async function deleteRule(uid: string, id: string): Promise<string> {
   return id;
 }
 
-/** Deletes every given rule in one batch (Data tools). */
+/** Deletes every given rule in batches of 400 (Data tools; see services/firestoreBatch.ts). */
 export async function deleteRules(uid: string, ids: string[]): Promise<string[]> {
-  if (ids.length === 0) return ids;
-  const batch = writeBatch(getDb());
-  for (const id of ids) batch.delete(doc(recurringCollection(uid), id));
-  await queued(batch.commit());
+  await deleteInBatches(ids.map((id) => doc(recurringCollection(uid), id)));
   return ids;
 }

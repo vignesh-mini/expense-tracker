@@ -1,6 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import type { TextInputRef } from '@/components/TextInput';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
@@ -40,6 +41,8 @@ export function LoginScreen({ navigation }: Props) {
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
   const [errors, setErrors] = useState<FieldErrors>({});
+  // The email field's "Next" key moves the focus here instead of closing the keyboard (audit M16).
+  const passwordRef = useRef<TextInputRef>(null);
 
   // Restore the "remember me" choice and, if ticked, the last email.
   useEffect(() => {
@@ -122,9 +125,13 @@ export function LoginScreen({ navigation }: Props) {
             autoComplete="email"
             textContentType="emailAddress"
             returnKeyType="next"
+            // "submit" keeps the keyboard up between the two fields; the default would dismiss it.
+            submitBehavior="submit"
+            onSubmitEditing={() => passwordRef.current?.focus()}
             style={styles.input}
           />
           <PasswordField
+            ref={passwordRef}
             leftIcon="lock-closed-outline"
             value={password}
             onChangeText={setPassword}

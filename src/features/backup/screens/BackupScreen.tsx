@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppSelector } from '@/app/hooks';
-import { selectHomeLoading } from '@/app/loadingSelectors';
+import { requireSynced, selectHomeLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { useDialog } from '@/components/dialog';
@@ -49,6 +49,9 @@ export function BackupScreen(_props: Props) {
   const existingIds = useAppSelector(selectExistingIds);
   // A backup shared before the first snapshot lands would be an empty file that looks like a real one.
   const loading = useAppSelector(selectHomeLoading);
+  // Restore merges the file into the CURRENT custom categories (lesson 29), so that list must be the
+  // server's, not the disk cache's: a category added on another device since the cache would be dropped.
+  const categoriesStatus = useAppSelector((state) => state.categories.status);
   const [picked, setPicked] = useState<PickedBackup | null>(null);
   const [busy, setBusy] = useState<'share' | 'pick' | 'restore' | null>(null);
 
@@ -102,6 +105,7 @@ export function BackupScreen(_props: Props) {
     if (!confirmed) return;
     setBusy('restore');
     try {
+      requireSynced(categoriesStatus, 'categories');
       const result = await restoreBackup(uid, picked.backup, data.categories);
       setPicked(null);
       await dialog.alert('Restored', `${result.written} records written. Your lists have already updated.`, {

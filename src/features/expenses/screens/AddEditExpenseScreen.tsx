@@ -25,7 +25,7 @@ import type { Loan } from '@/features/loans/types';
 import { selectRecurringById } from '@/features/recurring/selectors';
 import type { RecurringRule } from '@/features/recurring/types';
 import type { RootStackParamList } from '@/navigation/types';
-import { useUnsavedGuard } from '@/navigation/useUnsavedGuard';
+import { useUnsavedDraft } from '@/navigation/useUnsavedGuard';
 import { colors, radius, shadow, spacing, type, typography } from '@/theme';
 import { currencySymbol, isValidISODate, sanitizeAmountInput, todayISO } from '@/utils/format';
 import { categoryFill, TRANSFER_META } from '../categories';
@@ -168,13 +168,6 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
 
   const copy = COPY[kind];
 
-  // What the form opened with; typing away from it makes the form "dirty" and Back asks first.
-  const [initial] = useState(() => ({ amount, title, note }));
-  const releaseGuard = useUnsavedGuard(
-    amount !== initial.amount || title !== initial.title || note !== initial.note,
-    kind,
-  );
-
   // The category control is a dropdown (pill + inline choices) to keep the form short.
   const [pickerOpen, setPickerOpen] = useState(false);
   const category = kind === 'income' ? incomeCategory : expenseCategory;
@@ -183,6 +176,14 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const categoryMeta =
     pickerOptions.find((option) => option.id === category)?.meta ?? getCategoryMeta(metaMap, category);
   const isSetAside = (kind === 'expense' && SET_ASIDE_CATEGORIES.has(expenseCategory)) || kind === 'transfer';
+
+  // What the form opened with versus what it holds now: any difference makes it "dirty" and Back
+  // asks first. The WHOLE draft is compared (release audit M13); the first version only watched the
+  // typed fields, so a changed category, date, account or goal was lost by a stray Back.
+  const releaseGuard = useUnsavedDraft(
+    { kind, amount, title, note, category, date, accountId, toAccountId, goalId },
+    kind,
+  );
 
   // The header title follows the kind; useLayoutEffect sets it before paint.
   useLayoutEffect(() => {
@@ -372,6 +373,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
         onChange={setAccountId}
         allowNone={kind !== 'transfer'}
         exclude={kind === 'transfer' ? toAccountId : undefined}
+        // "Received into" a credit card is rare: no empty cards strip on income (audit L12).
+        showCards={kind !== 'income'}
         error={errors.account}
       />
       {kind === 'transfer' ? (

@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import { useState } from 'react';
 import { Platform, StyleSheet, View, type TextInputProps } from 'react-native';
-import { TextInput } from '@/components/TextInput';
+import { TextInput, type TextInputRef } from '@/components/TextInput';
 import { Text } from '@/components/Text';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 import { FieldLabel } from './FieldLabel';
@@ -36,6 +36,12 @@ export interface TextFieldProps extends TextInputProps {
   rightAccessory?: ReactNode;
   /** show "12/200" under the field; needs `maxLength` */
   showCount?: boolean;
+  /**
+   * A handle on the input, so a form can chain fields: the previous field's "Next" key calls
+   * `nextRef.current?.focus()`. React 19 passes `ref` as an ordinary prop, so it travels in
+   * `inputProps` down to the TextInput with nothing else to do; this line only tells TypeScript.
+   */
+  ref?: Ref<TextInputRef>;
 }
 
 export function TextField({
