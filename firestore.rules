@@ -122,6 +122,8 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && email == request.auth.token.email.lower()
         && request.resource.data.uid == request.auth.uid;
+      // Lesson 31 (account deletion): a delete has no request.resource, so the write rule above never allows one.
+      allow delete: if signedIn() && email == request.auth.token.email.lower();
     }
 
     // Lesson 25 wrote { email, displayName } here so an owner could find a person by email;

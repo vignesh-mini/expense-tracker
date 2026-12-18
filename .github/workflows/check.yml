@@ -1,0 +1,37 @@
+# Lesson 31: the same gate as `npm run check`, run by GitHub on every push and
+# pull request, plus the security-rules tests on the Firestore emulator. A
+# red badge here means "do not build"; `eas build` itself stays manual.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # The Firestore emulator is a Java program; firebase-tools 13 runs on 17.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - run: npm ci
+
+      # typecheck, lint, unit tests over the pure modules
+      - run: npm run check
+
+      # dependency versions must match the Expo SDK
+      - run: npx expo-doctor
+
+      # firestore.rules against the emulator (rules-tests/)
+      - run: npm run test:rules

@@ -1,5 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppSelector } from '@/app/hooks';
@@ -12,7 +14,12 @@ import { SkeletonRows } from '@/components/Skeleton';
 import { getCategoryMeta, selectCategoryMetaMap, type CategoryMetaMap } from '@/features/categories/selectors';
 import { categoryFill } from '@/features/expenses/categories';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, radius, spacing, typography } from '@/theme';
+import {
+  getNotificationPermissionStatus,
+  openNotificationSettings,
+  type NotificationPermissionStatus,
+} from '@/services/notifications';
+import { colors, radius, spacing, tints, typography } from '@/theme';
 import { formatDate, formatSignedCurrency, todayISO } from '@/utils/format';
 import { selectRecurringRules } from '../recurringSlice';
 import { nextDueOnOrAfter } from '../schedule';
@@ -32,6 +39,26 @@ export function RecurringScreen({ navigation }: Props) {
     return dueA.localeCompare(dueB);
   });
 
+  // Audit H4: the notification permission is the PHONE's state, not ours, so it lives in local
+  // state rather than Redux, and it changes behind the app's back in Settings. Re-read it every
+  // time this screen gains focus, which is exactly when the user returns from flipping the
+  // switch, so the strip below goes away on its own. It starts as "granted" so nothing flashes
+  // before the first read lands.
+  const [permission, setPermission] = useState<NotificationPermissionStatus>('granted');
+  useFocusEffect(
+    useCallback(() => {
+      let stale = false; // focus left before the read came back: keep whatever we had
+      void getNotificationPermissionStatus().then((status) => {
+        if (!stale) setPermission(status);
+      });
+      return () => {
+        stale = true;
+      };
+    }, []),
+  );
+  // Every active rule reminds (0 = on the day); only a list of paused rules has nothing to lose.
+  const remindersOff = permission === 'denied' && rules.some((rule) => !rule.paused);
+
   // First load (lesson 26): the same layout in grey, so nothing jumps when the data lands.
   const loading = useAppSelector(selectRecurringLoading);
   if (loading) {
@@ -47,6 +74,23 @@ export function RecurringScreen({ navigation }: Props) {
       <Text style={styles.intro}>
         A rule adds its transaction on every due date and reminds you a few days before. Paused rules do neither.
       </Text>
+
+      {remindersOff ? (
+        // The sand tint, like every "needs your attention but nothing is broken" note in the app.
+        <View style={styles.notice} accessibilityRole="alert">
+          <Ionicons name="notifications-off-outline" size={20} color={tints.sand.text} />
+          <Text style={styles.noticeText}>Notifications are off, reminders will not show</Text>
+          <Pressable
+            onPress={() => void openNotificationSettings()}
+            style={styles.noticeLink}
+            // a 44px target (audit M17) without making the strip taller
+            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+            accessibilityRole="link"
+          >
+            <Text style={styles.noticeLinkText}>Open settings</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {sorted.length === 0 ? (
         <EmptyState
@@ -114,6 +158,24 @@ function RuleRow({
 
 const styles = StyleSheet.create({
   intro: { fontSize: typography.body, color: colors.textMuted, marginBottom: spacing.lg },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.md - 2,
+    borderRadius: radius.tile,
+    backgroundColor: tints.sand.fill,
+    marginBottom: spacing.md,
+  },
+  noticeText: { flex: 1, fontSize: typography.small, fontWeight: '700', color: tints.sand.text },
+  noticeLink: { minHeight: 20, justifyContent: 'center' },
+  noticeLinkText: {
+    fontSize: typography.small,
+    fontWeight: '800',
+    color: tints.sand.text,
+    textDecorationLine: 'underline',
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

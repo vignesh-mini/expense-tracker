@@ -26,6 +26,7 @@ import { emiRuleFor } from '@/features/loans/emiRule';
 import { selectLoanById } from '@/features/loans/selectors';
 import type { RootStackParamList } from '@/navigation/types';
 import { useUnsavedDraft } from '@/navigation/useUnsavedGuard';
+import { openNotificationSettings, requestNotificationPermission } from '@/services/notifications';
 import { colors, radius, spacing, typography } from '@/theme';
 import { sanitizeAmountInput, todayISO } from '@/utils/format';
 import { addRecurring, deleteRecurring, selectRecurringSaving, updateRecurring } from '../recurringSlice';
@@ -162,6 +163,12 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
   async function onSave() {
     const input = validate();
     if (!input) return;
+    // Audit H4: a reminder is an OS notification, and on Android 13+ showing one is a RUNTIME
+    // permission the app has to ask for; until it does, every reminder it schedules is dropped
+    // without a word. So ask here, the moment the user asks to be reminded (never at launch),
+    // once per save. A paused rule has no reminders, so it does not ask. A refusal never blocks
+    // the save: the rule still enters its transactions and Home still shows it.
+    const remindersAllowed = input.paused || (await requestNotificationPermission());
     try {
       if (ruleId) {
         // "Paused (no entries)" has to stay true after resuming: mark every due date up to today as
@@ -175,6 +182,19 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
         await dispatch(updateRecurring({ id: ruleId, changes })).unwrap();
       } else await dispatch(addRecurring(input)).unwrap();
       releaseGuard(); // saved: this exit must not ask
+      if (!remindersAllowed) {
+        // Saved, but the phone will not show the reminder. `show` instead of `alert` so the second
+        // button can jump straight to the phone's Settings; "Not now" (or tapping outside) just leaves.
+        const choice = await dialog.show({
+          title: 'Reminders are off',
+          message:
+            'Allow notifications for Kanaku Vazhaku in your phone settings, or this rule will only show on Home.',
+          tone: 'warning',
+          icon: 'notifications-off-outline',
+          actions: [{ label: 'Not now', variant: 'ghost' }, { label: 'Open settings' }],
+        });
+        if (choice === 1) void openNotificationSettings();
+      }
       navigation.goBack();
     } catch (error) {
       void dialog.alert('Could not save', String(error), { tone: 'danger' });

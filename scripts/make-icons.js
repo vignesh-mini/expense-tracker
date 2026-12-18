@@ -26,6 +26,7 @@
  * and commit the PNGs. Expo reads the PNGs, never this file.
  */
 const path = require('path');
+const fs = require('fs');
 const sharp = require('sharp');
 
 const SIZE = 1024;
@@ -90,7 +91,9 @@ async function markSilhouette(inner) {
     out[o] = out[o + 1] = out[o + 2] = 255;
     out[o + 3] = alpha;
   }
-  return sharp(out, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer();
+  return sharp(out, { raw: { width: info.width, height: info.height, channels: 4 } })
+    .png()
+    .toBuffer();
 }
 
 /** `layer` centred on a transparent (or `background`) square of `size`. */
@@ -98,7 +101,10 @@ async function onSquare(layer, size, background) {
   const base = background
     ? sharp(background).resize(size, size)
     : sharp({ create: { width: size, height: size, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } });
-  return base.composite([{ input: layer, gravity: 'centre' }]).png().toBuffer();
+  return base
+    .composite([{ input: layer, gravity: 'centre' }])
+    .png()
+    .toBuffer();
 }
 
 async function write(name, buffer, size = SIZE) {
@@ -126,6 +132,35 @@ async function write(name, buffer, size = SIZE) {
 
   // Status bar: Android keeps the alpha channel and tints it with the plugin's colour.
   await write('notification-icon.png', await onSquare(await markSilhouette(Math.round(SIZE * 0.9)), SIZE), 96);
+
+  // Lesson 31: the Play listing assets. The listing icon must be 512px and under
+  // 1 MB; the feature graphic (1024x500) is the banner above the screenshots:
+  // the emblem beside the wordmark on the same navy-to-blue ground, so the
+  // store page matches the app icon.
+  const store = path.join(__dirname, '..', 'store');
+  fs.mkdirSync(store, { recursive: true });
+  await sharp(full)
+    .resize(512, 512)
+    .png({ compressionLevel: 9, palette: true })
+    .toFile(path.join(store, 'icon-512.png'));
+  console.log('wrote store/icon-512.png (512x512)');
+  const banner = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500">
+      <defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0" stop-color="${NAVY}"/><stop offset="1" stop-color="${BLUE}"/>
+      </linearGradient></defs>
+      <rect width="1024" height="500" fill="url(#g)"/>
+    </svg>`,
+  );
+  const wordmark = await sharp(path.join(assets, 'wordmark.png')).resize({ width: 440 }).png().toBuffer();
+  await sharp(banner)
+    .composite([
+      { input: await roundedEmblem(340), left: 96, top: 80 },
+      { input: wordmark, left: 500, top: 150 },
+    ])
+    .png()
+    .toFile(path.join(store, 'feature-graphic.png'));
+  console.log('wrote store/feature-graphic.png (1024x500)');
 })().catch((error) => {
   console.error(error);
   process.exit(1);

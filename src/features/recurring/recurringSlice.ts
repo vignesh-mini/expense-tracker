@@ -129,7 +129,8 @@ export const processRecurring = createAsyncThunk<ProcessResult, ProcessPlan, Thu
             ? `${formatCurrency(rule.amount)} · enter it from Home when you pay`
             : `${formatCurrency(rule.amount)} on ${dueDate}${rule.kind === 'income' ? ' (expected in)' : ''}`;
         dispatch(notificationAdded({ title, body, tone: 'info', icon: 'repeat-outline' }));
-        void sendLocalNotification(title, body);
+        // Audit H4: a due reminder posts on its own Android channel, not on the budget one.
+        void sendLocalNotification(title, body, 'reminders');
       }
 
       return { added: written?.added ?? [], ruleUpdates };

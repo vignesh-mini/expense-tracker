@@ -4,13 +4,13 @@ A personal expense tracker. "Kanaku vazhaku" is Tamil for keeping accounts.
 
 A learning project that builds a real, working expense tracker from scratch with:
 
-| Layer | Choice | Why |
-|---|---|---|
-| App framework | **Expo SDK 58** (React Native 0.88) | Runs in Expo Go on your phone in seconds, no Xcode/Android Studio needed |
-| Language | **TypeScript** (strict) | Catches whole classes of bugs before the app even starts |
-| State | **Redux Toolkit 2** + React Redux | Predictable shared state, async thunks, memoized selectors |
-| Backend | **Firebase JS SDK** (Auth + Firestore) | Email/password sign-in and a per-user cloud database with zero server code |
-| Navigation | **React Navigation 7** (native stack + bottom tabs) | Explicit, typed navigation; the same library your work app uses |
+| Layer         | Choice                                              | Why                                                                        |
+| ------------- | --------------------------------------------------- | -------------------------------------------------------------------------- |
+| App framework | **Expo SDK 58** (React Native 0.88)                 | Runs in Expo Go on your phone in seconds, no Xcode/Android Studio needed   |
+| Language      | **TypeScript** (strict)                             | Catches whole classes of bugs before the app even starts                   |
+| State         | **Redux Toolkit 2** + React Redux                   | Predictable shared state, async thunks, memoized selectors                 |
+| Backend       | **Firebase JS SDK** (Auth + Firestore)              | Email/password sign-in and a per-user cloud database with zero server code |
+| Navigation    | **React Navigation 7** (native stack + bottom tabs) | Explicit, typed navigation; the same library your work app uses            |
 
 ## What it does
 
@@ -79,7 +79,22 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 28. [Release readiness](docs/28-release-readiness.md): what a build reads that Expo Go ignored, EAS environment variables, a preview APK, the first-install checklist
 29. [Audit fixes](docs/29-audit-fixes.md): what a code review found and the lesson behind each fix
 30. [Release audit](docs/30-release-audit.md): three reviewers before the store, blockers to UX polish, a four-phase plan
-31. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+31. [Play Store](docs/31-play-store.md): account deletion, a privacy policy, permissions and backup, the listing, submission and CI
+32. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+
+## Release
+
+The app ships to Google Play from EAS (lessons 28 and 31). The short version:
+
+```bash
+npm run check:release                     # typecheck, lint, tests, expo-doctor, dependency check
+npm run test:rules                        # security rules on the emulator (Java 17+)
+npm run build:preview                     # installable APK for testers (internal distribution)
+eas build -p android --profile production # AAB for the Play Console
+eas submit -p android --latest            # after the first manual upload; needs play-service-account.json (gitignored)
+```
+
+Bump `expo.version` in `app.json` and add a `CHANGELOG.md` entry before a production build; the Android `versionCode` increments on EAS by itself. The privacy policy is `docs/privacy-policy.md`, published by GitHub Pages; the listing text and Data safety answers are in `store/listing.md`; `store/icon-512.png` and `store/feature-graphic.png` come from `node scripts/make-icons.js`. The full launch checklist is at the end of `docs/31-play-store.md`.
 
 ## Project map
 

@@ -39,7 +39,8 @@ const MAX_NAME = 40;
  *   your name  rename yourself (the Home greeting and household invites use it)
  *   snapshot   four tint tiles counting what you have built
  *   ledger     which ledger you are looking at, and a way to switch
- *   security   a password reset email and sign out, each confirmed first
+ *   security   a password reset email, sign out, and (lesson 31) the way to
+ *              delete the account, each confirmed first
  *
  * Like Home it holds almost no logic: the numbers come from `selectProfileStats`
  * (a memoized selector over the pure `summarizeProfile`), the rename and the
@@ -335,6 +336,15 @@ export function ProfileScreen() {
           subtitle="See you soon"
           onPress={signOut}
           busy={signingOut}
+          danger
+        />
+        {/* Lesson 31: Play's User Data policy wants deletion reachable in the app; the screen does the explaining. */}
+        <Row
+          icon="trash-outline"
+          tint="peach"
+          title="Delete account"
+          subtitle="Erase everything, permanently"
+          onPress={() => navigation.navigate('DeleteAccount')}
           danger
         />
       </View>

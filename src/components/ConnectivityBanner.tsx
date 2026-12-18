@@ -17,6 +17,14 @@ import { colors, spacing } from '@/theme';
  * FAILED (rules denied, a dead project). Without it every screen showed zeros
  * and "No transactions yet", which reads as an empty ledger, not a broken one.
  * Offline wins when both apply: being offline usually explains the failure.
+ *
+ * Audit H5, the wording. On React Native the Firebase JS SDK keeps its
+ * Firestore cache in MEMORY only (the web build has IndexedDB, the native SDKs
+ * have SQLite; this one has neither), so an offline write exists only inside
+ * the running process. It reaches the server when the connection returns, but
+ * if Android kills the app first the write is gone. "Syncs when you are back"
+ * promised more than the SDK can keep, so the strip now says what is true:
+ * keep the app open until you reconnect.
  */
 export function ConnectivityBanner() {
   const { isConnected, isInternetReachable } = useNetworkState();
@@ -37,9 +45,18 @@ export function ConnectivityBanner() {
       accessibilityRole="alert"
     >
       <Ionicons name={offline ? 'cloud-offline-outline' : 'alert-circle-outline'} size={16} color={ink} />
-      <Text style={[styles.text, { color: ink }]}>
-        {offline ? 'Offline · what you add now syncs when you are back' : `Could not load your data: ${liveError}`}
-      </Text>
+      <View style={styles.body}>
+        {offline ? (
+          <>
+            <Text style={[styles.text, { color: ink }]}>You are offline</Text>
+            <Text style={[styles.detail, { color: ink }]}>
+              Changes are kept on this phone only while the app stays open; reconnect before closing it.
+            </Text>
+          </>
+        ) : (
+          <Text style={[styles.text, { color: ink }]}>{`Could not load your data: ${liveError}`}</Text>
+        )}
+      </View>
     </View>
   );
 }
@@ -55,5 +72,8 @@ const styles = StyleSheet.create({
   },
   offlineBanner: { backgroundColor: colors.warningSoft },
   failedBanner: { backgroundColor: colors.dangerSoft },
-  text: { flexShrink: 1, fontSize: 12.5, fontWeight: '700' },
+  // flexShrink (not flex: 1) so a one-line message still sits centred next to its icon.
+  body: { flexShrink: 1 },
+  text: { fontSize: 12.5, fontWeight: '700' },
+  detail: { fontSize: 12, fontWeight: '600', marginTop: 1 },
 });

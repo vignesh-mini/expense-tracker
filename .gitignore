@@ -51,3 +51,6 @@ coverage/
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+
+# Google Play service account for `eas submit` (lesson 31): never commit it
+play-service-account*.json

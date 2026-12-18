@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { useState } from 'react';
 import { ActivityIndicator, LayoutAnimation, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
 import { Text } from '@/components/Text';
+import { PrivacyLink } from '@/components/PrivacyLink';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useDialog } from '@/components/dialog';
 import { IconTile } from '@/components/IconTile';
@@ -303,6 +304,7 @@ export function SettingsScreen() {
 
       {/* A quiet brand line instead of the big wordmark tile. */}
       <Text style={styles.footer}>Kanaku Vazhaku · Learn · Calculate · Grow</Text>
+      <PrivacyLink />
     </Screen>
   );
 }

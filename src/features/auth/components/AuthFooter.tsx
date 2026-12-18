@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
+import { PrivacyLink } from '@/components/PrivacyLink';
 import { colors, radius, tints, type TintName } from '@/theme';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -40,6 +41,8 @@ export function AuthFooter() {
         <Ionicons name="lock-closed-outline" size={12} color={colors.textMuted} />
         <Text style={styles.privacyText}>Synced securely · works offline</Text>
       </View>
+      {/* Lesson 31: Play wants the policy reachable before sign-up, not only after. */}
+      <PrivacyLink />
     </View>
   );
 }

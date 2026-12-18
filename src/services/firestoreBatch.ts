@@ -14,11 +14,25 @@ import { queued } from './writes';
 /** Under the 500 cap with room for a bookkeeping write or two in the same batch. */
 export const BATCH_LIMIT = 400;
 
-/** Deletes every reference in atomic batches of BATCH_LIMIT; each commit goes through `queued` (lesson 29). */
-export async function deleteInBatches(refs: readonly DocumentReference[]): Promise<void> {
+export interface DeleteInBatchesOptions {
+  /**
+   * Wait for the SERVER's acknowledgement of every batch instead of `queued`'s short wait.
+   * Account deletion (lesson 31) needs it: `deleteUser` revokes the token the moment it
+   * resolves, so a batch still sitting in the outbox would be sent unauthenticated and
+   * refused, leaving data behind under a uid nobody can sign in as again.
+   */
+  waitForServer?: boolean;
+}
+
+/** Deletes every reference in atomic batches of BATCH_LIMIT; each commit goes through `queued` (lesson 29) unless told to wait. */
+export async function deleteInBatches(
+  refs: readonly DocumentReference[],
+  { waitForServer = false }: DeleteInBatchesOptions = {},
+): Promise<void> {
   for (let start = 0; start < refs.length; start += BATCH_LIMIT) {
     const batch = writeBatch(getDb());
     for (const ref of refs.slice(start, start + BATCH_LIMIT)) batch.delete(ref);
-    await queued(batch.commit());
+    const commit = batch.commit();
+    await (waitForServer ? commit : queued(commit));
   }
 }

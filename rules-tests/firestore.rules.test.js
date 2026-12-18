@@ -147,6 +147,13 @@ describe('emailIndex (invites)', () => {
     await assertFails(as(null).doc(`emailIndex/${EMAIL}`).get());
   });
 
+  it('can be deleted by the owner of that address (account deletion, lesson 31), by nobody else', async () => {
+    await as(MEMBER, verified).doc(`emailIndex/${EMAIL}`).set({ uid: MEMBER, displayName: 'Priya' });
+    await assertFails(as(STRANGER, { email: 'x@example.com', email_verified: true }).doc(`emailIndex/${EMAIL}`).delete());
+    await assertFails(as(null).doc(`emailIndex/${EMAIL}`).delete());
+    await assertSucceeds(as(MEMBER, verified).doc(`emailIndex/${EMAIL}`).delete());
+  });
+
   it('leaves the legacy profiles collection owner-only', async () => {
     await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(`profiles/${MEMBER}`).set({ email: EMAIL }));
     await assertFails(as(OWNER).doc(`profiles/${MEMBER}`).get());

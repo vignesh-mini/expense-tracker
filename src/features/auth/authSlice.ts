@@ -13,6 +13,8 @@ import {
   isRejected,
   type PayloadAction,
 } from '@reduxjs/toolkit';
+import type { RootState } from '@/app/store';
+import { deleteAccountEverywhere } from '@/features/profile/accountDeletion';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import * as authService from './authService';
 import type { AuthStatus, AuthUser, Credentials, SignUpInput } from './types';
@@ -22,6 +24,8 @@ interface AuthState {
   status: AuthStatus;
   /** true while a sign-in / sign-up / sign-out request is in flight */
   loading: boolean;
+  /** true while the account is being erased (lesson 31); its own flag so nothing else greys out */
+  deleting: boolean;
   /** human-readable message for the last failed request */
   error: string | null;
 }
@@ -30,6 +34,7 @@ const initialState: AuthState = {
   user: null,
   status: 'checking',
   loading: false,
+  deleting: false,
   error: null,
 };
 
@@ -131,6 +136,33 @@ export const signOutUser = createAsyncThunk<void, void, ThunkConfig>('auth/signO
   }
 });
 
+/**
+ * Delete the account (lesson 31, Play's User Data policy). The service has to
+ * know whose ledgers to leave and whom to remove, which only the household
+ * slice knows, and a thunk is the one place that can read other slices
+ * (`state: RootState` in the config types `getState()`). The argument is the
+ * password typed on the Delete account screen, so Firebase can re-authenticate
+ * before anything is erased. On success the auth listener sees the session end
+ * and lands on Login; no reducer here sets the user to null.
+ */
+export const deleteAccount = createAsyncThunk<void, string, ThunkConfig & { state: RootState }>(
+  'auth/deleteAccount',
+  async (password, { getState, rejectWithValue }) => {
+    try {
+      const { auth, household } = getState();
+      if (!auth.user) throw new Error('You must be signed in to do that.');
+      await deleteAccountEverywhere({
+        user: auth.user,
+        password,
+        memberships: household.memberships,
+        householdMembers: household.household.members,
+      });
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
 const authSlice = createSlice({
   name: 'auth',
   initialState,
@@ -167,6 +199,17 @@ const authSlice = createSlice({
         state.user = null;
         state.status = 'signedOut';
       })
+      // Lesson 31: its own flag, outside the shared matchers below, so the Delete account
+      // screen alone shows the busy state. The screen reports errors itself via `.unwrap()`.
+      .addCase(deleteAccount.pending, (state) => {
+        state.deleting = true;
+      })
+      .addCase(deleteAccount.fulfilled, (state) => {
+        state.deleting = false;
+      })
+      .addCase(deleteAccount.rejected, (state) => {
+        state.deleting = false;
+      })
       // Matchers run for ANY action they match. Three matchers replace nine
       // near-identical addCase() blocks for pending / fulfilled / rejected.
       // (addCase calls must come before addMatcher calls; RTK enforces this.)
@@ -188,12 +231,14 @@ const authSlice = createSlice({
     selectAuthUser: (state) => state.user,
     selectAuthStatus: (state) => state.status,
     selectAuthLoading: (state) => state.loading,
+    selectAuthDeleting: (state) => state.deleting,
     selectAuthError: (state) => state.error,
   },
 });
 
 export const { userChanged, clearAuthError } = authSlice.actions;
-export const { selectAuthUser, selectAuthStatus, selectAuthLoading, selectAuthError } = authSlice.selectors;
+export const { selectAuthUser, selectAuthStatus, selectAuthLoading, selectAuthDeleting, selectAuthError } =
+  authSlice.selectors;
 
 // The reducer is the default export so store.ts can register it under "auth".
 export default authSlice.reducer;

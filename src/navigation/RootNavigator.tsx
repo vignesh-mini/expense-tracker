@@ -28,6 +28,7 @@ import { GoalsScreen } from '@/features/goals/screens/GoalsScreen';
 import { HouseholdScreen } from '@/features/household/screens/HouseholdScreen';
 import { BackupScreen } from '@/features/backup/screens/BackupScreen';
 import { ReportsScreen } from '@/features/reports/screens/ReportsScreen';
+import { DeleteAccountScreen } from '@/features/profile/screens/DeleteAccountScreen';
 import { ProfileScreen } from '@/features/profile/screens/ProfileScreen';
 import { AppTabs } from './AppTabs';
 import type { RootStackParamList } from './types';
@@ -121,6 +122,7 @@ export function RootNavigator() {
             <Stack.Screen name="Backup" component={BackupScreen} options={{ title: 'Backup & restore' }} />
             <Stack.Screen name="Household" component={HouseholdScreen} options={{ title: 'Household' }} />
             <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profile' }} />
+            <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: 'Delete account' }} />
             <Stack.Screen
               name="AddEditGoal"
               component={AddEditGoalScreen}
