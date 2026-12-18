@@ -11,7 +11,9 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { TextField } from '@/components/TextField';
 import {
+  refreshVerification,
   requestPasswordReset,
+  resendVerification,
   selectAuthLoading,
   selectAuthUser,
   signOutUser,
@@ -48,6 +50,7 @@ export function ProfileScreen() {
   const dispatch = useAppDispatch();
   const dialog = useDialog();
   const user = useAppSelector(selectAuthUser);
+  const [verifying, setVerifying] = useState(false);
   const signingOut = useAppSelector(selectAuthLoading);
   const stats = useAppSelector(selectProfileStats);
   const scope = useAppSelector(selectLedgerScope);
@@ -136,6 +139,47 @@ export function ProfileScreen() {
     if (picked === 'Choose from gallery') await choosePhoto('library');
     else if (picked === 'Take a photo') await choosePhoto('camera');
     else if (picked === 'Remove photo') await removePhoto();
+  }
+
+  // Lesson 30: the invite lookup lists VERIFIED emails only, so an unverified account cannot be
+  // added to a household. Firebase sends the link; tapping it tells Firebase, not the app, which
+  // is why there is an "I've verified" choice that re-reads the account.
+  async function verifyEmail() {
+    const actions = [
+      { label: 'Send link', variant: 'primary' as const },
+      { label: "I've verified", variant: 'secondary' as const },
+      { label: 'Cancel', variant: 'ghost' as const },
+    ];
+    const index = await dialog.show({
+      title: 'Verify your email',
+      message: `We send a link to ${user?.email ?? 'your email'}. Tap it, come back here, then choose "I've verified".`,
+      icon: 'mail-unread-outline',
+      actions,
+    });
+    const picked = actions[index]?.label;
+    if (!picked || picked === 'Cancel') return;
+    setVerifying(true);
+    try {
+      if (picked === 'Send link') {
+        await dispatch(resendVerification()).unwrap();
+        void dialog.alert('Check your inbox', 'The link is on its way. It can take a minute.', {
+          icon: 'mail-open-outline',
+        });
+      } else {
+        const fresh = await dispatch(refreshVerification()).unwrap();
+        if (fresh.emailVerified) {
+          void dialog.alert('Verified', 'Others can add you to their household now.', { tone: 'success' });
+        } else {
+          void dialog.alert('Not yet', 'Firebase has not seen the link being tapped. Open the email and try again.', {
+            tone: 'warning',
+          });
+        }
+      }
+    } catch (error) {
+      void dialog.alert('Could not do that', String(error), { tone: 'danger' });
+    } finally {
+      setVerifying(false);
+    }
   }
 
   async function resetPassword() {
@@ -267,6 +311,16 @@ export function ProfileScreen() {
           onPress={() => navigation.navigate('Household')}
           first
         />
+        {user && !user.emailVerified ? (
+          <Row
+            icon="mail-unread-outline"
+            tint="sand"
+            title="Verify your email"
+            subtitle="Needed before anyone can add you to their household"
+            onPress={verifyEmail}
+            busy={verifying}
+          />
+        ) : null}
         <Row
           icon="key-outline"
           tint="lavender"

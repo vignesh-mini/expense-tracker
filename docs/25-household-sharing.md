@@ -18,11 +18,11 @@ What that buys: no migration, no second copy of every service, every lesson so f
 
 Three documents make it work:
 
-| Document | Written by | Read by | Purpose |
-| --- | --- | --- | --- |
-| `users/{owner}/settings/household` | owner | owner, members | `members: [uid]`, the list the **rules** check |
-| `memberships/{member}/households/{owner}` | owner | member | how the member's app **finds** the household |
-| `profiles/{uid}` | the user, on every sign-in | any signed-in user | invite by **email** without knowing uids |
+| Document                                  | Written by                 | Read by            | Purpose                                        |
+| ----------------------------------------- | -------------------------- | ------------------ | ---------------------------------------------- |
+| `users/{owner}/settings/household`        | owner                      | owner, members     | `members: [uid]`, the list the **rules** check |
+| `memberships/{member}/households/{owner}` | owner                      | member             | how the member's app **finds** the household   |
+| `profiles/{uid}`                          | the user, on every sign-in | any signed-in user | invite by **email** without knowing uids       |
 
 Adding a member writes the first two in one batch, so there is never a member who can read the ledger but cannot see it listed, or the reverse.
 
@@ -76,3 +76,7 @@ With a shared ledger, two phones can run `useRecurringProcessor` for the same du
 - **Roles**: `members: { [uid]: 'editor' | 'viewer' }` instead of an array; viewers get `allow read` only. Hide the add buttons in the app for viewers (the rules are the real guard).
 - **A separate household tree**: `households/{id}/...` with a `scope` object (`{ kind: 'user' | 'household', id }`) instead of a uid, and a one-time migration that copies a user's tree into a new household. Compare the diff size with this lesson's.
 - **Who did it**: stamp `createdBy: uid` on every transaction and show the member's name on the row when the ledger is shared.
+
+## Lesson 30 addendum: the rules, hardened
+
+The release audit found three holes in the rules above and fixed them (see lesson 30, "Phase B"). `profiles` is no longer the lookup: `emailIndex/{email}` holds one document per VERIFIED email, readable only one at a time by id and never listable, so nobody can enumerate users, and nobody can register your address and get invited in your place (Profile → "Verify your email"). Members may write `settings/budget` and `settings/categories` only, not the owner's photo. The membership index can only be written for someone the household document lists after the same batch (`getAfter`). The service writes changed to match: every household write names its fields (`arrayUnion`, `arrayRemove`, `deleteField`, `merge`) instead of replacing the document. The rules have tests now: `npm run test:rules`.

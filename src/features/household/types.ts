@@ -11,7 +11,8 @@
  * Firestore layout:
  *   users/{ownerUid}/settings/household        { name, members: [uid], memberDetails }
  *   memberships/{memberUid}/households/{ownerUid}  { ownerUid, ownerName, householdName }   the member's index
- *   profiles/{uid}                             { email, displayName }   so an owner can invite by email
+ *   emailIndex/{email}                         { uid, displayName }     lesson 30: so an owner can invite a VERIFIED email by one get
+ *   profiles/{uid}                             legacy (lesson 25); owner-only now
  */
 export interface MemberDetails {
   email: string;

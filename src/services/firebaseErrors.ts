@@ -17,7 +17,8 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   'auth/too-many-requests': 'Too many attempts. Please wait a moment and try again.',
   'auth/network-request-failed': 'Network error. Check your connection and try again.',
   // Firestore
-  'permission-denied': 'You do not have permission to do that. Check your Firestore rules.',
+  'permission-denied':
+    'You do not have permission to do that. If this ledger was shared with you, your access may have been removed; otherwise the Firestore rules need republishing.',
   unavailable: 'Firestore is unreachable right now. Check your connection.',
   'not-found': 'That record no longer exists.',
 };

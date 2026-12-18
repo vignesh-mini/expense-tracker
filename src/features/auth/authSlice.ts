@@ -99,6 +99,30 @@ export const updateDisplayName = createAsyncThunk<AuthUser, string, ThunkConfig>
   },
 );
 
+/** Lesson 30: Profile's "Send link" for an unverified email. */
+export const resendVerification = createAsyncThunk<void, void, ThunkConfig>(
+  'auth/resendVerification',
+  async (_, { rejectWithValue }) => {
+    try {
+      await authService.sendVerificationEmail();
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
+/** Lesson 30: Profile's "I've verified": re-reads the account and the slice stores the fresh user. */
+export const refreshVerification = createAsyncThunk<AuthUser, void, ThunkConfig>(
+  'auth/refreshVerification',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await authService.refreshUser();
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
+
 export const signOutUser = createAsyncThunk<void, void, ThunkConfig>('auth/signOut', async (_, { rejectWithValue }) => {
   try {
     await authService.signOutUser();
@@ -134,6 +158,9 @@ const authSlice = createSlice({
         state.status = 'signedIn';
       })
       .addCase(updateDisplayName.fulfilled, (state, action) => {
+        state.user = action.payload;
+      })
+      .addCase(refreshVerification.fulfilled, (state, action) => {
         state.user = action.payload;
       })
       .addCase(signOutUser.fulfilled, (state) => {

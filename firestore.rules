@@ -1,18 +1,25 @@
 rules_version = '2';
 
 // Firestore security rules for the Expense Tracker.
-// Paste these into: Firebase console -> Firestore Database -> Rules -> Publish
+//
+// Publish (either):
+//   Firebase console -> Firestore Database -> Rules -> paste -> Publish
+//   npx firebase login && npx firebase deploy --only firestore:rules   (firebase.json points here)
+// Test:
+//   npm run test:rules   (lesson 30: rules-tests/ against the local emulator)
 //
 // Data layout:  users/{userId}/expenses/{expenseId}     one document per transaction (expense, income, transfer)
 //               users/{userId}/accounts/{accountId}     one document per account
 //               users/{userId}/recurring/{ruleId}       one document per recurring rule
 //               users/{userId}/loans/{loanId}           one document per loan
 //               users/{userId}/goals/{goalId}           one document per savings goal
-//               users/{userId}/settings/budget          one document, fixed id
-//               users/{userId}/settings/categories      one document, fixed id
+//               users/{userId}/settings/budget          one document, fixed id (members may edit)
+//               users/{userId}/settings/categories      one document, fixed id (members may edit)
 //               users/{userId}/settings/household       lesson 25: { name, members: [uid], memberDetails }
+//               users/{userId}/settings/profile         lesson 27: the owner's photo (owner-only)
 //               memberships/{memberId}/households/{ownerId}   lesson 25: the member's index of shared ledgers
-//               profiles/{userId}                       lesson 25: { email, displayName } for invites
+//               emailIndex/{email}                      lesson 30: { uid, displayName } per VERIFIED email, for invites
+//               profiles/{userId}                       lesson 25, legacy: owner-only now; emailIndex replaced it
 //
 // Rule (lesson 25): a user's ledger may be read and written by its OWNER and by
 // the people listed in that user's settings/household.members. Only the owner
@@ -21,8 +28,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Rules can define FUNCTIONS. Write each check once, reuse it per path.
+    function signedIn() {
+      return request.auth != null;
+    }
     function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+      return signedIn() && request.auth.uid == userId;
     }
 
     // Lesson 25: a get() inside rules reads ONE document per request (it is
@@ -32,7 +42,7 @@ service cloud.firestore {
       return /databases/$(database)/documents/users/$(userId)/settings/household;
     }
     function isMember(userId) {
-      return request.auth != null
+      return signedIn()
         && exists(householdPath(userId))
         && request.auth.uid in get(householdPath(userId)).data.members;
     }
@@ -64,39 +74,60 @@ service cloud.firestore {
       allow read, write: if canUse(userId);
     }
 
-    // Lesson 10: budget and categories live here. Members may edit them too,
-    // but the household document itself (who is a member) is owner-only.
     // Lesson 29: "Leave". A member may update the household document ONLY to take their own uid
     // out: the member list after the write must be the old list minus the caller, and nothing
     // but the three fields the app touches may change (so nobody can rename it or add people).
+    // Lesson 30: the same for memberDetails, so the leaver cannot rewrite anyone else's entry.
     function leavingOnly(userId) {
       return isMember(userId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberDetails', 'updatedAt'])
         && request.resource.data.members.toSet()
-           == resource.data.members.toSet().difference([request.auth.uid].toSet());
+           == resource.data.members.toSet().difference([request.auth.uid].toSet())
+        && request.resource.data.memberDetails.keys().toSet()
+           == resource.data.memberDetails.keys().toSet().difference([request.auth.uid].toSet());
     }
 
+    // Lesson 10: budget and categories live here and members may edit them.
+    // Lesson 30: everything else under settings is the owner's alone. The old rule said
+    // "any doc but household", which let a member overwrite the owner's profile photo.
     match /users/{userId}/settings/{docId} {
       allow read: if canUse(userId);
-      allow write: if isOwner(userId) || (isMember(userId) && docId != 'household');
+      allow write: if isOwner(userId) || (isMember(userId) && docId in ['budget', 'categories']);
       allow update: if docId == 'household' && leavingOnly(userId);
     }
 
-    // Lesson 25: a member's own index of ledgers shared with them. The OWNER
-    // of a ledger writes the entry (the document id is the owner's uid, so
-    // nobody can forge an entry for someone else's ledger); the member reads it.
+    // Lesson 25: a member's own index of ledgers shared with them. The OWNER of a ledger
+    // writes the entry (the document id is the owner's uid, so nobody can forge an entry for
+    // someone else's ledger); the member reads it.
+    // Lesson 30: the owner may only index someone the household document lists AFTER this
+    // write. getAfter() sees the rest of the same batch, which is how addMember writes both
+    // documents atomically; without it, anyone could plant a "Shared ledger" row in any app.
     match /memberships/{memberId}/households/{ownerId} {
       allow read: if isOwner(memberId);
-      allow write: if isOwner(ownerId);
-      // Lesson 29: a member may delete their own entry when they leave.
-      allow delete: if isOwner(memberId);
+      allow create, update: if isOwner(ownerId)
+        && memberId in getAfter(householdPath(ownerId)).data.members;
+      // The owner removes a member; a member deletes their own entry when they leave (lesson 29).
+      allow delete: if isOwner(ownerId) || isOwner(memberId);
     }
 
-    // Lesson 25: profiles are readable by any signed-in user (that is how an
-    // owner finds "priya@example.com"), writable only by their subject.
+    // Lesson 30: the invite lookup. One document per VERIFIED email address, fetched one at a
+    // time by id (get) and never listable, written only by the account that owns the address
+    // once Firebase has verified it. This replaced a query over `profiles` that any signed-in
+    // user could run as "list every email in the app", and it closes the spoof where someone
+    // registers a victim's address first: the token says verified, or the index stays empty.
+    match /emailIndex/{email} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow write: if signedIn()
+        && request.auth.token.email_verified == true
+        && email == request.auth.token.email.lower()
+        && request.resource.data.uid == request.auth.uid;
+    }
+
+    // Lesson 25 wrote { email, displayName } here so an owner could find a person by email;
+    // lesson 30 moved that to emailIndex. Existing documents stay, owner-only.
     match /profiles/{userId} {
-      allow read: if request.auth != null;
-      allow write: if isOwner(userId);
+      allow read, write: if isOwner(userId);
     }
   }
 }

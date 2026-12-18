@@ -10,6 +10,7 @@
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendEmailVerification,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   signOut,
@@ -27,6 +28,7 @@ export function toAuthUser(user: User): AuthUser {
     uid: user.uid,
     email: user.email,
     displayName: user.displayName,
+    emailVerified: user.emailVerified,
     createdAt: created && !Number.isNaN(created.getTime()) ? created.toISOString() : null,
   };
 }
@@ -35,6 +37,8 @@ export async function signUp({ email, password, displayName }: SignUpInput): Pro
   const credential = await createUserWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
   // Firebase accounts have no name by default; store it on the profile.
   await updateProfile(credential.user, { displayName: displayName.trim() });
+  // Lesson 30: the invite lookup only lists VERIFIED emails. Best effort: a failed email is not a failed sign-up.
+  sendEmailVerification(credential.user).catch(() => undefined);
   return { ...toAuthUser(credential.user), displayName: displayName.trim() };
 }
 
@@ -61,6 +65,26 @@ export async function updateDisplayName(name: string): Promise<AuthUser> {
   if (!user) throw new Error('Not signed in.');
   await updateProfile(user, { displayName: name.trim() });
   return { ...toAuthUser(user), displayName: name.trim() };
+}
+
+/** Lesson 30: a fresh verification email for the signed-in user (Profile's "Send link"). */
+export async function sendVerificationEmail(): Promise<void> {
+  const user = getFirebaseAuth().currentUser;
+  if (!user) throw new Error('Not signed in.');
+  await sendEmailVerification(user);
+}
+
+/**
+ * Lesson 30: tapping the link tells Firebase, not the app. `reload()` fetches the fresh account
+ * and a FORCED token refresh is what the security rules read (`request.auth.token.email_verified`),
+ * so the emailIndex write that follows a successful check is accepted.
+ */
+export async function refreshUser(): Promise<AuthUser> {
+  const user = getFirebaseAuth().currentUser;
+  if (!user) throw new Error('Not signed in.');
+  await user.reload();
+  await user.getIdToken(true);
+  return toAuthUser(user);
 }
 
 export async function signOutUser(): Promise<void> {

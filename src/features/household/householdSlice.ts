@@ -59,7 +59,10 @@ export const addMemberByEmail = createAsyncThunk<void, string, ThunkConfig>(
       const uid = requireUid(state);
       const owner = state.auth.user!;
       const member = await householdService.findProfileByEmail(email);
-      if (!member) return rejectWithValue('No account with that email. They need to sign in to the app once first.');
+      if (!member)
+        return rejectWithValue(
+          'No verified account with that email yet. Ask them to open Profile in the app and verify their email first.',
+        );
       if (member.uid === uid) return rejectWithValue('That is your own account.');
       if (state.household.household.members.includes(member.uid)) return rejectWithValue('Already a member.');
       await householdService.addMember({
@@ -79,7 +82,7 @@ export const removeMember = createAsyncThunk<void, string, ThunkConfig>(
   async (memberUid, { getState, rejectWithValue }) => {
     try {
       const state = getState();
-      await householdService.removeMember(requireUid(state), state.household.household, memberUid);
+      await householdService.removeMember(requireUid(state), memberUid);
     } catch (error) {
       return rejectWithValue(toErrorMessage(error));
     }

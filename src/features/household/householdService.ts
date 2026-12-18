@@ -7,18 +7,22 @@
  * (what the rules check) and the member's index entry (how their app finds
  * the household). A batch is atomic, so there is never a member who can read
  * the ledger but cannot see it listed, or the reverse.
+ *
+ * Lesson 30 (release audit): every write here changes only the fields it is
+ * about (`arrayUnion`, `arrayRemove`, `deleteField`, dotted keys, `merge`),
+ * never the whole document rebuilt from Redux state. Two people editing the
+ * same household at the same moment (the owner renaming while a member
+ * leaves) can no longer undo each other's change.
  */
 import {
   arrayRemove,
+  arrayUnion,
   collection,
   deleteField,
   doc,
-  getDocs,
-  limit,
+  getDoc,
   onSnapshot,
-  query,
   setDoc,
-  where,
   writeBatch,
   type DocumentData,
 } from 'firebase/firestore';
@@ -35,8 +39,9 @@ function householdDoc(ownerUid: string) {
 function membershipDoc(memberUid: string, ownerUid: string) {
   return doc(getDb(), 'memberships', memberUid, 'households', ownerUid);
 }
-function profileDoc(uid: string) {
-  return doc(getDb(), 'profiles', uid);
+// Lesson 30: the document id IS the normalised email, so a lookup is a get, never a query.
+function emailIndexDoc(email: string) {
+  return doc(getDb(), 'emailIndex', normalizeEmail(email));
 }
 
 const text = (value: unknown, fallback = '') => (typeof value === 'string' ? value : fallback);
@@ -86,24 +91,30 @@ export function subscribeMemberships(
   );
 }
 
-/** Written on every sign-in, so an owner can find this person by email. `merge` keeps unknown fields. */
-export async function upsertProfile(user: AuthUser): Promise<void> {
-  if (!user.email) return;
+/**
+ * Lesson 30: the invite lookup is ONE document per verified email, so finding a
+ * person is a `get` by id and never a query over everyone. Written on every
+ * sign-in once Firebase has verified the address: the rules insist on
+ * `email_verified`, so an unverified account cannot claim someone else's email.
+ * Best effort: a denied write only means nobody can invite this person yet.
+ */
+export async function publishEmailIndex(user: AuthUser): Promise<void> {
+  if (!user.email || !user.emailVerified) return;
   await setDoc(
-    profileDoc(user.uid),
-    { email: normalizeEmail(user.email), displayName: user.displayName ?? '', updatedAt: new Date().toISOString() },
+    emailIndexDoc(user.email),
+    { uid: user.uid, displayName: user.displayName ?? '', updatedAt: new Date().toISOString() },
     { merge: true },
   );
 }
 
+/** null = nobody with that VERIFIED email has signed in to the app yet. */
 export async function findProfileByEmail(email: string): Promise<Profile | null> {
-  const snapshot = await getDocs(
-    query(collection(getDb(), 'profiles'), where('email', '==', normalizeEmail(email)), limit(1)),
-  );
-  const found = snapshot.docs[0];
-  if (!found) return null;
-  const data = found.data();
-  return { uid: found.id, email: text(data.email), displayName: text(data.displayName) };
+  const snapshot = await getDoc(emailIndexDoc(email));
+  if (!snapshot.exists()) return null;
+  const data = snapshot.data();
+  const uid = text(data.uid);
+  if (!uid) return null;
+  return { uid, email: normalizeEmail(email), displayName: text(data.displayName) };
 }
 
 export interface AddMemberInput {
@@ -114,21 +125,27 @@ export interface AddMemberInput {
   member: Profile;
 }
 
-/** One batch: the household document (rules) and the member's index entry (discovery). */
-export async function addMember({ owner, household, defaultName, member }: AddMemberInput): Promise<Household> {
+/**
+ * One batch: the household document (what the rules check) and the member's
+ * index entry (discovery). `merge` creates the household on the first invite;
+ * `arrayUnion` and the nested `memberDetails` map add exactly this member; the
+ * name is written only while the household has none, so a rename happening at
+ * the same moment on another device is not overwritten with a stale one.
+ */
+export async function addMember({ owner, household, defaultName, member }: AddMemberInput): Promise<void> {
   const now = new Date().toISOString();
   const name = household.name || defaultName;
-  const next: Household = {
-    name,
-    members: household.members.includes(member.uid) ? household.members : [...household.members, member.uid],
-    memberDetails: {
-      ...household.memberDetails,
-      [member.uid]: { email: member.email, name: member.displayName, addedAt: now },
-    },
-    updatedAt: now,
-  };
   const batch = writeBatch(getDb());
-  batch.set(householdDoc(owner.uid), next);
+  batch.set(
+    householdDoc(owner.uid),
+    {
+      ...(household.name ? {} : { name }),
+      members: arrayUnion(member.uid),
+      memberDetails: { [member.uid]: { email: member.email, name: member.displayName, addedAt: now } },
+      updatedAt: now,
+    },
+    { merge: true },
+  );
   batch.set(membershipDoc(member.uid, owner.uid), {
     ownerUid: owner.uid,
     ownerName: owner.displayName ?? '',
@@ -136,22 +153,18 @@ export async function addMember({ owner, household, defaultName, member }: AddMe
     addedAt: now,
   });
   await batch.commit();
-  return next;
 }
 
-export async function removeMember(ownerUid: string, household: Household, memberUid: string): Promise<Household> {
-  const { [memberUid]: _removed, ...memberDetails } = household.memberDetails;
-  const next: Household = {
-    ...household,
-    members: household.members.filter((uid) => uid !== memberUid),
-    memberDetails,
-    updatedAt: new Date().toISOString(),
-  };
+/** The owner takes someone out: their uid, their details, their index entry, in one batch. */
+export async function removeMember(ownerUid: string, memberUid: string): Promise<void> {
   const batch = writeBatch(getDb());
-  batch.set(householdDoc(ownerUid), next);
+  batch.update(householdDoc(ownerUid), {
+    members: arrayRemove(memberUid),
+    [`memberDetails.${memberUid}`]: deleteField(),
+    updatedAt: new Date().toISOString(),
+  });
   batch.delete(membershipDoc(memberUid, ownerUid));
   await batch.commit();
-  return next;
 }
 
 /**
@@ -171,14 +184,12 @@ export async function leaveHousehold(ownerUid: string, memberUid: string): Promi
   await batch.commit();
 }
 
-/** Renames the household and every member's index entry, in one batch. */
-export async function renameHousehold(ownerUid: string, household: Household, name: string): Promise<Household> {
-  const next: Household = { ...household, name, updatedAt: new Date().toISOString() };
+/** Renames the household and every member's index entry, in one batch; nothing else is touched. */
+export async function renameHousehold(ownerUid: string, household: Household, name: string): Promise<void> {
   const batch = writeBatch(getDb());
-  batch.set(householdDoc(ownerUid), next);
+  batch.set(householdDoc(ownerUid), { name, updatedAt: new Date().toISOString() }, { merge: true });
   for (const memberUid of household.members) {
     batch.set(membershipDoc(memberUid, ownerUid), { householdName: name }, { merge: true });
   }
   await batch.commit();
-  return next;
 }

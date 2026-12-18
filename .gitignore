@@ -45,3 +45,9 @@ yarn-error.*
 
 # test output
 coverage/
+
+# Firebase CLI / emulator output (lesson 30)
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

@@ -25,7 +25,7 @@ export function useHouseholdLoader(): void {
   useLiveData(householdService.subscribeMemberships, membershipsLive, 'user');
 
   useEffect(() => {
-    if (user) householdService.upsertProfile(user).catch(() => undefined); // best effort
+    if (user) householdService.publishEmailIndex(user).catch(() => undefined); // best effort; only once verified (lesson 30)
   }, [user]);
 
   // Restore the last ledger choice for this user, once per sign-in.
