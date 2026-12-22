@@ -4,6 +4,16 @@ The version lives in `app.json` (`expo.version`); the Android `versionCode` is m
 
 ## Unreleased
 
+- Manage categories: remove the ones you never use, restore them, add your own (Settings › Categories); old entries keep their category.
+- Paid from: tabs for Cash, Bank, Card and UPI, then a dropdown with only that kind's accounts; Cash is created on first use.
+- Expenses tab: Day, Week and Month views; a month reads as weeks.
+- Home: net balance with "In accounts · Card dues", a hint when an account is below zero, an eye to hide amounts, Income/Spent tiles that compare with the same days last month.
+- Set today's balances: type what your bank app shows and the app works out the opening balance.
+- Pay card bill: a Pay button on cards with dues opens a ready-filled transfer.
+- Entries saved offline show "Not synced" until the server confirms them.
+- Backups include the categories you removed.
+- Over-the-air updates: Settings › Check for updates.
+
 ### 1.0.0
 
 First release.

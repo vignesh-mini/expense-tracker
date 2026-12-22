@@ -76,15 +76,35 @@ export type Unsubscribe = () => void;
  * a second snapshot once the server has it. The returned function stops
  * listening; useLiveData calls it on unmount and on sign-out.
  */
+/** One snapshot of the transactions: the rows, plus the ids the server has not confirmed yet. */
+export interface ExpensesSnapshot {
+  items: Transaction[];
+  pendingIds: string[];
+}
+
 export function subscribeExpenses(
   uid: string,
-  onData: (items: Transaction[]) => void,
+  onData: (data: ExpensesSnapshot) => void,
   onError: (error: unknown) => void,
 ): Unsubscribe {
   // No server `orderBy` (audit M3): a query ordered by a field silently drops documents that lack
   // it. `selectAllTransactions` already sorts (date, createdAt, id), so the server's order was
   // never what the screen showed anyway.
-  return onSnapshot(expensesCollection(uid), (snapshot) => onData(snapshot.docs.map(toTransaction)), onError);
+  //
+  // Audit H5, the badge: `includeMetadataChanges` asks for a callback when only a document's
+  // METADATA changes, which is exactly the moment the server acknowledges a write
+  // (`hasPendingWrites` flips from true to false while the data stays the same). Without it the
+  // "not synced" mark would never clear. Each pending row carries that flag on its own snapshot.
+  return onSnapshot(
+    expensesCollection(uid),
+    { includeMetadataChanges: true },
+    (snapshot) =>
+      onData({
+        items: snapshot.docs.map(toTransaction),
+        pendingIds: snapshot.docs.filter((item) => item.metadata.hasPendingWrites).map((item) => item.id),
+      }),
+    onError,
+  );
 }
 
 export async function addExpense(uid: string, input: TransactionInput): Promise<Transaction> {

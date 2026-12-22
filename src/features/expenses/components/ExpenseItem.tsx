@@ -8,6 +8,7 @@ import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/se
 import { colors, radius, shadow, spacing, type } from '@/theme';
 import { formatDateShort, formatSignedCurrency } from '@/utils/format';
 import { categoryFill } from '../categories';
+import { selectPendingExpenseIds } from '../expensesSlice';
 import type { Transaction } from '../types';
 
 interface ExpenseItemProps {
@@ -52,6 +53,9 @@ export const ExpenseItem = memo(function ExpenseItem({
   const metaMap = useAppSelector(selectCategoryMetaMap);
   const accountNames = useAppSelector(selectAccountNameMap);
   const meta = getCategoryMeta(metaMap, expense.category);
+  // Audit H5: saved on this phone, not yet on the server. A boolean, so only THIS row re-renders
+  // when its own flag flips, not every row whenever the pending list changes.
+  const pending = useAppSelector((state) => selectPendingExpenseIds(state).includes(expense.id));
 
   const isIncome = expense.kind === 'income';
   const isTransfer = expense.kind === 'transfer';
@@ -83,15 +87,16 @@ export const ExpenseItem = memo(function ExpenseItem({
         pressed && styles.pressed,
       ]}
       accessibilityRole="button"
-      accessibilityLabel={`${expense.title}, ${isIncome ? 'received' : isTransfer ? 'transferred' : 'spent'} ${amount}`}
+      accessibilityLabel={`${expense.title}, ${isIncome ? 'received' : isTransfer ? 'transferred' : 'spent'} ${amount}${pending ? ', not synced yet' : ''}`}
     >
       <IconTile icon={meta.icon} color={meta.color} tint={categoryFill(meta)} />
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={1}>
           {expense.title}
         </Text>
-        {caption || marks ? (
+        {caption || marks || pending ? (
           <Text style={styles.meta} numberOfLines={1}>
+            {pending ? <Text style={styles.pending}>⏳ Not synced · </Text> : null}
             {marks}
             {caption}
           </Text>
@@ -131,4 +136,5 @@ const styles = StyleSheet.create({
   amount: { ...type.listAmount, color: colors.text, textAlign: 'right' },
   income: { color: colors.primaryLight },
   transfer: { color: colors.textMuted },
+  pending: { color: colors.warning, fontWeight: '700' },
 });

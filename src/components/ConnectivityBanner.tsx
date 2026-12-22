@@ -3,6 +3,7 @@ import { useNetworkState } from 'expo-network';
 import { StyleSheet, View } from 'react-native';
 import { useAppSelector } from '@/app/hooks';
 import { selectAnyLiveError } from '@/app/loadingSelectors';
+import { selectPendingExpenseIds } from '@/features/expenses/expensesSlice';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '@/theme';
@@ -30,6 +31,8 @@ export function ConnectivityBanner() {
   const { isConnected, isInternetReachable } = useNetworkState();
   const insets = useSafeAreaInsets();
   const liveError = useAppSelector(selectAnyLiveError);
+  // Audit H5: how many entries exist only on this phone right now (marked "Not synced" in lists).
+  const pending = useAppSelector((state) => selectPendingExpenseIds(state).length);
   const offline = isConnected === false || isInternetReachable === false;
   if (!offline && !liveError) return null;
 
@@ -50,7 +53,9 @@ export function ConnectivityBanner() {
           <>
             <Text style={[styles.text, { color: ink }]}>You are offline</Text>
             <Text style={[styles.detail, { color: ink }]}>
-              Changes are kept on this phone only while the app stays open; reconnect before closing it.
+              {pending > 0
+                ? `${pending} ${pending === 1 ? 'entry is' : 'entries are'} not synced yet. Keep the app open until you reconnect.`
+                : 'Changes are kept on this phone only while the app stays open; reconnect before closing it.'}
             </Text>
           </>
         ) : (

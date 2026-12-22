@@ -11,7 +11,7 @@
  *   - dev-only checks that catch accidental state mutation and
  *     non-serializable values (e.g. Date objects or Firestore Timestamps)
  */
-import { configureStore } from '@reduxjs/toolkit';
+import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import accountsReducer from '@/features/accounts/accountsSlice';
 import authReducer from '@/features/auth/authSlice';
 import budgetReducer from '@/features/budgets/budgetSlice';
@@ -26,33 +26,42 @@ import recurringReducer from '@/features/recurring/recurringSlice';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import { setLateWriteHandler } from '@/services/writes';
 
-export const store = configureStore({
-  reducer: {
-    // The keys here define the SHAPE of the state tree:
-    //   state.auth     -> managed by authSlice
-    //   state.expenses -> managed by expensesSlice
-    auth: authReducer,
-    expenses: expensesReducer,
-    //   state.budget   -> managed by budgetSlice (lesson 10)
-    budget: budgetReducer,
-    //   state.categories -> managed by categoriesSlice (lesson 13)
-    categories: categoriesReducer,
-    //   state.accounts -> managed by accountsSlice (lesson 15)
-    accounts: accountsReducer,
-    //   state.notifications -> managed by notificationsSlice (lesson 16, device-local)
-    notifications: notificationsReducer,
-    //   state.recurring -> managed by recurringSlice (lesson 18)
-    recurring: recurringReducer,
-    //   state.loans -> managed by loansSlice (lesson 19)
-    loans: loansReducer,
-    //   state.goals -> managed by goalsSlice (lesson 21)
-    goals: goalsReducer,
-    //   state.household -> managed by householdSlice (lesson 25): which ledger is shown, who shares it
-    household: householdReducer,
-    //   state.profile -> managed by profileSlice (lesson 27): the user's photo
-    profile: profileReducer,
-  },
+export const rootReducer = combineReducers({
+  // The keys here define the SHAPE of the state tree:
+  //   state.auth     -> managed by authSlice
+  //   state.expenses -> managed by expensesSlice
+  auth: authReducer,
+  expenses: expensesReducer,
+  //   state.budget   -> managed by budgetSlice (lesson 10)
+  budget: budgetReducer,
+  //   state.categories -> managed by categoriesSlice (lesson 13)
+  categories: categoriesReducer,
+  //   state.accounts -> managed by accountsSlice (lesson 15)
+  accounts: accountsReducer,
+  //   state.notifications -> managed by notificationsSlice (lesson 16, device-local)
+  notifications: notificationsReducer,
+  //   state.recurring -> managed by recurringSlice (lesson 18)
+  recurring: recurringReducer,
+  //   state.loans -> managed by loansSlice (lesson 19)
+  loans: loansReducer,
+  //   state.goals -> managed by goalsSlice (lesson 21)
+  goals: goalsReducer,
+  //   state.household -> managed by householdSlice (lesson 25): which ledger is shown, who shares it
+  household: householdReducer,
+  //   state.profile -> managed by profileSlice (lesson 27): the user's photo
+  profile: profileReducer,
 });
+
+/**
+ * A FACTORY as well as the app's one store: component tests (lesson 33) build
+ * a fresh store per test from the same real reducers, optionally preloaded, so
+ * no test leaks state into the next and nothing is mocked that the app uses.
+ */
+export function makeStore(preloadedState?: Partial<ReturnType<typeof rootReducer>>) {
+  return configureStore({ reducer: rootReducer, preloadedState });
+}
+
+export const store = makeStore();
 
 /**
  * Lesson 29 / audit L3: a write that the server rejects AFTER `queued` stopped waiting can no

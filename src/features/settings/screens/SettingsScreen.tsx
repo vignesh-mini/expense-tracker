@@ -20,6 +20,7 @@ import { selectHousehold } from '@/features/household/householdSlice';
 import { selectLedgerScope } from '@/features/household/selectors';
 import { selectLoans } from '@/features/loans/loansSlice';
 import { selectRecurringRules } from '@/features/recurring/recurringSlice';
+import { AppUpdates } from '../components/AppUpdates';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, layout, radius, shadow, spacing, tints, type, type TintName } from '@/theme';
 import { capitalizeWords, formatCurrencyShort } from '@/utils/format';
@@ -314,6 +315,8 @@ export function SettingsScreen() {
       {/* A quiet brand line instead of the big wordmark tile. */}
       <Text style={styles.footer}>Kanaku Vazhaku · Learn · Calculate · Grow</Text>
       <PrivacyLink />
+      {/* Which JavaScript is running, and a manual "Check for updates" (lesson 34). */}
+      <AppUpdates />
     </Screen>
   );
 }

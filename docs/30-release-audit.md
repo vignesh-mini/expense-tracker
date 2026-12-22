@@ -74,7 +74,7 @@ Date: 18 Dec 2026, at commit `03e63a9`. Three read-only reviewers (UI/UX, code a
 - [x] L13. `fontFamily: 'monospace'` in ImportExpenses and ErrorBoundary is not an iOS family; FlowChart labels are SVG text in the system font with a guessed tooltip width.
 - [x] L14. Loan form lacks `autoFocus`; Settings section headers show a bare count.
 - [x] L15. Export/backup files in `Paths.cache` are never deleted after sharing.
-- [ ] L16. No `expo-updates`: every JS fix is a store release. Decide before 1.0 (adding it changes the native build).
+- [x] L16. No `expo-updates`: every JS fix is a store release. Decide before 1.0 (adding it changes the native build). Done in lesson 34: fingerprint runtime version, preview/production channels, Settings "Check for updates".
 - [x] L17. Store assets missing: 512px icon under 1 MB, 1024×500 feature graphic, screenshots; extend `make-icons.js`.
 - [x] L18. Versioning and changelog: `version` lives in `app.json` and `package.json`; no `CHANGELOG.md`; no release section in the README.
 - [ ] L19. The deep-link scheme is registered but `NavigationContainer` has no `linking`.
@@ -149,3 +149,8 @@ Lesson 31 has the full story. In short: in-app account deletion (`profile/deleti
 ## Phase D, done (18 Dec 2026): one recipe per job
 
 Lesson 32 has the story. In short: a `ToastProvider` for "that worked" (saves, deletes, import, restore, rename), `ListRow` as the one list row inside one Card per group (Accounts, Loans, Recurring, Goals, Notifications), Add as a header pill with the inline button only in empty states, Delete as the small chip everywhere, labels under the tab icons without growing the pill, a Close button on the iOS modal forms, Home's hero and loans line as doors plus "Add your first expense", a Getting-started card derived from data, chips and titles that quote each other, `filterSections` and `formatAmountDraft` as pure tested helpers, a 1.6× font-scaling cap, `fonts.mono`, Manrope in the flow chart, a true minus in Reports, and the dialog/empty-state sizes in the `type` scale. Left for a later pass: the remaining re-typed sizes in Accounts/LoanDetail/Profile/Home (L10), the missing roles on two Expenses buttons (L9), the `hasPendingWrites` badge and the offline outbox (H5's second half), `expo-updates` (L16) and the package name (M10, the user's decision).
+
+## After the phases: H5's badge and L16
+
+- **H5, second half (the badge).** `subscribeExpenses` listens with `includeMetadataChanges: true` and reports the ids whose snapshot has `metadata.hasPendingWrites`; the expenses slice keeps them as `pendingIds`. A row written on this phone and not yet confirmed shows "⏳ Not synced" (ExpenseItem), and the offline strip counts them ("3 entries are not synced yet. Keep the app open until you reconnect."). Without `includeMetadataChanges` the mark would never clear: the server's acknowledgement changes only metadata, and a plain listener is not called for that. The AsyncStorage outbox (surviving a killed app) is still open; transactions are the only collection marked, since they are what people enter offline.
+- **L16.** Lesson 34.

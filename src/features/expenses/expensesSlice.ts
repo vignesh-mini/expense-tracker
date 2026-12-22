@@ -16,6 +16,7 @@ import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import * as expensesService from './expensesService';
+import type { ExpensesSnapshot } from './expensesService';
 import { planImport } from './importParser';
 import type { Transaction, TransactionInput } from './types';
 
@@ -36,6 +37,11 @@ interface ExpensesState {
   error: string | null;
   /** true while an add / update / delete is in flight */
   mutating: boolean;
+  /**
+   * Audit H5: ids written on THIS phone that the server has not confirmed yet. While offline
+   * they live only in the Firebase SDK's memory, so the list marks them "Not synced".
+   */
+  pendingIds: string[];
 }
 
 const initialState: ExpensesState = {
@@ -43,6 +49,7 @@ const initialState: ExpensesState = {
   status: 'idle',
   error: null,
   mutating: false,
+  pendingIds: [],
 };
 
 // `state: RootState` lets thunks call getState() with full typing, so they
@@ -139,9 +146,10 @@ const expensesSlice = createSlice({
       if (state.status === 'idle') state.status = 'loading';
       state.error = null;
     },
-    liveReceived(state, action: PayloadAction<Transaction[]>) {
+    liveReceived(state, action: PayloadAction<ExpensesSnapshot>) {
       state.status = 'succeeded';
-      state.items = action.payload;
+      state.items = action.payload.items;
+      state.pendingIds = action.payload.pendingIds;
     },
     liveFailed(state, action: PayloadAction<string>) {
       state.status = 'failed';
@@ -188,6 +196,7 @@ const expensesSlice = createSlice({
     selectExpensesStatus: (state) => state.status,
     selectExpensesError: (state) => state.error,
     selectExpensesMutating: (state) => state.mutating,
+    selectPendingExpenseIds: (state) => state.pendingIds,
   },
 });
 
@@ -198,7 +207,12 @@ export const expensesLive = {
   received: expensesSlice.actions.liveReceived,
   failed: expensesSlice.actions.liveFailed,
 };
-export const { selectExpenseItems, selectExpensesStatus, selectExpensesError, selectExpensesMutating } =
-  expensesSlice.selectors;
+export const {
+  selectExpenseItems,
+  selectExpensesStatus,
+  selectExpensesError,
+  selectExpensesMutating,
+  selectPendingExpenseIds,
+} = expensesSlice.selectors;
 
 export default expensesSlice.reducer;

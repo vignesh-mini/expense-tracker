@@ -81,7 +81,9 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 30. [Release audit](docs/30-release-audit.md): three reviewers before the store, blockers to UX polish, a four-phase plan
 31. [Play Store](docs/31-play-store.md): account deletion, a privacy policy, permissions and backup, the listing, submission and CI
 32. [UX consistency](docs/32-ux-consistency.md): one recipe per job: a toast, one list row, one Add and one Delete, labels, doors, a getting-started card
-33. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+33. [Component tests](docs/33-component-tests.md): React Native Testing Library, a real store per test, mocking only the service call
+34. [Over-the-air updates](docs/34-over-the-air-updates.md): expo-updates, channels, a fingerprint runtime version, what an update can and cannot change
+35. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Release
 
@@ -91,6 +93,7 @@ The app ships to Google Play from EAS (lessons 28 and 31). The short version:
 npm run check:release                     # typecheck, lint, tests, expo-doctor, dependency check
 npm run test:rules                        # security rules on the emulator (Java 17+)
 npm run build:preview                     # installable APK for testers (internal distribution)
+npm run update:preview -- "What changed"  # JS-only fix to preview builds over the air (lesson 34)
 eas build -p android --profile production # AAB for the Play Console
 eas submit -p android --latest            # after the first manual upload; needs play-service-account.json (gitignored)
 ```

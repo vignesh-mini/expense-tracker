@@ -24,6 +24,8 @@ No location, contacts, SMS, call logs, advertising identifiers, analytics or cra
 
 The data is stored in Google Firebase (Authentication and Cloud Firestore), operated by Google LLC, which acts as the processor for this app. Data is encrypted in transit (TLS) and at rest by Google. Access is restricted by security rules: only you and the household members you add can read or write your records.
 
+App updates are downloaded from Expo's update service (EAS Update, operated by 650 Industries, Inc.). The app asks it whether a newer version of its own code exists; that request carries the app's version, platform, update channel and a random identifier for this installation, never your records, your name or your email.
+
 ## How the data is used
 
 Only to run the app for you: to show your records, calculate balances, budgets and reports, remind you of due payments (local notifications on your phone), and share a ledger with the people you choose. Nothing is sold, and nothing is shared with anyone else.

@@ -64,6 +64,14 @@
         "projectId": "6f6bdfe3-aac4-483d-b238-c9d78d2045ca"
       }
     },
-    "owner": "vignesh_128"
+    "owner": "vignesh_128",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/6f6bdfe3-aac4-483d-b238-c9d78d2045ca",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }
