@@ -34,7 +34,11 @@ Two code changes this forced, both worth remembering:
 
 Batch A, done: tab bar, Home (balance card, tiles, recent, upcoming headers, getting started), Expenses tab (periods, groupings, search, filters, empty states, top spending), the Add expense form, Paid from, new-category panel, Settings (all rows plus the Language row), the offline strip, budget banner, dialogs' default buttons, the unsaved-changes dialog, OTA footer, category and income-source names, dates.
 
-Still English (next batches): stack header titles in `RootNavigator`, Accounts/Set balances/Add account, Categories screen, Budget, Recurring, Loans, Goals, Insights/Reports/charts, Import and Add many, Backup and Data tools, Household, Profile and Delete account, Notifications, Login and Sign up, and the strings produced inside selectors (`'Living expenses'` in budget lines, recurring "due in 3 days" wording).
+Round 2, after the first device check: Insights (period switch, cash-flow card, averages, chart, comparison, breakdowns) and Notifications; the Expenses hero count and group counts; the Home goal card and Upcoming wording ("due in 3 days", "this month · not entered yet"), which now come from `describeDue` / `describePace` reading `currentStrings()` like the date helpers; shorter Tamil where the phone showed truncation ("16 உள்ளன", "தொடர் பதிவுகள்"); the kind chips wrap instead of running off-screen.
+
+**Stored English titles.** An entry saved without a name stored its category's ENGLISH label as its title, so a Tamil row read "Other" over "மற்றவை". `displayTitle(title, category, meta)` in `categories/selectors.ts` shows a title that is empty or exactly the built-in English label as the category's label in the current language; anything the user typed is shown as typed. Data is not rewritten: the fix is in display, so switching back to English shows "Other" again.
+
+Still English (next batches): stack header titles in `RootNavigator`, Accounts/Set balances/Add account, Categories screen, Budget, Recurring, Loans, Goals, Reports, Import and Add many, Backup and Data tools, Household, Profile and Delete account, Login and Sign up, `'Living expenses'` in budget lines, and notification texts already stored in the tray (they were written in English when raised).
 
 ## Testing
 

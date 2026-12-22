@@ -37,4 +37,14 @@ describe('switching to Tamil', () => {
     expect(screen.getByText(/Sync ஆகவில்லை/)).toBeTruthy();
     expect(formatDayHeading(todayISO())).toBe('இன்று');
   });
+
+  it('shows an unnamed entry (title saved as the English category) in Tamil, once', async () => {
+    const store = seedStore();
+    applyLanguage(store.dispatch, 'ta');
+    const other = transaction({ id: 'o', title: 'Other', category: 'other', date: '2026-12-01' });
+    await renderWithProviders(<ExpenseItem expense={other} onPress={jest.fn()} />, store);
+    // The title becomes மற்றவை, so the caption stops repeating the category.
+    expect(screen.getAllByText(/மற்றவை/)).toHaveLength(1);
+    expect(screen.queryByText('Other')).toBeNull();
+  });
 });

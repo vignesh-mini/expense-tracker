@@ -8,6 +8,7 @@
 import type { Transaction } from '@/features/expenses/types';
 import { daysInMonth, toISODate } from '@/utils/format';
 import type { RecurrenceFrequency, RecurringRule } from './types';
+import { currentStrings } from '@/i18n/locale';
 
 /** Guards the loops below: a rule that somehow never reaches `through` must still terminate. */
 const MAX_OCCURRENCES = 1000;
@@ -134,9 +135,11 @@ export function planProcessing(rules: RecurringRule[], transactions: Transaction
 }
 
 export function describeDue(daysUntil: number): string {
-  if (daysUntil <= 0) return 'due today';
-  if (daysUntil === 1) return 'due tomorrow';
-  return `due in ${daysUntil} days`;
+  // Lesson 35: worded in the current language, like the date helpers (i18n/locale.ts).
+  const t = currentStrings().recurring;
+  if (daysUntil <= 0) return t.dueToday;
+  if (daysUntil === 1) return t.dueTomorrow;
+  return t.dueIn(daysUntil);
 }
 
 /* ----- Remind-only rules (lesson 21 addendum) ----- */

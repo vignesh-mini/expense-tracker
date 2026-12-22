@@ -3,6 +3,7 @@ import { Text } from '@/components/Text';
 import { toFlowBar, type CashFlow } from '@/features/expenses/cashFlow';
 import { chart, colors, radius, shadow, type } from '@/theme';
 import { formatCurrency } from '@/utils/format';
+import { useT } from '@/i18n';
 
 interface CashFlowCardProps {
   flow: CashFlow;
@@ -21,6 +22,7 @@ interface CashFlowCardProps {
  * legend shows dashes.
  */
 export function CashFlowCard({ flow, onAddIncome }: CashFlowCardProps) {
+  const t = useT();
   const bar = toFlowBar(flow);
   const short = flow.left < 0;
   const value = (amount: number) => (bar ? formatCurrency(amount) : '—');
@@ -29,7 +31,7 @@ export function CashFlowCard({ flow, onAddIncome }: CashFlowCardProps) {
     <View style={styles.card}>
       <View style={styles.top}>
         <View style={styles.topText}>
-          <Text style={styles.label}>Money in</Text>
+          <Text style={styles.label}>{t.insights.moneyIn}</Text>
           <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
             {formatCurrency(flow.income)}
           </Text>
@@ -40,18 +42,14 @@ export function CashFlowCard({ flow, onAddIncome }: CashFlowCardProps) {
           style={({ pressed }) => [styles.addIncome, pressed && styles.addIncomePressed]}
           accessibilityRole="button"
         >
-          <Text style={styles.addIncomeText}>Add income</Text>
+          <Text style={styles.addIncomeText}>{t.insights.addIncome}</Text>
         </Pressable>
       </View>
 
       <View
         style={styles.bar}
         accessible
-        accessibilityLabel={
-          bar
-            ? `${bar.spent} percent spent, ${bar.setAside} percent set aside, ${bar.left} percent left`
-            : 'No income recorded'
-        }
+        accessibilityLabel={bar ? t.insights.barLabel(bar.spent, bar.setAside, bar.left) : t.insights.noIncome}
       >
         {bar ? (
           <>
@@ -71,10 +69,10 @@ export function CashFlowCard({ flow, onAddIncome }: CashFlowCardProps) {
       </View>
 
       <View style={styles.legend}>
-        <LegendItem label="Spent" dot={colors.danger} value={value(flow.spent)} />
-        <LegendItem label="Set aside" dot={colors.setAside} value={value(flow.setAside)} />
+        <LegendItem label={t.insights.spent} dot={colors.danger} value={value(flow.spent)} />
+        <LegendItem label={t.insights.setAside} dot={colors.setAside} value={value(flow.setAside)} />
         <LegendItem
-          label={short ? 'Short' : 'Left'}
+          label={short ? t.insights.short : t.insights.left}
           dot={short ? colors.danger : colors.primary}
           value={value(Math.abs(flow.left))}
           color={short ? colors.danger : undefined}

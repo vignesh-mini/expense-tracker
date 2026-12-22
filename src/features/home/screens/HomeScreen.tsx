@@ -29,7 +29,6 @@ import { selectDebtTotals, selectTotalNetWorth, selectUpcomingLoanDues } from '@
 import { selectUnreadCount } from '@/features/notifications/notificationsSlice';
 import { describeDue } from '@/features/recurring/schedule';
 import { selectUpcomingDues } from '@/features/recurring/selectors';
-import { PERIOD_WORD } from '@/features/recurring/types';
 import { colors, layout, radius, shadow, spacing, tints, type, type TintName } from '@/theme';
 import {
   currentMonthKey,
@@ -119,10 +118,10 @@ export function HomeScreen() {
       // keeps an Add button until the entry exists, then says so.
       hint: due.manual
         ? due.entered
-          ? `entered ${PERIOD_WORD[due.rule.frequency]} ✓`
+          ? t.recurring.entered(t.recurring.period[due.rule.frequency])
           : due.daysUntil < 0
-            ? `${PERIOD_WORD[due.rule.frequency]} · not entered yet`
-            : `${describeDue(due.daysUntil)} · enter it when you pay`
+            ? t.recurring.notEntered(t.recurring.period[due.rule.frequency])
+            : t.recurring.enterWhenPaid(describeDue(due.daysUntil))
         : `${describeDue(due.daysUntil)} · ${formatDate(due.dueDate)}`,
       daysUntil: due.daysUntil,
       amount: due.rule.amount,
@@ -135,7 +134,7 @@ export function HomeScreen() {
     })),
     ...loanDues.map((due) => ({
       key: `loan-${due.summary.loan.id}`,
-      title: `${due.summary.loan.direction === 'owed' ? 'EMI' : 'Repayment'}: ${due.summary.loan.title}`,
+      title: `${due.summary.loan.direction === 'owed' ? t.recurring.emi : t.recurring.repayment}: ${due.summary.loan.title}`,
       hint: `${describeDue(due.daysUntil)} · ${formatDate(due.dueDate)}`,
       daysUntil: due.daysUntil,
       amount: due.summary.loan.emi ?? due.summary.remaining,
@@ -534,15 +533,18 @@ function QuickAction({
 }
 
 function GoalCard({ summary, onPress }: { summary: GoalSummary; onPress: () => void }) {
+  const t = useT();
   const { goal } = summary;
   const pace =
-    summary.neededPerMonth !== null ? `${formatCurrencyShort(summary.neededPerMonth)} / month` : describePace(summary);
+    summary.neededPerMonth !== null
+      ? t.goals.perMonth(formatCurrencyShort(summary.neededPerMonth))
+      : describePace(summary);
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [styles.goal, pressed && styles.pressedSoft]}
       accessibilityRole="button"
-      accessibilityLabel={`${goal.title}, ${summary.percent} percent saved. Open goals`}
+      accessibilityLabel={t.goals.percentSaved(goal.title, summary.percent)}
     >
       <ProgressRing percent={summary.percent} />
       <View style={styles.goalText}>
@@ -550,7 +552,7 @@ function GoalCard({ summary, onPress }: { summary: GoalSummary; onPress: () => v
           {goal.title}
         </Text>
         <Text style={styles.goalCaption} numberOfLines={1}>
-          {formatCurrencyShort(summary.saved)} of {formatCurrencyShort(goal.targetAmount)} · {pace}
+          {t.goals.of(formatCurrencyShort(summary.saved), formatCurrencyShort(goal.targetAmount))} · {pace}
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />

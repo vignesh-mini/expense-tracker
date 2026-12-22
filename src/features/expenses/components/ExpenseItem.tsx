@@ -4,7 +4,7 @@ import { Text } from '@/components/Text';
 import { useAppSelector } from '@/app/hooks';
 import { IconTile } from '@/components/IconTile';
 import { getAccountName, selectAccountNameMap } from '@/features/accounts/selectors';
-import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
+import { displayTitle, getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
 import { colors, radius, shadow, spacing, type } from '@/theme';
 import { formatDateShort, formatSignedCurrency } from '@/utils/format';
 import { categoryFill } from '../categories';
@@ -63,7 +63,8 @@ export const ExpenseItem = memo(function ExpenseItem({
   const isTransfer = expense.kind === 'transfer';
   // A title that IS the category name ("Other", "Groceries") would print it twice, title and
   // caption; the caption names the paying account instead, which says something new.
-  const titleIsCategory = expense.title.trim().toLowerCase() === meta.label.toLowerCase();
+  const title = displayTitle(expense.title, expense.category, meta);
+  const titleIsCategory = title.trim().toLowerCase() === meta.label.toLowerCase();
   // The caption is built from parts, so a screen can drop the ones it already shows.
   const caption = [
     isTransfer
@@ -89,12 +90,12 @@ export const ExpenseItem = memo(function ExpenseItem({
         pressed && styles.pressed,
       ]}
       accessibilityRole="button"
-      accessibilityLabel={`${expense.title}, ${isIncome ? 'received' : isTransfer ? 'transferred' : 'spent'} ${amount}${pending ? ', not synced yet' : ''}`}
+      accessibilityLabel={`${title}, ${isIncome ? 'received' : isTransfer ? 'transferred' : 'spent'} ${amount}${pending ? ', not synced yet' : ''}`}
     >
       <IconTile icon={meta.icon} color={meta.color} tint={categoryFill(meta)} />
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={1}>
-          {expense.title}
+          {title}
         </Text>
         {caption || marks || pending ? (
           <Text style={styles.meta} numberOfLines={1}>

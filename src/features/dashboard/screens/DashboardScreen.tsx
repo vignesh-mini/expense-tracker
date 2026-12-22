@@ -47,6 +47,7 @@ import {
 import { CashFlowCard } from '../components/CashFlowCard';
 import { PeriodHeader, type Period } from '../components/PeriodHeader';
 import { StatTile } from '../components/StatTile';
+import { useT } from '@/i18n';
 
 /**
  * Insights (the "Dashboard" route; Fresh Light spec 9.2). Top to bottom:
@@ -67,6 +68,7 @@ import { StatTile } from '../components/StatTile';
  * selectors return their cached result instantly when nothing changed.
  */
 export function DashboardScreen() {
+  const t = useT();
   const navigation = useNavigation();
   const [period, setPeriod] = useState<Period>('month');
   const [month, setMonth] = useState(currentMonthKey);
@@ -123,8 +125,8 @@ export function DashboardScreen() {
     value: point.total,
   }));
   const chartSummary =
-    `Spending by ${isMonth ? 'day' : 'month'}, average ${formatCurrencyShort(average)}` +
-    (peak ? `, highest ${formatCurrencyShort(peak.total)} on ${peakName}` : '');
+    t.insights.chartSummary(isMonth, formatCurrencyShort(average)) +
+    (peak ? t.insights.chartPeak(formatCurrencyShort(peak.total), peakName) : '');
 
   const budgetStatusByCategory = new Map(budgetLines.map((line) => [line.key, line.status]));
 
@@ -146,7 +148,7 @@ export function DashboardScreen() {
 
   const header = (
     <PeriodHeader
-      title="Insights"
+      title={t.insights.title}
       period={period}
       onPeriodChange={changePeriod}
       label={isMonth ? formatMonth(month) : year}
@@ -177,12 +179,18 @@ export function DashboardScreen() {
 
       <View style={styles.tiles}>
         <StatTile
-          label={isMonth ? 'Daily average' : 'Monthly average'}
+          label={isMonth ? t.insights.dailyAverage : t.insights.monthlyAverage}
           value={formatCurrency(average)}
           tint="lavender"
         />
         <StatTile
-          label={peak ? `${isMonth ? 'Top day' : 'Top month'} · ${peakName}` : isMonth ? 'Top day' : 'Top month'}
+          label={
+            peak
+              ? `${isMonth ? t.insights.topDay : t.insights.topMonth} · ${peakName}`
+              : isMonth
+                ? t.insights.topDay
+                : t.insights.topMonth
+          }
           value={peak ? formatCurrency(peak.total) : '—'}
           tint="peach"
         />
@@ -193,11 +201,11 @@ export function DashboardScreen() {
       {/* ----- 8.12 Spending by day ----- */}
       <View style={styles.chartCard}>
         <View style={styles.chartHeader}>
-          <Text style={styles.chartTitle}>{isMonth ? 'Spending by day' : 'Spending by month'}</Text>
+          <Text style={styles.chartTitle}>{isMonth ? t.insights.byDay : t.insights.byMonth}</Text>
           <Text style={styles.chartMeta} numberOfLines={1}>
             {selectedBar
               ? `${selectedBar.title} · ${formatCurrency(selectedBar.value)}`
-              : `avg ${formatCurrencyShort(average)}`}
+              : t.insights.avg(formatCurrencyShort(average))}
           </Text>
         </View>
         <BarChart data={chartData} average={average} onSelect={setSelectedBar} accessibilityLabel={chartSummary} />
@@ -208,15 +216,15 @@ export function DashboardScreen() {
         onPress={() => navigation.navigate('Reports')}
         style={({ pressed }) => [styles.reports, pressed && styles.reportsPressed]}
         accessibilityRole="button"
-        accessibilityLabel="Reports and export"
+        accessibilityLabel={t.insights.reports}
       >
-        <Text style={styles.reportsText}>Reports & export</Text>
+        <Text style={styles.reportsText}>{t.insights.reports}</Text>
         <Ionicons name="arrow-up-outline" size={18} color={colors.white} style={styles.reportsArrow} />
       </Pressable>
 
       {/* ----- not yet drawn in the spec: the breakdowns, as plain white cards ----- */}
       {byCategory.length > 0 ? (
-        <Card title="By category">
+        <Card title={t.insights.byCategory}>
           {byCategory.map((row, index) => (
             <CategoryRow
               key={row.category}
@@ -230,7 +238,7 @@ export function DashboardScreen() {
       ) : null}
 
       {incomeByCategory.length > 0 ? (
-        <Card title="Income sources">
+        <Card title={t.insights.incomeSources}>
           {incomeByCategory.map((row, index) => (
             <CategoryRow key={row.category} row={row} first={index === 0} onPress={() => openCategory(row.category)} />
           ))}
@@ -238,7 +246,10 @@ export function DashboardScreen() {
       ) : null}
 
       {isMonth ? (
-        <Card title="Budget" action={hasBudget ? { label: 'Edit', onPress: openBudget } : undefined}>
+        <Card
+          title={t.insights.budget}
+          action={hasBudget ? { label: t.insights.edit, onPress: openBudget } : undefined}
+        >
           {hasBudget ? (
             budgetLines.map((line) => <BudgetProgressRow key={line.key} line={line} />)
           ) : (
@@ -246,7 +257,7 @@ export function DashboardScreen() {
               <Text style={styles.budgetIntro}>
                 Set a monthly cap, or caps per category, and the app warns you before you overspend.
               </Text>
-              <Button title="Set a budget" variant="secondary" onPress={openBudget} />
+              <Button title={t.insights.setBudget} variant="secondary" onPress={openBudget} />
             </>
           )}
         </Card>
@@ -271,9 +282,10 @@ function elapsedMonths(year: string, thisMonth: string): number {
 }
 
 function ComparisonLine({ comparison, month }: { comparison: MonthComparison; month: string }) {
+  const t = useT();
   const previousName = formatMonthShort(shiftMonth(month, -1));
   if (comparison.changePercent === null) {
-    return <Text style={styles.comparison}>Nothing recorded in {previousName} to compare against</Text>;
+    return <Text style={styles.comparison}>{t.insights.nothingToCompare(previousName)}</Text>;
   }
   const up = comparison.changePercent > 0;
   const same = comparison.changePercent === 0;
@@ -283,10 +295,12 @@ function ComparisonLine({ comparison, month }: { comparison: MonthComparison; mo
       <Ionicons name={same ? 'remove' : up ? 'trending-up' : 'trending-down'} size={16} color={color} />
       <Text style={[styles.comparisonText, { color }]}>
         {same
-          ? `Same as ${previousName}`
-          : `${Math.abs(comparison.changePercent)}% ${up ? 'more' : 'less'} than ${previousName} (${formatCurrency(
-              comparison.previous,
-            )})`}
+          ? t.insights.sameAs(previousName)
+          : (up ? t.insights.more : t.insights.less)(
+              Math.abs(comparison.changePercent),
+              previousName,
+              formatCurrency(comparison.previous),
+            )}
       </Text>
     </View>
   );
@@ -301,19 +315,20 @@ interface CategoryRowProps {
 
 /** A breakdown row is also a link: tap it to see the transactions behind the number. */
 function CategoryRow({ row, first, budgetStatus, onPress }: CategoryRowProps) {
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [styles.categoryRow, !first && styles.categoryDivider, pressed && styles.rowPressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${row.label}, ${row.count} entries, ${formatCurrency(row.total)}. Show them`}
+      accessibilityLabel={t.insights.rowLabel(row.label, row.count, formatCurrency(row.total))}
     >
       <View style={styles.categoryHeader}>
         <View style={[styles.dot, { backgroundColor: row.color }]} />
         <Text style={styles.categoryLabel} numberOfLines={1}>
           {row.label} <Text style={styles.categoryCount}>· {row.count}</Text>
         </Text>
-        {budgetStatus === 'over' ? <Text style={styles.overTag}>Over budget</Text> : null}
+        {budgetStatus === 'over' ? <Text style={styles.overTag}>{t.insights.overBudget}</Text> : null}
         <Text style={styles.categoryAmount}>{formatCurrency(row.total)}</Text>
         <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
       </View>

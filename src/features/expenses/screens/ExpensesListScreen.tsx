@@ -412,8 +412,12 @@ export function ExpensesListScreen() {
                       Lesson 21: day totals below include savings and investments; the big number does not. */}
                     <Text style={styles.summaryMeta} numberOfLines={1}>
                       {flow.income > 0
-                        ? `In ${formatCurrencyShort(flow.income)} · ${flow.saved >= 0 ? 'Saved' : 'Over by'} ${formatCurrencyShort(Math.abs(flow.saved))}`
-                        : `${periodCount} ${periodCount === 1 ? 'transaction' : 'transactions'}`}
+                        ? `${t.expenses.inMoney(formatCurrencyShort(flow.income))} · ${
+                            flow.saved >= 0
+                              ? t.expenses.savedMoney(formatCurrencyShort(flow.saved))
+                              : t.expenses.overBy(formatCurrencyShort(-flow.saved))
+                          }`
+                        : t.common.transactions(periodCount)}
                     </Text>
                   </View>
                   <NavArrow
@@ -620,6 +624,7 @@ function MethodChip({
  * so a fully collapsed month reads as a tidy breakdown.
  */
 function GroupHeader({ section, onPress }: { section: ListSection; onPress: () => void }) {
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
@@ -638,7 +643,7 @@ function GroupHeader({ section, onPress }: { section: ListSection; onPress: () =
         {section.title}
         <Text style={styles.groupCount}>
           {'  ·  '}
-          {section.count} {section.count === 1 ? 'item' : 'items'}
+          {t.common.items(section.count)}
         </Text>
       </Text>
       <View style={styles.groupAmounts}>
@@ -729,7 +734,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   searchInput: { flex: 1, fontSize: typography.body, color: colors.text, padding: 0 },
-  kinds: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xs },
+  kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
   kindChip: {
     borderRadius: radius.full,
     borderWidth: 1,

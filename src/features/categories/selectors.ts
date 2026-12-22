@@ -48,6 +48,23 @@ export function getCategoryMeta(map: CategoryMetaMap, id: ExpenseCategory): Cate
   return map[id] ?? map.other ?? CATEGORY_META.other;
 }
 
+/**
+ * What a row shows as its title (lesson 35). An entry saved without a name
+ * stored its category's English label ("Other", "Groceries") as the title, so
+ * in Tamil the row read "Other" over "மற்றவை". A title that is exactly the
+ * built-in English label (or empty) is shown as the category's label in the
+ * current language; anything the user typed is shown as typed.
+ */
+export function displayTitle(title: string, category: ExpenseCategory, meta: CategoryMeta): string {
+  const trimmed = title.trim();
+  const english =
+    (CATEGORY_META as Record<string, CategoryMeta>)[category]?.label ??
+    (INCOME_META as Record<string, CategoryMeta>)[category]?.label ??
+    (category === TRANSFER_CATEGORY ? TRANSFER_META.label : undefined);
+  if (!trimmed || (english && trimmed.toLowerCase() === english.toLowerCase())) return meta.label;
+  return title;
+}
+
 export interface CategoryOption {
   id: ExpenseCategory;
   meta: CategoryMeta;

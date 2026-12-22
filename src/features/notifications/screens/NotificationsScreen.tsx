@@ -13,6 +13,7 @@ import { colors, type, typography } from '@/theme';
 import { formatRelativeTime } from '@/utils/format';
 import { allNotificationsRead, notificationsCleared, selectNotifications } from '../notificationsSlice';
 import type { AppNotification, IoniconName, NotificationTone } from '../types';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
 
@@ -27,6 +28,7 @@ const TONE_META: Record<NotificationTone, { icon: IoniconName; color: string; so
 export function NotificationsScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();
   const dialog = useDialog();
+  const t = useT();
   const items = useAppSelector(selectNotifications);
 
   // Opening the tray is the acknowledgement; the badge on the bell drops to zero.
@@ -36,14 +38,16 @@ export function NotificationsScreen({ navigation }: Props) {
 
   useLayoutEffect(() => {
     navigation.setOptions({
+      // Lesson 35: the stack header's title follows the language too.
+      title: t.notifications.title,
       headerRight: () =>
         items.length > 0 ? (
           <Pressable
             onPress={async () => {
               const confirmed = await dialog.confirm({
-                title: 'Clear all notifications?',
-                message: 'They are only stored on this phone.',
-                confirmLabel: 'Clear',
+                title: t.notifications.clearTitle,
+                message: t.notifications.clearMessage,
+                confirmLabel: t.notifications.clear,
                 destructive: true,
                 icon: 'trash-outline',
               });
@@ -52,19 +56,19 @@ export function NotificationsScreen({ navigation }: Props) {
             hitSlop={8}
             accessibilityRole="button"
           >
-            <Text style={styles.clear}>Clear</Text>
+            <Text style={styles.clear}>{t.notifications.clear}</Text>
           </Pressable>
         ) : null,
     });
-  }, [navigation, items.length, dialog, dispatch]);
+  }, [navigation, items.length, dialog, dispatch, t]);
 
   return (
     <Screen scroll edges={['bottom']}>
       {items.length === 0 ? (
         <EmptyState
           icon="notifications-off-outline"
-          title="Nothing yet"
-          message="Budget warnings and reminders will collect here."
+          title={t.notifications.emptyTitle}
+          message={t.notifications.emptyMessage}
         />
       ) : (
         // One white card, rows divided by hairlines (audit M15), like every other list.
