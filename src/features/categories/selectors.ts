@@ -14,7 +14,7 @@ import {
   TRANSFER_CATEGORY,
   type ExpenseCategory,
 } from '@/features/expenses/types';
-import { selectCustomCategories } from './categoriesSlice';
+import { selectCustomCategories, selectHiddenCategories } from './categoriesSlice';
 
 export type CategoryMetaMap = Record<string, CategoryMeta>;
 
@@ -35,8 +35,12 @@ export interface CategoryOption {
   custom: boolean;
 }
 
-/** Expense picker order: built-ins, then the user's own, then "Other" last as the escape hatch. */
-export const selectCategoryOptions = createSelector([selectCustomCategories], (custom): CategoryOption[] => [
+/**
+ * EVERY expense category, removed ones included, in picker order: built-ins,
+ * then the user's own, then "Other" last as the escape hatch. For places that
+ * must still see a removed category (budget lines, the Categories screen).
+ */
+export const selectAllCategoryOptions = createSelector([selectCustomCategories], (custom): CategoryOption[] => [
   ...EXPENSE_CATEGORIES.filter((id) => id !== 'other').map((id) => ({ id, meta: CATEGORY_META[id], custom: false })),
   ...custom.map((item) => ({
     id: item.id,
@@ -45,6 +49,20 @@ export const selectCategoryOptions = createSelector([selectCustomCategories], (c
   })),
   { id: 'other', meta: CATEGORY_META.other, custom: false },
 ]);
+
+/** The removed ids as a Set, for O(1) "is this hidden?" checks. */
+export const selectHiddenCategoryIds = createSelector([selectHiddenCategories], (hidden) => new Set(hidden));
+
+/** Pure: drop the removed categories; "Other" always survives (it is the door to creating one). */
+export function visibleOptions(options: CategoryOption[], hidden: ReadonlySet<string>): CategoryOption[] {
+  return options.filter((option) => option.id === 'other' || !hidden.has(option.id));
+}
+
+/** What the pickers show: every category the user has NOT removed (lesson 13, "Manage categories"). */
+export const selectCategoryOptions = createSelector(
+  [selectAllCategoryOptions, selectHiddenCategoryIds],
+  visibleOptions,
+);
 
 /** Income picker: a fixed list, so a plain constant rather than a selector. */
 export const INCOME_OPTIONS: CategoryOption[] = INCOME_CATEGORIES.map((id) => ({

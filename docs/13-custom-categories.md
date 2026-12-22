@@ -79,3 +79,12 @@ The panel calls `.unwrap()` and shows the rejection text inline, so "already exi
 2. Why does `getCategoryMeta` fall back to Other instead of throwing?
 3. A user creates "Coffee" on their phone and "coffee" on their tablet at the same moment. What ends up in Firestore, and how would you prevent it?
 4. Sketch the "Manage categories" screen from the exercises: what happens to expenses when a category is deleted?
+
+## Later: Manage categories (remove and restore)
+
+Settings › Money › **Categories** (`categories/screens/CategoriesScreen.tsx`) answers self-test 4. Two cards: "In the picker" with a Remove chip on each row, "Removed" with Restore. Add in the header opens the same `NewCategoryPanel` with its own title.
+
+- **Remove hides, it never deletes.** The categories document gains `hidden: string[]` (built-in or custom ids). Transactions, budget caps and rules keep pointing at the id, so history still shows "Petrol", not "Other". `setCategoryHidden` writes ONE id with `arrayUnion` / `arrayRemove` in a merge-set, the same race-free shape as adding.
+- **Two selectors, two audiences.** `selectAllCategoryOptions` is everything (budget lines, this screen); `selectCategoryOptions` is the picker list, `visibleOptions(all, hidden)`. "Other" can never be hidden: it is the escape hatch and the door to creating one. The budget form uses `selectBudgetCategoryOptions` (visible + any hidden one still carrying a cap) so saving it cannot silently drop a cap.
+- **Re-adding a removed name restores it** instead of creating a twin with a new id, because the old transactions point at the old id. The add thunk now returns `{ id, restored }`.
+- The disk cache (`cacheCodec.ts`) carries `hiddenCategories`; a cache written before it existed decodes as "nothing hidden" rather than being thrown away. Backup restore writes the categories document with `merge: true` so it keeps `hidden`.

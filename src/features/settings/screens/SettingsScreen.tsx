@@ -14,6 +14,7 @@ import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { selectNetWorth } from '@/features/accounts/selectors';
 import { selectAuthLoading, selectAuthUser, signOutUser } from '@/features/auth/authSlice';
 import { selectHasBudget } from '@/features/budgets/selectors';
+import { selectCategoryOptions } from '@/features/categories/selectors';
 import { selectGoals } from '@/features/goals/goalsSlice';
 import { selectHousehold } from '@/features/household/householdSlice';
 import { selectLedgerScope } from '@/features/household/selectors';
@@ -74,6 +75,7 @@ export function SettingsScreen() {
   const rules = useAppSelector(selectRecurringRules);
   const loans = useAppSelector(selectLoans);
   const goals = useAppSelector(selectGoals);
+  const categoryOptions = useAppSelector(selectCategoryOptions);
   const scope = useAppSelector(selectLedgerScope);
   const household = useAppSelector(selectHousehold);
   // Which sections are folded; everything starts open. Reset in the handler, never in an effect.
@@ -125,6 +127,13 @@ export function SettingsScreen() {
           subtitle: hasBudget ? 'Caps and alerts are on' : 'Set a monthly cap',
           value: hasBudget ? 'On' : 'Off',
           route: 'Budget',
+        },
+        {
+          icon: 'pricetags-outline',
+          title: 'Categories',
+          subtitle: 'Add yours, remove what you never use',
+          value: `${categoryOptions.length} shown`,
+          route: 'Categories',
         },
       ],
     },

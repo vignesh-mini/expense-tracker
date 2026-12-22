@@ -17,6 +17,7 @@ export const selectRecurringLoading = (state: RootState) => waiting(state.recurr
 export const selectLoansLoading = (state: RootState) => waiting(state.loans.status);
 export const selectGoalsLoading = (state: RootState) => waiting(state.goals.status);
 export const selectBudgetLoading = (state: RootState) => waiting(state.budget.status);
+export const selectCategoriesLoading = (state: RootState) => waiting(state.categories.status);
 export const selectHouseholdLoading = (state: RootState) =>
   waiting(state.household.householdStatus) || waiting(state.household.membershipsStatus);
 

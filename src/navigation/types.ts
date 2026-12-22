@@ -41,6 +41,8 @@ export type RootStackParamList = {
   AddMultipleExpenses: undefined;
   /** Monthly caps per category (lesson 10). */
   Budget: undefined;
+  /** Lesson 13: add categories, remove the ones you never use, restore them. */
+  Categories: undefined;
   /** Paste a month of notes and add them in one go (lesson 14). */
   ImportExpenses: undefined;
   /**

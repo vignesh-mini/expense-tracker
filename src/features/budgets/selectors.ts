@@ -6,7 +6,7 @@
  * storing a copy of another's data.
  */
 import { createSelector } from '@reduxjs/toolkit';
-import { selectCategoryOptions } from '@/features/categories/selectors';
+import { selectAllCategoryOptions, selectHiddenCategoryIds } from '@/features/categories/selectors';
 import { selectMonthTotal, selectMonthTotalsByCategory } from '@/features/expenses/selectors';
 import { colors } from '@/theme';
 import { selectBudget } from './budgetSlice';
@@ -44,7 +44,8 @@ export const selectHasBudget = createSelector(
  * skipped rather than shown with a broken name.
  */
 export const selectBudgetLines = createSelector(
-  [selectBudget, selectMonthTotal, selectMonthTotalsByCategory, selectCategoryOptions],
+  // ALL options: a cap on a category the user later removed from the pickers still counts.
+  [selectBudget, selectMonthTotal, selectMonthTotalsByCategory, selectAllCategoryOptions],
   (budget, monthTotal, byCategory, options): BudgetLine[] => {
     const lines: BudgetLine[] = [];
     if (budget.monthlyLimit) {
@@ -64,4 +65,14 @@ export const selectBudgetLines = createSelector(
 /** Only the lines that deserve attention, worst first. */
 export const selectBudgetAlerts = createSelector([selectBudgetLines], (lines) =>
   lines.filter((line) => line.status !== 'ok').sort((a, b) => b.percent - a.percent),
+);
+
+/**
+ * The budget form's rows: the categories the pickers show, plus any removed
+ * one that still carries a cap (so saving the form does not silently drop it).
+ */
+export const selectBudgetCategoryOptions = createSelector(
+  [selectAllCategoryOptions, selectHiddenCategoryIds, selectBudget],
+  (options, hidden, budget) =>
+    options.filter((option) => !hidden.has(option.id) || Boolean(budget.categoryLimits[option.id])),
 );

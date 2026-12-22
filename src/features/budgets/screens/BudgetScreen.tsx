@@ -11,7 +11,7 @@ import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
 import { SkeletonForm } from '@/components/Skeleton';
 import { TextField } from '@/components/TextField';
-import { selectCategoryOptions, type CategoryOption } from '@/features/categories/selectors';
+import type { CategoryOption } from '@/features/categories/selectors';
 import { selectMonthTotal, selectMonthTotalsByCategory } from '@/features/expenses/selectors';
 import { categoryFill } from '@/features/expenses/categories';
 import type { ExpenseCategory } from '@/features/expenses/types';
@@ -20,6 +20,7 @@ import { requestNotificationPermission } from '@/services/notifications';
 import { colors, radius, shadow, spacing, type, typography } from '@/theme';
 import { currentMonthKey, formatCurrency, sanitizeAmountInput } from '@/utils/format';
 import { saveBudget, selectBudget, selectBudgetSaving } from '../budgetSlice';
+import { selectBudgetCategoryOptions } from '../selectors';
 import type { Budget } from '../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Budget'>;
@@ -68,8 +69,8 @@ function BudgetForm({ budget, onSaved }: { budget: Budget; onSaved: () => void }
   const dispatch = useAppDispatch();
   const dialog = useDialog();
   const saving = useAppSelector(selectBudgetSaving);
-  // Built-ins + custom categories, so a user-made category can have a cap too.
-  const options = useAppSelector(selectCategoryOptions);
+  // Built-ins + custom categories, so a user-made category can have a cap too; removed ones only if capped.
+  const options = useAppSelector(selectBudgetCategoryOptions);
   const month = currentMonthKey();
   const spentTotal = useAppSelector((state) => selectMonthTotal(state, month));
   const spentByCategory = useAppSelector((state) => selectMonthTotalsByCategory(state, month));

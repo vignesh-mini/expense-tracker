@@ -9,7 +9,16 @@ import {
 } from '../cacheCodec';
 
 const budget = { monthlyLimit: null, categoryLimits: {} };
-const empty: CachedData = { expenses: [], accounts: [], recurring: [], loans: [], goals: [], categories: [], budget };
+const empty: CachedData = {
+  expenses: [],
+  accounts: [],
+  recurring: [],
+  loans: [],
+  goals: [],
+  categories: [],
+  hiddenCategories: [],
+  budget,
+};
 
 function slices(overrides: Partial<CacheSlices> = {}): CacheSlices {
   return {
@@ -18,7 +27,7 @@ function slices(overrides: Partial<CacheSlices> = {}): CacheSlices {
     recurring: { items: [], status: 'succeeded' },
     loans: { items: [], status: 'succeeded' },
     goals: { items: [], status: 'succeeded' },
-    categories: { items: [], status: 'succeeded' },
+    categories: { items: [], hidden: [], status: 'succeeded' },
     budget: { budget, status: 'succeeded' },
     ...overrides,
   };
@@ -35,6 +44,12 @@ describe('encodeCache / decodeCache', () => {
     expect(decodeCache('not json', 'u1')).toBeNull();
     expect(decodeCache(null, 'u1')).toBeNull();
     expect(decodeCache(JSON.stringify({ version: 1, uid: 'u1', data: { expenses: 'nope' } }), 'u1')).toBeNull();
+  });
+
+  it('reads a cache written before hiddenCategories existed as "nothing hidden"', () => {
+    const { hiddenCategories: _dropped, ...older } = empty;
+    const raw = JSON.stringify({ version: 1, uid: 'u1', savedAt: '', data: older });
+    expect(decodeCache(raw, 'u1')?.hiddenCategories).toEqual([]);
   });
 });
 

@@ -10,6 +10,7 @@ import { LoginScreen } from '@/features/auth/screens/LoginScreen';
 import { SignUpScreen } from '@/features/auth/screens/SignUpScreen';
 import { useAuthListener } from '@/features/auth/useAuthListener';
 import { BudgetScreen } from '@/features/budgets/screens/BudgetScreen';
+import { CategoriesScreen } from '@/features/categories/screens/CategoriesScreen';
 import { AddEditExpenseScreen } from '@/features/expenses/screens/AddEditExpenseScreen';
 import { AddMultipleExpensesScreen } from '@/features/expenses/screens/AddMultipleExpensesScreen';
 import { CategoryExpensesScreen } from '@/features/expenses/screens/CategoryExpensesScreen';
@@ -121,6 +122,7 @@ export function RootNavigator() {
               })}
             />
             <Stack.Screen name="Budget" component={BudgetScreen} options={{ title: 'Monthly budget' }} />
+            <Stack.Screen name="Categories" component={CategoriesScreen} options={{ title: 'Categories' }} />
             <Stack.Screen
               name="ImportExpenses"
               component={ImportExpensesScreen}

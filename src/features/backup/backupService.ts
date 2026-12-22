@@ -79,7 +79,8 @@ export async function restoreBackup(
     ...backup.data.categories,
     ...existingCategories.filter((category) => !restoredIds.has(category.id)),
   ];
-  batch.set(doc(db, 'users', uid, 'settings', 'categories'), { items: categories, updatedAt: now });
+  // merge: replaces `items` but keeps `hidden` (the categories removed from the pickers).
+  batch.set(doc(db, 'users', uid, 'settings', 'categories'), { items: categories, updatedAt: now }, { merge: true });
   batch.set(doc(db, 'users', uid, 'settings', 'budget'), { ...backup.data.budget, updatedAt: now });
   written += 2;
   await batch.commit();

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { TextInput } from '@/components/TextInput';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
@@ -11,7 +11,11 @@ import { CATEGORY_ICON_CHOICES, MAX_CATEGORY_NAME, type IoniconName } from '../t
 
 interface NewCategoryPanelProps {
   /** called with the new category's id so the form can select it immediately */
-  onCreated: (id: string) => void;
+  onCreated: (id: string, restored: boolean) => void;
+  /** the Categories screen reuses the panel with its own words and spacing */
+  title?: string;
+  hint?: string;
+  style?: StyleProp<ViewStyle>;
 }
 
 /**
@@ -19,7 +23,12 @@ interface NewCategoryPanelProps {
  * icon, tap Add. Creating and selecting happen in one step because that is
  * what the user was trying to do when they tapped Other.
  */
-export function NewCategoryPanel({ onCreated }: NewCategoryPanelProps) {
+export function NewCategoryPanel({
+  onCreated,
+  title = 'Not quite "Other"? Create your own',
+  hint = 'It will sit next to the built-in categories from now on.',
+  style,
+}: NewCategoryPanelProps) {
   const dispatch = useAppDispatch();
   const saving = useAppSelector(selectCategorySaving);
   const [name, setName] = useState('');
@@ -36,16 +45,16 @@ export function NewCategoryPanel({ onCreated }: NewCategoryPanelProps) {
       const created = await dispatch(addCustomCategory({ name: trimmed, icon })).unwrap();
       setName('');
       setError(null);
-      onCreated(created.id);
+      onCreated(created.id, created.restored);
     } catch (reason) {
       setError(String(reason)); // the thunk's rejectValue, e.g. "already exists"
     }
   }
 
   return (
-    <View style={styles.panel}>
-      <Text style={styles.title}>{'Not quite "Other"? Create your own'}</Text>
-      <Text style={styles.hint}>It will sit next to the built-in categories from now on.</Text>
+    <View style={[styles.panel, style]}>
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.hint}>{hint}</Text>
 
       <View style={styles.row}>
         <TextInput

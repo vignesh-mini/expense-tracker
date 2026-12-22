@@ -2,7 +2,11 @@
  * Firestore access for custom categories. The only file in this feature that
  * imports from 'firebase/firestore'.
  *
- * Data model:  users/{uid}/settings/categories   ->  { items: CustomCategory[] }
+ * Data model:  users/{uid}/settings/categories   ->  { items: CustomCategory[], hidden: string[] }
+ *
+ * `hidden` holds the ids (built-in OR custom) the user removed from the
+ * pickers. Removing never deletes: old transactions keep their label and icon,
+ * and a removed category can be restored with one tap.
  *
  * One document holding an ARRAY, not a sub-collection with one document per
  * category. Why: a user has a handful of categories, they are always needed
@@ -10,7 +14,7 @@
  * (no console change needed). A sub-collection earns its keep when the list
  * is large or items are fetched individually; neither is true here.
  */
-import { arrayUnion, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
 import { queued } from '@/services/writes';
 import { CATEGORY_COLOR_CHOICES, CATEGORY_ICON_CHOICES, type CustomCategory, type IoniconName } from './types';
@@ -35,18 +39,29 @@ function toCustomCategory(raw: unknown): CustomCategory | null {
   return { id, name, icon, color, createdAt: String(data.createdAt ?? '') };
 }
 
+/** What one snapshot of the categories document carries. */
+export interface CategoriesSnapshot {
+  items: CustomCategory[];
+  hidden: string[];
+}
+
 /** Live document (lesson 23): one callback per change to the single categories document. */
 export function subscribeCustomCategories(
   uid: string,
-  onData: (items: CustomCategory[]) => void,
+  onData: (data: CategoriesSnapshot) => void,
   onError: (error: unknown) => void,
 ): () => void {
   return onSnapshot(
     categoriesDoc(uid),
     (snapshot) => {
       // A missing document is an empty list, not an error: `data()` is simply undefined.
-      const items = (snapshot.data()?.items ?? []) as unknown[];
-      onData(items.map(toCustomCategory).filter((item): item is CustomCategory => item !== null));
+      const data = snapshot.data();
+      const items = (data?.items ?? []) as unknown[];
+      const hidden = Array.isArray(data?.hidden) ? (data.hidden as unknown[]) : [];
+      onData({
+        items: items.map(toCustomCategory).filter((item): item is CustomCategory => item !== null),
+        hidden: hidden.filter((id): id is string => typeof id === 'string' && id.length > 0),
+      });
     },
     onError,
   );
@@ -65,5 +80,21 @@ export function subscribeCustomCategories(
 export async function addCustomCategory(uid: string, category: CustomCategory): Promise<void> {
   await queued(
     setDoc(categoriesDoc(uid), { items: arrayUnion(category), updatedAt: new Date().toISOString() }, { merge: true }),
+  );
+}
+
+/**
+ * Removes a category from the pickers, or puts it back. Only the ONE id
+ * travels (`arrayUnion` / `arrayRemove` on plain strings match exactly), so
+ * two household members hiding different categories at once both land, the
+ * same reasoning as `addCustomCategory` above.
+ */
+export async function setCategoryHidden(uid: string, id: string, hidden: boolean): Promise<void> {
+  await queued(
+    setDoc(
+      categoriesDoc(uid),
+      { hidden: hidden ? arrayUnion(id) : arrayRemove(id), updatedAt: new Date().toISOString() },
+      { merge: true },
+    ),
   );
 }

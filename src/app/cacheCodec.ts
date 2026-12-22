@@ -25,6 +25,8 @@ export interface CachedData {
   loans: Loan[];
   goals: Goal[];
   categories: CustomCategory[];
+  /** category ids removed from the pickers; added after version 1, so decode defaults it to [] */
+  hiddenCategories: string[];
   budget: Budget;
 }
 
@@ -45,7 +47,7 @@ export interface CacheSlices {
   recurring: { items: RecurringRule[]; status: LoadStatus };
   loans: { items: Loan[]; status: LoadStatus };
   goals: { items: Goal[]; status: LoadStatus };
-  categories: { items: CustomCategory[]; status: LoadStatus };
+  categories: { items: CustomCategory[]; hidden: string[]; status: LoadStatus };
   budget: { budget: Budget; status: LoadStatus };
 }
 
@@ -64,6 +66,7 @@ export function pickCacheData(state: CacheSlices, previous: CachedData | null): 
     loans: keep('loans', state.loans.status, state.loans.items),
     goals: keep('goals', state.goals.status, state.goals.items),
     categories: keep('categories', state.categories.status, state.categories.items),
+    hiddenCategories: keep('hiddenCategories', state.categories.status, state.categories.hidden),
     budget: keep('budget', state.budget.status, state.budget.budget),
   };
 }
@@ -93,7 +96,8 @@ export function decodeCache(raw: string | null, uid: string): CachedData | null 
     if (!lists.every((key) => Array.isArray(data[key])) || typeof data.budget !== 'object' || !data.budget) {
       return null;
     }
-    return data;
+    // An older cache has no hiddenCategories: everything shown, not a reason to throw the cache away.
+    return { ...data, hiddenCategories: Array.isArray(data.hiddenCategories) ? data.hiddenCategories : [] };
   } catch {
     return null;
   }
