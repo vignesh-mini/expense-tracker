@@ -1,63 +1,62 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Fragment, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useDialog } from '@/components/dialog';
 import { FieldLabel } from '@/components/FieldLabel';
-import { Gradient } from '@/components/Gradient';
-import { colors, radius, spacing, typography } from '@/theme';
+import { IconTile } from '@/components/IconTile';
+import { ListRow } from '@/components/ListRow';
+import { colors, radius, shadow, spacing, type, typography } from '@/theme';
 import { addAccount, selectAccounts } from '../accountsSlice';
-import { ACCOUNT_TYPES, ACCOUNT_TYPE_META, type Account, type AccountType } from '../types';
+import { ACCOUNT_TYPES, ACCOUNT_TYPE_META, type AccountType } from '../types';
 
 interface AccountPickerProps {
   label: string;
   value: string | null;
   onChange: (id: string | null) => void;
-  /** offer a "None" chip (expenses and income can go untracked; transfers cannot) */
+  /** offer a "None" row (expenses and income can go untracked; transfers cannot) */
   allowNone?: boolean;
   /** hide one account, e.g. the "from" side when picking "to" */
   exclude?: string | null;
   error?: string;
   /**
    * Offer "Credit card" even when there are no cards yet. Income forms pass false: money is
-   * rarely RECEIVED into a card, so the chip only appears there if a card already exists
+   * rarely RECEIVED into a card, so cards only appear there if one already exists
    * (release audit L12).
    */
   showCards?: boolean;
 }
 
-/** The second row's caption and its add chip, per type. */
-const TYPE_COPY: Record<AccountType, { which: string; add: string }> = {
-  cash: { which: 'Which cash?', add: 'Add cash' },
-  bank: { which: 'Which bank account?', add: 'Add bank' },
-  card: { which: 'Which credit card?', add: 'Add card' },
-  wallet: { which: 'Which UPI / wallet?', add: 'Add wallet' },
+/** Section headings and add-chip labels, per type. */
+const TYPE_COPY: Record<AccountType, { section: string; add: string }> = {
+  cash: { section: 'Cash', add: 'Cash' },
+  bank: { section: 'Bank accounts', add: 'Bank' },
+  card: { section: 'Credit cards', add: 'Credit card' },
+  wallet: { section: 'UPI / wallets', add: 'UPI / wallet' },
 };
 
 /**
- * Two steps, the way people think about paying: first HOW (Cash, Bank,
- * Credit card, UPI / wallet), then WHICH one. The old picker put every
- * account in one strip, so "Paid from: KOTAK" did not say whether that was
- * the bank account or the card, and a long list hid the one you wanted.
+ * "Paid from" as ONE dropdown field. Closed, it reads like the answer: the
+ * account's icon, its name and its kind ("HDFC · Credit card"). Tap it and
+ * the choices unfold underneath, GROUPED BY KIND (Cash, Bank accounts, Credit
+ * cards, UPI / wallets) as plain vertical rows; pick one and it folds shut.
+ * Two earlier versions used horizontal chip strips, and on a phone the last
+ * chips sat off-screen where nobody saw them (a real-device screenshot showed
+ * "UPI" cut in half). A vertical list shows everything and gives every row a
+ * full-width touch target.
  *
- * - Tap a type with exactly ONE account of it and that account is selected
- *   straight away; the second row still shows it (and an Add chip) so you see
- *   which one. Cash with a single account skips the second row: cash is cash.
- * - Tap Cash with NO cash account and a "Cash" account (opening balance 0) is
- *   created and selected in one step, because "I paid cash" should never send
- *   the user to a form first.
- * - Tap Bank / Credit card / UPI with none yet and the second row is just the
- *   Add chip, which opens the account form on that type (route param).
+ * - A kind with no accounts yet has no section; the small "+ Bank",
+ *   "+ Credit card" chips at the bottom (they WRAP, they never scroll) open
+ *   the account form on that type.
+ * - Cash is the exception: with no cash account, the Cash section still shows
+ *   a "Cash" row, and tapping it creates a "Cash" account (opening 0) and
+ *   selects it, so "I paid cash" never detours through a form.
  *
- * The open type is DERIVED from the selected account when there is one
- * (editing an old entry opens on its type with no effect needed); local state
- * only remembers a type tapped while no account of it is chosen yet.
- *
- * Paying a card bill is a transfer from the bank INTO the card: the card's
- * negative balance rises towards zero, and nothing is counted as spending
- * twice (lesson 15).
+ * Inline rather than a modal, like the category dropdown above it on the
+ * form: the user keeps the amount and the category in view while choosing.
+ * Paying a card bill is a transfer from the bank INTO the card (lesson 15).
  */
 export function AccountPicker({
   label,
@@ -72,31 +71,30 @@ export function AccountPicker({
   const dispatch = useAppDispatch();
   const dialog = useDialog();
   const accounts = useAppSelector(selectAccounts).filter((account) => account.id !== exclude);
-  const [openType, setOpenType] = useState<AccountType | null>(null);
+  const [open, setOpen] = useState(false);
   const [creatingCash, setCreatingCash] = useState(false);
 
   const selected = accounts.find((account) => account.id === value);
-  const activeType = selected?.type ?? openType;
-  const ofType = (type: AccountType) => accounts.filter((account) => account.type === type);
-  // An existing card is always offered (a refund can land on one); an empty "Credit card" is opt-out.
-  const types = ACCOUNT_TYPES.filter((type) => type !== 'card' || showCards || ofType('card').length > 0);
+  const ofType = (kind: AccountType) => accounts.filter((account) => account.type === kind);
+  // Sections: every kind that has accounts, plus Cash always (its empty row creates one).
+  const sections = ACCOUNT_TYPES.filter((kind) => kind === 'cash' || ofType(kind).length > 0);
+  // Add chips: every kind (Cash only once one exists: its empty row already creates it), and no
+  // card chip on income forms unless a card exists (audit L12).
+  const addKinds = ACCOUNT_TYPES.filter(
+    (kind) =>
+      (kind !== 'cash' || ofType('cash').length > 0) && (kind !== 'card' || showCards || ofType('card').length > 0),
+  );
 
-  async function pickType(type: AccountType) {
-    setOpenType(type);
-    const matches = ofType(type);
-    if (matches.length === 1) {
-      onChange(matches[0].id);
-      return;
-    }
-    // Several: keep the current choice if it is already of this type, otherwise ask "which one?".
-    if (selected?.type !== type) onChange(null);
-    if (type !== 'cash' || matches.length > 0) return;
+  function pick(id: string | null) {
+    onChange(id);
+    setOpen(false);
+  }
 
-    // No cash account yet: create one and select it (the user said "cash", nothing more to ask).
+  async function createCash() {
     setCreatingCash(true);
     try {
       const created = await dispatch(addAccount({ name: 'Cash', type: 'cash', openingBalance: 0 })).unwrap();
-      onChange(created.id);
+      pick(created.id);
     } catch (reason) {
       void dialog.alert('Could not add Cash', String(reason), { tone: 'danger' });
     } finally {
@@ -104,139 +102,165 @@ export function AccountPicker({
     }
   }
 
-  function pickNone() {
-    setOpenType(null);
-    onChange(null);
-  }
-
-  const typeAccounts = activeType ? ofType(activeType) : [];
-  // Cash with one account (or being created right now) needs no "which one?" row.
-  const showSecondRow = activeType !== null && !(activeType === 'cash' && (typeAccounts.length <= 1 || creatingCash));
+  const selectedMeta = selected ? ACCOUNT_TYPE_META[selected.type] : null;
+  const check = <Ionicons name="checkmark-circle" size={20} color={colors.primary} />;
 
   return (
     <View style={styles.wrapper}>
       <FieldLabel text={label} icon="wallet-outline" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {allowNone ? (
-          <Chip label="None" icon="remove-circle-outline" selected={activeType === null} onPress={pickNone} />
-        ) : null}
-        {types.map((type) => {
-          const meta = ACCOUNT_TYPE_META[type];
-          return (
-            <Chip
-              key={type}
-              label={type === 'cash' && creatingCash ? 'Adding…' : meta.label}
-              icon={meta.icon}
-              color={meta.color}
-              selected={activeType === type}
-              onPress={() => void pickType(type)}
-            />
-          );
-        })}
-      </ScrollView>
-
-      {showSecondRow && activeType ? (
-        <>
-          <View style={styles.subLabel}>
-            <Ionicons name={ACCOUNT_TYPE_META[activeType].icon} size={13} color={ACCOUNT_TYPE_META[activeType].color} />
-            <Text style={styles.subLabelText}>{TYPE_COPY[activeType].which}</Text>
+      <View style={[styles.box, error ? styles.boxError : null]}>
+        {/* ----- the closed field: reads like the answer ----- */}
+        <Pressable
+          onPress={() => setOpen(!open)}
+          style={({ pressed }) => [styles.field, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={`${label}: ${selected ? `${selected.name}, ${selectedMeta?.label}` : 'not chosen'}. Tap to change`}
+        >
+          <IconTile
+            icon={selectedMeta?.icon ?? 'wallet-outline'}
+            color={selectedMeta?.color ?? colors.textMuted}
+            size={36}
+            iconSize={18}
+          />
+          <View style={styles.fieldBody}>
+            <Text style={[styles.fieldValue, !selected && styles.placeholder]} numberOfLines={1}>
+              {selected ? selected.name : allowNone ? 'Not tracked' : 'Choose an account'}
+            </Text>
+            <Text style={styles.fieldCaption} numberOfLines={1}>
+              {selectedMeta ? selectedMeta.label : 'Cash, bank, card or UPI'}
+            </Text>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            {typeAccounts.map((account: Account) => (
-              <Chip
-                key={account.id}
-                label={account.name}
-                icon={ACCOUNT_TYPE_META[account.type].icon}
-                color={ACCOUNT_TYPE_META[account.type].color}
-                selected={value === account.id}
-                onPress={() => onChange(account.id)}
+          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+        </Pressable>
+
+        {/* ----- the open list: grouped by kind, vertical, one tap picks and closes ----- */}
+        {open ? (
+          <View style={styles.list}>
+            {allowNone ? (
+              <ListRow
+                icon="remove-circle-outline"
+                title="None"
+                caption="Don't track an account"
+                right={value === null ? check : undefined}
+                chevron={false}
+                first
+                onPress={() => pick(null)}
+                accessibilityLabel="None, don't track an account"
               />
-            ))}
-            <Chip
-              label={TYPE_COPY[activeType].add}
-              icon="add"
-              selected={false}
-              onPress={() => navigation.navigate('AddEditAccount', { type: activeType })}
-              dashed
-            />
-          </ScrollView>
-        </>
-      ) : null}
+            ) : null}
+            {sections.map((kind, sectionIndex) => {
+              const meta = ACCOUNT_TYPE_META[kind];
+              const items = ofType(kind);
+              return (
+                <Fragment key={kind}>
+                  <View style={[styles.section, !allowNone && sectionIndex === 0 && styles.sectionFirst]}>
+                    <Ionicons name={meta.icon} size={13} color={meta.color} />
+                    <Text style={styles.sectionText}>{TYPE_COPY[kind].section}</Text>
+                  </View>
+                  {items.map((account, index) => (
+                    <ListRow
+                      key={account.id}
+                      icon={meta.icon}
+                      color={meta.color}
+                      title={account.name}
+                      first={index === 0}
+                      right={account.id === value ? check : undefined}
+                      chevron={false}
+                      onPress={() => pick(account.id)}
+                    />
+                  ))}
+                  {kind === 'cash' && items.length === 0 ? (
+                    <ListRow
+                      icon={meta.icon}
+                      color={meta.color}
+                      title={creatingCash ? 'Adding Cash…' : 'Cash'}
+                      caption="Start tracking cash in hand"
+                      first
+                      chevron={false}
+                      onPress={creatingCash ? undefined : () => void createCash()}
+                    />
+                  ) : null}
+                </Fragment>
+              );
+            })}
+
+            {/* Every kind is reachable: wrapping chips, never a sideways scroll. */}
+            <View style={styles.adds}>
+              {addKinds.map((kind) => (
+                <Pressable
+                  key={kind}
+                  onPress={() => {
+                    setOpen(false);
+                    navigation.navigate('AddEditAccount', { type: kind });
+                  }}
+                  style={({ pressed }) => [styles.addChip, pressed && styles.pressed]}
+                  hitSlop={{ top: 4, bottom: 4 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Add ${TYPE_COPY[kind].add}`}
+                >
+                  <Ionicons name="add" size={14} color={colors.textMuted} />
+                  <Text style={styles.addText}>{TYPE_COPY[kind].add}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+      </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </View>
   );
 }
 
-interface ChipProps {
-  label: string;
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  selected: boolean;
-  onPress: () => void;
-  color?: string;
-  dashed?: boolean;
-}
-
-function Chip({ label, icon, selected, onPress, color, dashed }: ChipProps) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.chip, selected && styles.chipSelected, dashed && styles.chipDashed]}
-      // A 36px chip plus 4px of slop each side is the 44px touch target (release audit M17); the
-      // strip pads 4px so the slop stays inside the scroll view, where touches are delivered.
-      hitSlop={{ top: 4, bottom: 4 }}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      accessibilityLabel={label}
-    >
-      {selected ? (
-        <Gradient style={styles.chipFill}>
-          <Ionicons name={icon} size={16} color={colors.white} />
-          <Text style={[styles.chipText, styles.chipTextSelected]} numberOfLines={1}>
-            {label}
-          </Text>
-        </Gradient>
-      ) : (
-        <View style={styles.chipFill}>
-          <Ionicons name={icon} size={16} color={color ?? colors.textMuted} />
-          <Text style={styles.chipText} numberOfLines={1}>
-            {label}
-          </Text>
-        </View>
-      )}
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   wrapper: { marginBottom: spacing.md },
-  chips: { gap: spacing.sm, paddingVertical: 4 },
-  subLabel: {
+  // A white card like the amount/category block above it; the list unfolds INSIDE it.
+  box: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.surface,
+    paddingHorizontal: spacing.md,
+    ...shadow.card,
+  },
+  boxError: { borderColor: colors.danger },
+  field: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md - 4,
+    minHeight: 56,
+    paddingVertical: spacing.sm,
+    marginHorizontal: -spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
+  },
+  pressed: { backgroundColor: colors.pressed },
+  fieldBody: { flex: 1 },
+  fieldValue: { ...type.listTitle, color: colors.text },
+  placeholder: { color: colors.textMuted },
+  fieldCaption: { ...type.rowCaption, color: colors.textMuted, marginTop: 2 },
+  list: { borderTopWidth: 1, borderTopColor: colors.divider, paddingBottom: spacing.sm },
+  section: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    marginTop: spacing.sm,
-    marginBottom: spacing.xs + 2,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
   },
-  subLabelText: { fontSize: typography.small, fontWeight: '700', color: colors.textMuted },
-  chip: {
-    minHeight: 36,
-    borderRadius: radius.full,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    maxWidth: 180,
-  },
-  chipFill: {
+  sectionFirst: { marginTop: spacing.sm },
+  sectionText: { fontSize: typography.small, fontWeight: '700', color: colors.textMuted },
+  adds: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6, rowGap: 8, marginTop: spacing.md },
+  addChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs + 2,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+    gap: 4,
+    minHeight: 34,
+    paddingHorizontal: 11,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.textMuted,
   },
-  chipSelected: { borderColor: colors.primary },
-  chipDashed: { borderStyle: 'dashed', borderColor: colors.textMuted, backgroundColor: 'transparent' },
-  chipText: { fontSize: typography.small, fontWeight: '600', color: colors.text },
-  chipTextSelected: { color: colors.white },
+  addText: { fontSize: typography.small, fontWeight: '600', color: colors.textMuted },
   error: { color: colors.danger, fontSize: typography.small, marginTop: spacing.xs },
 });
