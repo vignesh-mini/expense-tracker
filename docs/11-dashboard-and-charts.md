@@ -150,3 +150,12 @@ Every "By category" row is now a `Pressable` that opens `CategoryExpensesScreen`
 - **The screen names itself.** The header title is the category's label, which comes from the category registry (built-ins plus the user's own), so the screen calls `navigation.setOptions({ title })` in a `useLayoutEffect`. The navigator only knows a placeholder. `useLayoutEffect` runs before the first paint, so the placeholder is never seen.
 
 Rows reuse `ExpenseItem`, so tapping one opens the same edit screen as the list.
+
+## Later: Day / Week / Month on the Expenses tab
+
+A month of day cards was a long scroll (30 collapsed rows). The tab now has a **Day | Week | Month** switch next to its title, and everything under it (hero total, top spending, the list) covers that period; the arrows step one day, week or month.
+
+- **Ranges, not prefixes.** A week can straddle two months (28 Dec – 3 Jan), which no `startsWith` covers. `expenses/period.ts` (pure, tested in `period.test.ts`) makes a `Period` an inclusive `{ mode, start, end }` of ISO dates: `periodContaining`, `shiftPeriod`, `switchMode` (keeps you around the date you were looking at, never past today), `rangeLabel` and `groupByWeek`. Weeks run Monday to Sunday. ISO strings compare correctly as text, so "in range" is `start <= date && date <= end`.
+- **Selectors take the Period object** (`selectPeriodSections`, `selectPeriodCategorySections`, `selectPeriodCashFlow`, `selectPeriodTopCategories`). The screen keeps that object in `useState`, so each render passes the same reference and `createSelector` returns its cached result; building `{ start, end }` inline would recompute every render.
+- **Group one level finer than the period.** Month defaults to **Weeks** (4-5 cards, the newest open, weeks clipped to the month: "1 – 6 Dec"), with Days and Categories still offered; Week defaults to Days; Day shows one open list. Changing the mode resets view state in the handler, like changing the month did.
+- Budget alerts stay monthly: they follow the month the period starts in.

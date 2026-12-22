@@ -8,7 +8,7 @@ import { formatCurrency } from '@/utils/format';
 import type { CategoryTotal } from '../selectors';
 
 interface TopCategoriesCardProps {
-  /** already ranked biggest first and cut to three by `selectMonthTopCategories` */
+  /** already ranked biggest first and cut to three by `selectPeriodTopCategories` (or `selectMonthTopCategories`) */
   categories: CategoryTotal[];
   metaMap: CategoryMetaMap;
   /** tapping a row opens that category's detail screen (every entry of the month) */

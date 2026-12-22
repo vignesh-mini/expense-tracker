@@ -26,6 +26,7 @@ import { round2 } from '@/utils/money';
 import { compareText } from '@/utils/order';
 import { getCategoryMeta, selectCategoryMetaMap, type CategoryMetaMap } from '@/features/categories/selectors';
 import { toCashFlow } from './cashFlow';
+import { inPeriod, type Period } from './period';
 import { selectExpenseItems } from './expensesSlice';
 import { SET_ASIDE_CATEGORIES, type ExpenseCategory, type Transaction } from './types';
 
@@ -337,7 +338,8 @@ export interface CategorySection {
   data: Transaction[];
 }
 
-export const selectMonthCategorySections = createSelector([selectTransactionsForMonth], (items): CategorySection[] => {
+/** Group newest-first rows by category, biggest total first. Pure, so the month and period selectors share it. */
+function groupByCategory(items: Transaction[]): CategorySection[] {
   const groups = new Map<string, CategorySection>();
   for (const item of items) {
     // `items` is newest-first, so each group's data stays newest-first too.
@@ -351,4 +353,40 @@ export const selectMonthCategorySections = createSelector([selectTransactionsFor
   }
   for (const group of groups.values()) group.total = round2(group.total);
   return [...groups.values()].sort((a, b) => b.total - a.total);
-});
+}
+
+export const selectMonthCategorySections = createSelector([selectTransactionsForMonth], groupByCategory);
+
+// ---------------------------------------------------------------------------
+// Any period (a day, a week or a month) for the Expenses tab's Day/Week/Month
+// switch. A week can straddle two months, so these filter by an inclusive
+// range (period.ts) instead of a startsWith() prefix. Pass the Period object
+// the screen keeps in state: the SAME object between renders is what lets
+// createSelector return its cached result.
+// ---------------------------------------------------------------------------
+
+const selectRangeArg = (_state: RootState, period: Period) => period;
+
+export const selectTransactionsInPeriod = createSelector([selectAllTransactions, selectRangeArg], (items, period) =>
+  items.filter((item) => inPeriod(item.date, period)),
+);
+const selectSpendingInPeriod = createSelector([selectAllSpending, selectRangeArg], (items, period) =>
+  items.filter((item) => inPeriod(item.date, period)),
+);
+const selectSetAsideInPeriod = createSelector([selectAllSetAside, selectRangeArg], (items, period) =>
+  items.filter((item) => inPeriod(item.date, period)),
+);
+const selectIncomeInPeriod = createSelector([selectAllIncome, selectRangeArg], (items, period) =>
+  items.filter((item) => inPeriod(item.date, period)),
+);
+
+export const selectPeriodSections = createSelector([selectTransactionsInPeriod], groupByDay);
+export const selectPeriodCategorySections = createSelector([selectTransactionsInPeriod], groupByCategory);
+export const selectPeriodCashFlow = createSelector(
+  [selectIncomeInPeriod, selectSpendingInPeriod, selectSetAsideInPeriod],
+  (income, spent, setAside) => toCashFlow(sumAmounts(income), sumAmounts(spent), sumAmounts(setAside)),
+);
+export const selectPeriodTopCategories = createSelector(
+  [selectSpendingInPeriod, selectCategoryMetaMap],
+  (items, metaMap) => summarizeByCategory(items, metaMap).slice(0, 3),
+);

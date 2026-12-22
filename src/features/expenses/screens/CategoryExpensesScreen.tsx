@@ -10,7 +10,7 @@ import { Screen } from '@/components/Screen';
 import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, shadow, spacing, type } from '@/theme';
-import { formatCurrency, formatDayHeading, formatMonth } from '@/utils/format';
+import { formatCurrency, formatDate, formatDayHeading, formatMonth } from '@/utils/format';
 import { ExpenseItem } from '../components/ExpenseItem';
 import { selectCategorySectionsInPeriod, type ExpenseSection } from '../selectors';
 import type { Transaction } from '../types';
@@ -19,7 +19,9 @@ type Props = NativeStackScreenProps<RootStackParamList, 'CategoryExpenses'>;
 type SectionHeaderInfo = { section: SectionListData<Transaction, ExpenseSection> };
 
 /** "2025-12" -> "December 2025"; "2025" -> "2025" */
-const formatPeriod = (period: string) => (period.length === 7 ? formatMonth(period) : period);
+// "2025-12" a month, "2025-12-22" a day (the Expenses tab's Day view), "2025" a year.
+const formatPeriod = (period: string) =>
+  period.length === 7 ? formatMonth(period) : period.length === 10 ? formatDate(period) : period;
 
 /**
  * The screen behind a dashboard "By category" row: every expense of ONE
