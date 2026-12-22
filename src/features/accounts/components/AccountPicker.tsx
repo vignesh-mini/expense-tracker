@@ -1,14 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
-import { useAppSelector } from '@/app/hooks';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { useDialog } from '@/components/dialog';
 import { FieldLabel } from '@/components/FieldLabel';
 import { Gradient } from '@/components/Gradient';
 import { colors, radius, spacing, typography } from '@/theme';
-import { selectAccounts } from '../accountsSlice';
-import { isLiability } from '../selectors';
-import { ACCOUNT_TYPE_META, type Account } from '../types';
+import { addAccount, selectAccounts } from '../accountsSlice';
+import { ACCOUNT_TYPES, ACCOUNT_TYPE_META, type Account, type AccountType } from '../types';
 
 interface AccountPickerProps {
   label: string;
@@ -20,21 +21,39 @@ interface AccountPickerProps {
   exclude?: string | null;
   error?: string;
   /**
-   * Offer the "Credit cards" strip even when there are no cards yet (its only chip is then
-   * "Add credit card"). Income forms pass false: money is rarely RECEIVED into a card, so the
-   * strip only appears there if a card already exists (release audit L12).
+   * Offer "Credit card" even when there are no cards yet. Income forms pass false: money is
+   * rarely RECEIVED into a card, so the chip only appears there if a card already exists
+   * (release audit L12).
    */
   showCards?: boolean;
 }
 
+/** The second row's caption and its add chip, per type. */
+const TYPE_COPY: Record<AccountType, { which: string; add: string }> = {
+  cash: { which: 'Which cash?', add: 'Add cash' },
+  bank: { which: 'Which bank account?', add: 'Add bank' },
+  card: { which: 'Which credit card?', add: 'Add card' },
+  wallet: { which: 'Which UPI / wallet?', add: 'Add wallet' },
+};
+
 /**
- * Two horizontal strips of chips: the accounts that HOLD money (cash, bank,
- * wallet) and, underneath, the credit cards, which hold money you OWE. One
- * mixed row hid the difference, and "Paid from: card" is the choice people
- * most often forget to make. Each strip ends with an add chip, so the
- * first-time user is never stuck on a form asking for something they have
- * not created; the cards' chip opens the account form on the Credit card
- * tile (a route param, lesson 28).
+ * Two steps, the way people think about paying: first HOW (Cash, Bank,
+ * Credit card, UPI / wallet), then WHICH one. The old picker put every
+ * account in one strip, so "Paid from: KOTAK" did not say whether that was
+ * the bank account or the card, and a long list hid the one you wanted.
+ *
+ * - Tap a type with exactly ONE account of it and that account is selected
+ *   straight away; the second row still shows it (and an Add chip) so you see
+ *   which one. Cash with a single account skips the second row: cash is cash.
+ * - Tap Cash with NO cash account and a "Cash" account (opening balance 0) is
+ *   created and selected in one step, because "I paid cash" should never send
+ *   the user to a form first.
+ * - Tap Bank / Credit card / UPI with none yet and the second row is just the
+ *   Add chip, which opens the account form on that type (route param).
+ *
+ * The open type is DERIVED from the selected account when there is one
+ * (editing an old entry opens on its type with no effect needed); local state
+ * only remembers a type tapped while no account of it is chosen yet.
  *
  * Paying a card bill is a transfer from the bank INTO the card: the card's
  * negative balance rises towards zero, and nothing is counted as spending
@@ -50,50 +69,94 @@ export function AccountPicker({
   showCards = true,
 }: AccountPickerProps) {
   const navigation = useNavigation();
+  const dispatch = useAppDispatch();
+  const dialog = useDialog();
   const accounts = useAppSelector(selectAccounts).filter((account) => account.id !== exclude);
-  const holdings = accounts.filter((account) => !isLiability(account));
-  const cards = accounts.filter(isLiability);
-  // An existing card is always offered (a refund can land on one); the empty strip is opt-out.
-  const cardsStrip = cards.length > 0 || showCards;
+  const [openType, setOpenType] = useState<AccountType | null>(null);
+  const [creatingCash, setCreatingCash] = useState(false);
 
-  const chip = (account: Account) => {
-    const meta = ACCOUNT_TYPE_META[account.type];
-    return (
-      <Chip
-        key={account.id}
-        label={account.name}
-        icon={meta.icon}
-        color={meta.color}
-        selected={value === account.id}
-        onPress={() => onChange(account.id)}
-      />
-    );
-  };
+  const selected = accounts.find((account) => account.id === value);
+  const activeType = selected?.type ?? openType;
+  const ofType = (type: AccountType) => accounts.filter((account) => account.type === type);
+  // An existing card is always offered (a refund can land on one); an empty "Credit card" is opt-out.
+  const types = ACCOUNT_TYPES.filter((type) => type !== 'card' || showCards || ofType('card').length > 0);
+
+  async function pickType(type: AccountType) {
+    setOpenType(type);
+    const matches = ofType(type);
+    if (matches.length === 1) {
+      onChange(matches[0].id);
+      return;
+    }
+    // Several: keep the current choice if it is already of this type, otherwise ask "which one?".
+    if (selected?.type !== type) onChange(null);
+    if (type !== 'cash' || matches.length > 0) return;
+
+    // No cash account yet: create one and select it (the user said "cash", nothing more to ask).
+    setCreatingCash(true);
+    try {
+      const created = await dispatch(addAccount({ name: 'Cash', type: 'cash', openingBalance: 0 })).unwrap();
+      onChange(created.id);
+    } catch (reason) {
+      void dialog.alert('Could not add Cash', String(reason), { tone: 'danger' });
+    } finally {
+      setCreatingCash(false);
+    }
+  }
+
+  function pickNone() {
+    setOpenType(null);
+    onChange(null);
+  }
+
+  const typeAccounts = activeType ? ofType(activeType) : [];
+  // Cash with one account (or being created right now) needs no "which one?" row.
+  const showSecondRow = activeType !== null && !(activeType === 'cash' && (typeAccounts.length <= 1 || creatingCash));
 
   return (
     <View style={styles.wrapper}>
       <FieldLabel text={label} icon="wallet-outline" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {allowNone ? (
-          <Chip label="None" icon="remove-circle-outline" selected={value === null} onPress={() => onChange(null)} />
+          <Chip label="None" icon="remove-circle-outline" selected={activeType === null} onPress={pickNone} />
         ) : null}
-        {holdings.map(chip)}
-        <Chip label="Add" icon="add" selected={false} onPress={() => navigation.navigate('AddEditAccount')} dashed />
+        {types.map((type) => {
+          const meta = ACCOUNT_TYPE_META[type];
+          return (
+            <Chip
+              key={type}
+              label={type === 'cash' && creatingCash ? 'Adding…' : meta.label}
+              icon={meta.icon}
+              color={meta.color}
+              selected={activeType === type}
+              onPress={() => void pickType(type)}
+            />
+          );
+        })}
       </ScrollView>
 
-      {cardsStrip ? (
+      {showSecondRow && activeType ? (
         <>
           <View style={styles.subLabel}>
-            <Ionicons name="card-outline" size={13} color={ACCOUNT_TYPE_META.card.color} />
-            <Text style={styles.subLabelText}>Credit cards</Text>
+            <Ionicons name={ACCOUNT_TYPE_META[activeType].icon} size={13} color={ACCOUNT_TYPE_META[activeType].color} />
+            <Text style={styles.subLabelText}>{TYPE_COPY[activeType].which}</Text>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            {cards.map(chip)}
+            {typeAccounts.map((account: Account) => (
+              <Chip
+                key={account.id}
+                label={account.name}
+                icon={ACCOUNT_TYPE_META[account.type].icon}
+                color={ACCOUNT_TYPE_META[account.type].color}
+                selected={value === account.id}
+                onPress={() => onChange(account.id)}
+              />
+            ))}
             <Chip
-              label={cards.length === 0 ? 'Add credit card' : 'Add card'}
+              label={TYPE_COPY[activeType].add}
               icon="add"
               selected={false}
-              onPress={() => navigation.navigate('AddEditAccount', { type: 'card' })}
+              onPress={() => navigation.navigate('AddEditAccount', { type: activeType })}
               dashed
             />
           </ScrollView>

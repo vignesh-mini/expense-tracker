@@ -100,3 +100,7 @@ Two small things to notice:
 ## Credit cards get their own row (added in lesson 28)
 
 The first build on a real phone made one thing obvious on the transaction form: "Paid from" listed every account in one strip, and a credit card looked exactly like a bank account. `AccountPicker` now draws two strips: the accounts that hold money, and underneath, labelled "Credit cards", the ones that hold money you owe (`isLiability`, the same test the Accounts screen uses to show a card's balance as owed). Each strip ends with an add chip; the cards' chip navigates to `AddEditAccount` with `{ type: 'card' }`, a new optional route param that preselects the type tile. Nothing changed in the data: a card is still an account, spending from it is still an expense, and paying the bill is still a transfer from the bank into the card.
+
+## Later: "Paid from" picks the type first
+
+`AccountPicker` now asks HOW before WHICH: a row of type chips (None, Cash, Bank, Credit card, UPI / wallet), then a "Which bank account?" row with only that type's accounts and an Add chip that opens the account form on that type. One account of the type is selected on the tap; Cash with no cash account creates a "Cash" account (opening 0) and selects it, so "I paid cash" never detours through a form. The open type is derived from the selected account (no effect), and local state only remembers a type tapped before an account of it is chosen. Every form keeps the same props, so the expense, recurring, loan, add-many and import screens all changed at once.
