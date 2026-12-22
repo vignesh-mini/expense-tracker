@@ -67,6 +67,19 @@ export function AccountsScreen({ navigation }: Props) {
         </Text>
       </PrimaryGradient>
 
+      {/* The fix for a wrong-looking balance: type what the bank app says now (SetBalancesScreen). */}
+      {rows.length > 0 ? (
+        <Button
+          title="Set today's balances"
+          icon="create-outline"
+          iconPosition="left"
+          size="sm"
+          variant="secondary"
+          onPress={() => navigation.navigate('SetBalances')}
+          style={styles.setBalances}
+        />
+      ) : null}
+
       {rows.length === 0 ? (
         <>
           <EmptyState
@@ -85,6 +98,7 @@ export function AccountsScreen({ navigation }: Props) {
               row={row}
               first={index === 0}
               onPress={() => navigation.navigate('AddEditAccount', { accountId: row.account.id })}
+              onPay={() => navigation.navigate('AddEditExpense', { payCardId: row.account.id })}
             />
           ))}
         </Card>
@@ -93,7 +107,18 @@ export function AccountsScreen({ navigation }: Props) {
   );
 }
 
-function AccountRow({ row, first, onPress }: { row: AccountBalance; first: boolean; onPress: () => void }) {
+function AccountRow({
+  row,
+  first,
+  onPress,
+  onPay,
+}: {
+  row: AccountBalance;
+  first: boolean;
+  onPress: () => void;
+  /** a card with dues gets a Pay chip; the owed amount then moves into the caption */
+  onPay?: () => void;
+}) {
   const meta = ACCOUNT_TYPE_META[row.account.type];
   const owed = isLiability(row.account) && row.balance < 0;
   // A bank or cash account below zero is overdrawn: show the minus and say so.
@@ -104,11 +129,29 @@ function AccountRow({ row, first, onPress }: { row: AccountBalance; first: boole
       icon={meta.icon}
       color={meta.color}
       title={row.account.name}
-      caption={`${meta.label} · in ${formatCurrencyShort(row.inflow)} · out ${formatCurrencyShort(row.outflow)}`}
+      caption={
+        owed && onPay
+          ? `${meta.label} · owed ${formatCurrency(-row.balance)}`
+          : `${meta.label} · in ${formatCurrencyShort(row.inflow)} · out ${formatCurrencyShort(row.outflow)}`
+      }
       // The peach badge says WHY the amount is red, in the row's own words.
       badge={owed ? { label: 'Owed', tint: 'peach' } : overdrawn ? { label: 'Overdrawn', tint: 'peach' } : undefined}
       value={overdrawn ? formatSignedCurrency(row.balance, 'out') : formatCurrency(Math.abs(row.balance))}
       valueTone={owed || overdrawn ? 'danger' : 'default'}
+      // ListRow's right slot holds ONE thing (lesson 32): for a card with dues, the Pay chip wins.
+      right={
+        owed && onPay ? (
+          <Button
+            title="Pay"
+            icon="arrow-forward"
+            iconPosition="left"
+            size="xs"
+            variant="secondary"
+            accessibilityLabel={`Pay ${row.account.name} bill`}
+            onPress={onPay}
+          />
+        ) : undefined
+      }
       first={first}
       onPress={onPress}
       accessibilityLabel={`${row.account.name}, ${formatCurrency(row.balance)}`}
@@ -122,4 +165,5 @@ const styles = StyleSheet.create({
   heroValue: { color: colors.white, fontSize: 36, fontWeight: '800', letterSpacing: -1, marginTop: spacing.xs },
   heroMeta: { color: colors.onPrimaryMuted, fontSize: typography.small, marginTop: spacing.xs },
   emptyAdd: { alignSelf: 'center' },
+  setBalances: { alignSelf: 'flex-start', marginBottom: 14 },
 });

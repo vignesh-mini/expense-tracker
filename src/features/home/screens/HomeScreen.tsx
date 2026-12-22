@@ -301,8 +301,12 @@ export function HomeScreen() {
           </Pressable>
         ) : balance.belowZero > 0 ? (
           // A cash or bank account below zero is almost always a missing opening balance; say so,
-          // and go where it is fixed. Derived from data, so it disappears once the balances are real.
-          <Pressable onPress={() => navigation.navigate('Accounts')} style={styles.heroChip} accessibilityRole="button">
+          // and open Set balances, where it is fixed. Derived from data, so it goes once the balances are real.
+          <Pressable
+            onPress={() => navigation.navigate('SetBalances')}
+            style={styles.heroChip}
+            accessibilityRole="button"
+          >
             <Ionicons name="alert-circle-outline" size={14} color={colors.white} />
             <Text style={styles.heroChipText}>
               {balance.belowZero} {plural(balance.belowZero, 'account')} below zero · Set opening balance

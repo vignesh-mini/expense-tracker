@@ -18,6 +18,7 @@ import { ImportExpensesScreen } from '@/features/expenses/screens/ImportExpenses
 import { colors, fonts } from '@/theme';
 import { AccountsScreen } from '@/features/accounts/screens/AccountsScreen';
 import { AddEditAccountScreen } from '@/features/accounts/screens/AddEditAccountScreen';
+import { SetBalancesScreen } from '@/features/accounts/screens/SetBalancesScreen';
 import { NotificationsScreen } from '@/features/notifications/screens/NotificationsScreen';
 import { AddEditRecurringScreen } from '@/features/recurring/screens/AddEditRecurringScreen';
 import { RecurringScreen } from '@/features/recurring/screens/RecurringScreen';
@@ -131,6 +132,7 @@ export function RootNavigator() {
             {/* The real title (the category's label) is set by the screen itself via setOptions. */}
             <Stack.Screen name="CategoryExpenses" component={CategoryExpensesScreen} options={{ title: 'Expenses' }} />
             <Stack.Screen name="Accounts" component={AccountsScreen} options={{ title: 'Accounts' }} />
+            <Stack.Screen name="SetBalances" component={SetBalancesScreen} options={{ title: 'Set balances' }} />
             <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notifications' }} />
             {/* The same words as the Settings row that opens it (audit L11). */}
             <Stack.Screen name="Recurring" component={RecurringScreen} options={{ title: 'Recurring & reminders' }} />

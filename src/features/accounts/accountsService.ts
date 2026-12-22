@@ -16,6 +16,7 @@ import {
   doc,
   onSnapshot,
   updateDoc,
+  writeBatch,
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
@@ -95,4 +96,22 @@ export async function deleteAccount(uid: string, id: string): Promise<string> {
 export async function deleteAccounts(uid: string, ids: string[]): Promise<string[]> {
   await deleteInBatches(ids.map((id) => doc(accountsCollection(uid), id)));
   return ids;
+}
+
+/**
+ * Several opening balances in ONE batch (the Set balances screen): either every
+ * account moves to its new starting point or none does, so the net worth never
+ * shows a half-corrected mix.
+ */
+export async function setOpeningBalances(
+  uid: string,
+  updates: readonly { id: string; openingBalance: number }[],
+): Promise<void> {
+  if (updates.length === 0) return;
+  const batch = writeBatch(getDb());
+  const updatedAt = new Date().toISOString();
+  for (const { id, openingBalance } of updates) {
+    batch.update(doc(accountsCollection(uid), id), { openingBalance, updatedAt });
+  }
+  await queued(batch.commit());
 }

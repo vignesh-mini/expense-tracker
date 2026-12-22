@@ -1,7 +1,7 @@
 import { createSelector } from '@reduxjs/toolkit';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { selectBudget } from '@/features/budgets/budgetSlice';
-import { selectCustomCategories } from '@/features/categories/categoriesSlice';
+import { selectCustomCategories, selectHiddenCategories } from '@/features/categories/categoriesSlice';
 import { selectExpenseItems } from '@/features/expenses/expensesSlice';
 import { selectGoals } from '@/features/goals/goalsSlice';
 import { selectLoans } from '@/features/loans/loansSlice';
@@ -17,15 +17,17 @@ export const selectBackupData = createSelector(
     selectLoans,
     selectGoals,
     selectCustomCategories,
+    selectHiddenCategories,
     selectBudget,
   ],
-  (transactions, accounts, recurring, loans, goals, categories, budget): BackupData => ({
+  (transactions, accounts, recurring, loans, goals, categories, hiddenCategories, budget): BackupData => ({
     transactions,
     accounts,
     recurring,
     loans,
     goals,
     categories,
+    hiddenCategories,
     budget,
   }),
 );

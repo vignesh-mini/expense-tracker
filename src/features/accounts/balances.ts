@@ -5,6 +5,7 @@
  * with three objects and no mocks (lesson 17).
  */
 import type { Transaction } from '@/features/expenses/types';
+import { round2 } from '@/utils/money';
 import type { Account } from './types';
 
 export interface AccountBalance {
@@ -43,4 +44,17 @@ export function computeBalances(accounts: Account[], transactions: Transaction[]
     }
   }
   return [...rows.values()];
+}
+
+/**
+ * The opening balance that makes an account show `target` TODAY (the Set
+ * balances screen). People know what their bank app says right now; few know
+ * what it said on the day they started tracking. Since
+ *   balance = opening + inflow − outflow
+ * the opening that produces a given balance is
+ *   opening = target − inflow + outflow.
+ * The transactions stay exactly as they are; only the starting point moves.
+ */
+export function openingForBalance(row: AccountBalance, target: number): number {
+  return round2(target - row.inflow + row.outflow);
 }

@@ -8,11 +8,13 @@ import {
 } from '@reduxjs/toolkit';
 import { cacheRestored } from '@/app/cacheActions';
 import { ledgerSwitched } from '@/app/ledgerActions';
+import { requireSynced } from '@/app/loadingSelectors';
 import { requireLedgerUid } from '@/app/requireUid';
 import type { RootState } from '@/app/store';
 import { userChanged } from '@/features/auth/authSlice';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import * as accountsService from './accountsService';
+import { computeBalances, openingForBalance } from './balances';
 import type { Account, AccountInput } from './types';
 
 type RequestStatus = 'idle' | 'loading' | 'cached' | 'succeeded' | 'failed';
@@ -50,6 +52,33 @@ export const updateAccount = createAsyncThunk<
     return rejectWithValue(toErrorMessage(error));
   }
 });
+
+/**
+ * "My bank app says ₹25,000 today": turns each typed balance into the opening
+ * balance that produces it (balances.ts, pure) and writes them in one batch.
+ * The maths reads every transaction, so both lists must be the server's, not
+ * the disk cache (audit H8: requireSynced). Returns how many accounts changed.
+ */
+export const setCurrentBalances = createAsyncThunk<number, { id: string; balance: number }[], ThunkConfig>(
+  'accounts/setCurrentBalances',
+  async (targets, { getState, rejectWithValue }) => {
+    try {
+      const state = getState();
+      const uid = requireLedgerUid(state);
+      requireSynced(state.accounts.status, 'accounts');
+      requireSynced(state.expenses.status, 'transactions');
+      const rows = computeBalances(state.accounts.items, state.expenses.items);
+      const updates = targets.flatMap((target) => {
+        const row = rows.find((candidate) => candidate.account.id === target.id);
+        return row ? [{ id: target.id, openingBalance: openingForBalance(row, target.balance) }] : [];
+      });
+      await accountsService.setOpeningBalances(uid, updates);
+      return updates.length;
+    } catch (error) {
+      return rejectWithValue(toErrorMessage(error));
+    }
+  },
+);
 
 export const deleteAccount = createAsyncThunk<string, string, ThunkConfig>(
   'accounts/delete',
@@ -96,14 +125,14 @@ const accountsSlice = createSlice({
       // Lesson 25: switching ledgers starts over, exactly like sign-out; the live hooks resubscribe.
       .addCase(ledgerSwitched, () => initialState)
       .addCase(userChanged, (state, action) => (action.payload ? state : initialState))
-      .addMatcher(isPending(addAccount, updateAccount, deleteAccount), (state) => {
+      .addMatcher(isPending(addAccount, updateAccount, setCurrentBalances, deleteAccount), (state) => {
         state.saving = true;
         state.error = null;
       })
-      .addMatcher(isFulfilled(addAccount, updateAccount, deleteAccount), (state) => {
+      .addMatcher(isFulfilled(addAccount, updateAccount, setCurrentBalances, deleteAccount), (state) => {
         state.saving = false;
       })
-      .addMatcher(isRejected(addAccount, updateAccount, deleteAccount), (state, action) => {
+      .addMatcher(isRejected(addAccount, updateAccount, setCurrentBalances, deleteAccount), (state, action) => {
         state.saving = false;
         state.error = action.payload ?? 'Could not save the account.';
       });

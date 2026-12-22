@@ -35,6 +35,8 @@ export type RootStackParamList = {
         ruleId?: string;
         /** a new savings entry counted towards this goal (lesson 29) */
         goalId?: string;
+        /** pay this credit card's bill: a transfer from a bank account INTO the card, amount = dues */
+        payCardId?: string;
       }
     | undefined;
   /** Several expenses for ONE day in a single save: shared date and account, one line each. */
@@ -55,6 +57,8 @@ export type RootStackParamList = {
   Accounts: undefined;
   /** `type` preselects the type tile: the picker's "Add card" chip opens the form on Credit card. */
   AddEditAccount: { accountId?: string; type?: AccountType } | undefined;
+  /** "What does your bank app say now?" for every account; works out the opening balances. */
+  SetBalances: undefined;
   /** Lesson 16: the tray behind the bell on Home. */
   Notifications: undefined;
   /** Lesson 18: rules that add transactions and remind you. `loanId` pre-fills an EMI rule. */

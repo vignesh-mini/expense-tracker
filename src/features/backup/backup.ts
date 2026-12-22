@@ -26,6 +26,11 @@ export interface BackupData {
   loans: Loan[];
   goals: Goal[];
   categories: CustomCategory[];
+  /**
+   * Category ids removed from the pickers (Manage categories). Added after version 1 shipped,
+   * so an older file simply has none: `parseBackup` defaults it to [] and the version stays 1.
+   */
+  hiddenCategories: string[];
   budget: Budget;
 }
 
@@ -36,7 +41,7 @@ export interface Backup {
   data: BackupData;
 }
 
-export type BackupCollection = Exclude<keyof BackupData, 'budget'>;
+export type BackupCollection = Exclude<keyof BackupData, 'budget' | 'hiddenCategories'>;
 
 export const BACKUP_COLLECTIONS: { key: BackupCollection; label: string }[] = [
   { key: 'transactions', label: 'Transactions' },
@@ -117,6 +122,9 @@ export function parseBackup(text: string): ParseOutcome {
   }
 
   const budget = data.budget as unknown as Budget;
+  const hiddenCategories = Array.isArray(data.hiddenCategories)
+    ? data.hiddenCategories.filter((id): id is string => typeof id === 'string' && id.length > 0)
+    : [];
   return {
     ok: true,
     warnings,
@@ -124,7 +132,7 @@ export function parseBackup(text: string): ParseOutcome {
       app: BACKUP_APP,
       version: parsed.version,
       exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : '',
-      data: { ...lists, budget },
+      data: { ...lists, hiddenCategories, budget },
     },
   };
 }

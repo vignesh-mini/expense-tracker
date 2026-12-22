@@ -12,7 +12,7 @@
  *   users/{uid}/expenses, accounts, recurring, loans, goals   one document per record
  *   users/{uid}/settings/budget, settings/categories           one document each
  */
-import { doc, writeBatch, type WriteBatch } from 'firebase/firestore';
+import { arrayUnion, doc, writeBatch, type WriteBatch } from 'firebase/firestore';
 import { getDb } from '@/services/firebase';
 import type { CustomCategory } from '@/features/categories/types';
 import { BACKUP_COLLECTIONS, type Backup, type BackupCollection } from './backup';
@@ -79,8 +79,14 @@ export async function restoreBackup(
     ...backup.data.categories,
     ...existingCategories.filter((category) => !restoredIds.has(category.id)),
   ];
-  // merge: replaces `items` but keeps `hidden` (the categories removed from the pickers).
-  batch.set(doc(db, 'users', uid, 'settings', 'categories'), { items: categories, updatedAt: now }, { merge: true });
+  // merge: replaces `items` but keeps `hidden`; the backup's removed categories are ADDED to it
+  // (arrayUnion), the same "restore merges, never deletes" rule as every other collection.
+  const hidden = backup.data.hiddenCategories;
+  batch.set(
+    doc(db, 'users', uid, 'settings', 'categories'),
+    { items: categories, ...(hidden.length > 0 ? { hidden: arrayUnion(...hidden) } : {}), updatedAt: now },
+    { merge: true },
+  );
   batch.set(doc(db, 'users', uid, 'settings', 'budget'), { ...backup.data.budget, updatedAt: now });
   written += 2;
   await batch.commit();

@@ -57,3 +57,7 @@ Version is compared with `>`: an older file is fine (every field has a default i
 - **Automatic backups**: on every app start, write the backup JSON to the cache directory with a date in the name and keep the last seven. The pieces exist: `buildBackup`, `serializeBackup`, the `File` API.
 - A **"replace everything"** restore: delete the ids the account has that the file does not, in the same batch. Show the count in the preview in red.
 - Encrypt the file with a passphrase before sharing (`expo-crypto` for the key derivation) and ask for it on restore.
+
+## Later: removed categories travel with the backup
+
+`BackupData.hiddenCategories` carries the ids removed from the pickers (Manage categories). It arrived after version 1 files were in people's hands, so it is not a version bump: `parseBackup` reads a missing list as `[]`, and the restore ADDS the file's ids with `arrayUnion` in the same merge-set as the custom categories, keeping "restore merges, never deletes".

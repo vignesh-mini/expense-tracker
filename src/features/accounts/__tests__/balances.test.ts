@@ -1,5 +1,5 @@
 import type { Transaction } from '@/features/expenses/types';
-import { computeBalances } from '../balances';
+import { computeBalances, openingForBalance } from '../balances';
 import type { Account } from '../types';
 
 const cash: Account = { id: 'cash', name: 'Cash', type: 'cash', openingBalance: 1000, createdAt: '', updatedAt: '' };
@@ -65,5 +65,21 @@ describe('computeBalances', () => {
       [tx({ kind: 'expense', amount: 99, accountId: null }), tx({ kind: 'expense', amount: 99, accountId: 'gone' })],
     );
     expect(rows[0].balance).toBe(1000);
+  });
+});
+
+describe('openingForBalance', () => {
+  it("finds the opening that makes today's balance match the bank app", () => {
+    // Opened at 0, ₹1,86,191.05 went out and nothing came in: the app shows −1,86,191.05.
+    const row = { account: bank, balance: -186191.05, inflow: 0, outflow: 186191.05 };
+    const opening = openingForBalance(row, 25000);
+    expect(opening).toBe(211191.05);
+    expect(opening + row.inflow - row.outflow).toBeCloseTo(25000, 2);
+  });
+
+  it('sets a card from what is owed now: owing 2,122 is a balance of −2,122', () => {
+    const row = { account: card, balance: -2122, inflow: 500, outflow: 2622 };
+    expect(openingForBalance(row, -2122)).toBe(0);
+    expect(openingForBalance(row, 0)).toBe(2122);
   });
 });

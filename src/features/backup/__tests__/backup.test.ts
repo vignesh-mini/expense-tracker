@@ -25,6 +25,7 @@ const data: BackupData = {
   loans: [],
   goals: [],
   categories: [],
+  hiddenCategories: ['petrol'],
   budget: { monthlyLimit: 30000, categoryLimits: { food: 5000 } },
 };
 
@@ -34,6 +35,12 @@ describe('buildBackup / serializeBackup / parseBackup', () => {
     const outcome = parseBackup(serializeBackup(backup));
     expect(outcome).toEqual({ ok: true, backup, warnings: [] });
     expect(backupFileName(backup.exportedAt)).toBe('kanaku-vazhaku-backup-2026-12-14.json');
+  });
+
+  it('reads a file from before hidden categories existed as "nothing hidden"', () => {
+    const { hiddenCategories: _dropped, ...older } = data;
+    const outcome = parseBackup(JSON.stringify({ app: 'kanaku-vazhaku', version: 1, exportedAt: '', data: older }));
+    expect(outcome.ok && outcome.backup.data.hiddenCategories).toEqual([]);
   });
 
   it('refuses files that are not ours, or from the future', () => {

@@ -13,6 +13,7 @@ import { Segmented } from '@/components/Segmented';
 import { useToast } from '@/components/toast';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
+import { isLiability, selectAccountBalances, type AccountBalance } from '@/features/accounts/selectors';
 import { NewCategoryPanel } from '@/features/categories/components/NewCategoryPanel';
 import { GoalPicker } from '@/features/goals/components/GoalPicker';
 import {
@@ -27,6 +28,7 @@ import { selectRecurringById } from '@/features/recurring/selectors';
 import type { RecurringRule } from '@/features/recurring/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { useUnsavedDraft } from '@/navigation/useUnsavedGuard';
+import { round2 } from '@/utils/money';
 import { colors, radius, shadow, spacing, type, typography } from '@/theme';
 import {
   currencySymbol,
@@ -71,6 +73,26 @@ function paymentSeed(loan: Loan) {
     category: owed ? 'loan' : 'loan_repaid',
     accountId: loan.accountId,
     toAccountId: null,
+    date: todayISO(),
+    note: '',
+    goalId: null,
+  } as const satisfies Partial<Transaction>;
+}
+
+/**
+ * Starting values for paying a credit card's bill: a TRANSFER from the first
+ * money-holding account INTO the card, for what is owed. A transfer, not an
+ * expense, because the spending was already counted when each purchase went
+ * on the card (lesson 15); the bill only moves money to clear the debt.
+ */
+function cardBillSeed(card: AccountBalance, fromAccountId: string | null) {
+  return {
+    kind: 'transfer',
+    title: `${card.account.name} bill`,
+    amount: Math.max(0, round2(-card.balance)),
+    category: TRANSFER_CATEGORY,
+    accountId: fromAccountId,
+    toAccountId: card.account.id,
     date: todayISO(),
     note: '',
     goalId: null,
@@ -159,7 +181,15 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   // The entry of a remind-only rule (lesson 21): opened from Home's Upcoming card.
   const ruleId = expenseId ? null : (route.params?.ruleId ?? null);
   const rule = useAppSelector((state) => (ruleId ? selectRecurringById(state, ruleId) : undefined));
-  const seed = existing ?? (loan ? paymentSeed(loan) : rule ? ruleSeed(rule) : undefined);
+  // Paying a card bill: opened from the card's Pay button on Accounts.
+  const payCardId = expenseId ? null : (route.params?.payCardId ?? null);
+  const cardRow = useAppSelector((state) =>
+    payCardId ? selectAccountBalances(state).find((row) => row.account.id === payCardId) : undefined,
+  );
+  const payFrom = useAppSelector((state) => selectAccounts(state).find((account) => !isLiability(account))?.id ?? null);
+  const seed =
+    existing ??
+    (loan ? paymentSeed(loan) : rule ? ruleSeed(rule) : cardRow ? cardBillSeed(cardRow, payFrom) : undefined);
   const categoryOptions = useAppSelector(selectCategoryOptions);
   const metaMap = useAppSelector(selectCategoryMetaMap);
   const accounts = useAppSelector(selectAccounts);
@@ -184,7 +214,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const [accountId, setAccountId] = useState<string | null>(
     existing ? existing.accountId : (seed?.accountId ?? accounts[0]?.id ?? null),
   );
-  const [toAccountId, setToAccountId] = useState<string | null>(existing?.toAccountId ?? null);
+  const [toAccountId, setToAccountId] = useState<string | null>(seed?.toAccountId ?? null);
   const [date, setDate] = useState(seed && isValidISODate(seed.date) ? seed.date : todayISO());
   const [note, setNote] = useState(seed?.note ?? '');
   // Lesson 21: which goal this money is for; only meaningful for set-aside entries and transfers.
