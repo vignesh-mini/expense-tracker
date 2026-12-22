@@ -7,6 +7,7 @@ import { selectPendingExpenseIds } from '@/features/expenses/expensesSlice';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '@/theme';
+import { useT } from '@/i18n';
 
 /**
  * A strip above the navigator while the device is offline (lesson 23).
@@ -30,6 +31,7 @@ import { colors, spacing } from '@/theme';
 export function ConnectivityBanner() {
   const { isConnected, isInternetReachable } = useNetworkState();
   const insets = useSafeAreaInsets();
+  const t = useT();
   const liveError = useAppSelector(selectAnyLiveError);
   // Audit H5: how many entries exist only on this phone right now (marked "Not synced" in lists).
   const pending = useAppSelector((state) => selectPendingExpenseIds(state).length);
@@ -51,15 +53,13 @@ export function ConnectivityBanner() {
       <View style={styles.body}>
         {offline ? (
           <>
-            <Text style={[styles.text, { color: ink }]}>You are offline</Text>
+            <Text style={[styles.text, { color: ink }]}>{t.offline.title}</Text>
             <Text style={[styles.detail, { color: ink }]}>
-              {pending > 0
-                ? `${pending} ${pending === 1 ? 'entry is' : 'entries are'} not synced yet. Keep the app open until you reconnect.`
-                : 'Changes are kept on this phone only while the app stays open; reconnect before closing it.'}
+              {pending > 0 ? t.offline.pending(pending) : t.offline.detail}
             </Text>
           </>
         ) : (
-          <Text style={[styles.text, { color: ink }]}>{`Could not load your data: ${liveError}`}</Text>
+          <Text style={[styles.text, { color: ink }]}>{t.offline.failed(liveError ?? '')}</Text>
         )}
       </View>
     </View>

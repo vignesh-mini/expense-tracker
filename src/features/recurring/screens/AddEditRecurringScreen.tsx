@@ -14,7 +14,7 @@ import { TextField } from '@/components/TextField';
 import { useToast } from '@/components/toast';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { AccountPicker } from '@/features/accounts/components/AccountPicker';
-import { INCOME_OPTIONS, selectCategoryOptions } from '@/features/categories/selectors';
+import { selectCategoryOptions, selectIncomeOptions } from '@/features/categories/selectors';
 import { CategoryGrid } from '@/features/expenses/components/CategoryGrid';
 import {
   SET_ASIDE_CATEGORIES,
@@ -73,6 +73,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
     existing ?? (loan ? emiRuleFor(loan, todayISO()) : prefill ? ruleFromPrefill(prefill, todayISO()) : undefined);
   const saving = useAppSelector(selectRecurringSaving);
   const categoryOptions = useAppSelector(selectCategoryOptions);
+  const incomeOptions = useAppSelector(selectIncomeOptions);
   const accounts = useAppSelector(selectAccounts);
   const dispatch = useAppDispatch();
   const dialog = useDialog();
@@ -264,7 +265,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
         />
       ) : null}
       {kind === 'income' ? (
-        <CategoryGrid label="Source" options={INCOME_OPTIONS} value={incomeCategory} onChange={setIncomeCategory} />
+        <CategoryGrid label="Source" options={incomeOptions} value={incomeCategory} onChange={setIncomeCategory} />
       ) : null}
 
       <AccountPicker

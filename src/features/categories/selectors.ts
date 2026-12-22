@@ -14,19 +14,38 @@ import {
   TRANSFER_CATEGORY,
   type ExpenseCategory,
 } from '@/features/expenses/types';
+import { selectLanguage } from '@/i18n/languageSlice';
+import { stringsFor } from '@/i18n/locale';
 import { selectCustomCategories, selectHiddenCategories } from './categoriesSlice';
 
 export type CategoryMetaMap = Record<string, CategoryMeta>;
 
-export const selectCategoryMetaMap = createSelector([selectCustomCategories], (custom): CategoryMetaMap => {
-  const map: CategoryMetaMap = { ...CATEGORY_META, ...INCOME_META, [TRANSFER_CATEGORY]: TRANSFER_META };
-  for (const item of custom) map[item.id] = { label: item.name, icon: item.icon, color: item.color };
+/**
+ * The built-in categories with their names in the CURRENT language (lesson 35).
+ * Icons and colours come from the tables in expenses/categories.ts; only the
+ * label is swapped. Custom categories keep the name the user typed.
+ */
+const selectBuiltInMeta = createSelector([selectLanguage], (language): CategoryMetaMap => {
+  const t = stringsFor(language);
+  const map: CategoryMetaMap = {};
+  for (const id of EXPENSE_CATEGORIES) map[id] = { ...CATEGORY_META[id], label: t.categories[id] };
+  for (const id of INCOME_CATEGORIES) map[id] = { ...INCOME_META[id], label: t.incomeCategories[id] };
+  map[TRANSFER_CATEGORY] = { ...TRANSFER_META, label: t.transferCategory };
   return map;
 });
 
+export const selectCategoryMetaMap = createSelector(
+  [selectCustomCategories, selectBuiltInMeta],
+  (custom, builtIn): CategoryMetaMap => {
+    const map: CategoryMetaMap = { ...builtIn };
+    for (const item of custom) map[item.id] = { label: item.name, icon: item.icon, color: item.color };
+    return map;
+  },
+);
+
 /** An id that no longer exists (deleted category, data from elsewhere) renders as "Other". */
 export function getCategoryMeta(map: CategoryMetaMap, id: ExpenseCategory): CategoryMeta {
-  return map[id] ?? CATEGORY_META.other;
+  return map[id] ?? map.other ?? CATEGORY_META.other;
 }
 
 export interface CategoryOption {
@@ -40,15 +59,18 @@ export interface CategoryOption {
  * then the user's own, then "Other" last as the escape hatch. For places that
  * must still see a removed category (budget lines, the Categories screen).
  */
-export const selectAllCategoryOptions = createSelector([selectCustomCategories], (custom): CategoryOption[] => [
-  ...EXPENSE_CATEGORIES.filter((id) => id !== 'other').map((id) => ({ id, meta: CATEGORY_META[id], custom: false })),
-  ...custom.map((item) => ({
-    id: item.id,
-    meta: { label: item.name, icon: item.icon, color: item.color },
-    custom: true,
-  })),
-  { id: 'other', meta: CATEGORY_META.other, custom: false },
-]);
+export const selectAllCategoryOptions = createSelector(
+  [selectCustomCategories, selectBuiltInMeta],
+  (custom, builtIn): CategoryOption[] => [
+    ...EXPENSE_CATEGORIES.filter((id) => id !== 'other').map((id) => ({ id, meta: builtIn[id], custom: false })),
+    ...custom.map((item) => ({
+      id: item.id,
+      meta: { label: item.name, icon: item.icon, color: item.color },
+      custom: true,
+    })),
+    { id: 'other', meta: builtIn.other, custom: false },
+  ],
+);
 
 /** The removed ids as a Set, for O(1) "is this hidden?" checks. */
 export const selectHiddenCategoryIds = createSelector([selectHiddenCategories], (hidden) => new Set(hidden));
@@ -64,9 +86,7 @@ export const selectCategoryOptions = createSelector(
   visibleOptions,
 );
 
-/** Income picker: a fixed list, so a plain constant rather than a selector. */
-export const INCOME_OPTIONS: CategoryOption[] = INCOME_CATEGORIES.map((id) => ({
-  id,
-  meta: INCOME_META[id],
-  custom: false,
-}));
+/** Income picker: a fixed list, but its names follow the language, so a selector (lesson 35). */
+export const selectIncomeOptions = createSelector([selectBuiltInMeta], (builtIn): CategoryOption[] =>
+  INCOME_CATEGORIES.map((id) => ({ id, meta: builtIn[id], custom: false })),
+);

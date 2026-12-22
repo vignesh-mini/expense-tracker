@@ -45,16 +45,17 @@ import { summarizeBalances } from '../balanceSummary';
 import { GettingStartedCard } from '../components/GettingStartedCard';
 import { gettingStartedSteps, isGettingStarted, type GettingStartedKey } from '../gettingStarted';
 import { MASK, useHideAmounts } from '../useHideAmounts';
+import { useT, type Strings } from '@/i18n';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 /** Spec 9.1: the latest three transactions; "See all" opens the rest. */
 const RECENT_COUNT = 3;
 
-function greeting(hour = new Date().getHours()): string {
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+function greeting(t: Strings, hour = new Date().getHours()): string {
+  if (hour < 12) return t.home.morning;
+  if (hour < 17) return t.home.afternoon;
+  return t.home.evening;
 }
 
 /**
@@ -77,6 +78,7 @@ function greeting(hour = new Date().getHours()): string {
 export function HomeScreen() {
   const navigation = useNavigation();
   const user = useAppSelector(selectAuthUser);
+  const t = useT();
   const month = currentMonthKey();
   const flow = useAppSelector((state) => selectMonthCashFlow(state, month));
   const accountRows = useAppSelector(selectAccountBalances);
@@ -148,7 +150,7 @@ export function HomeScreen() {
   // Shown capitalised ("vignesh" -> "Vignesh"); the stored name is left exactly as typed.
   const firstName = capitalizeWords((user?.displayName ?? '').trim().split(' ')[0]) || 'there';
   const initial = (firstName === 'there' ? (user?.email ?? '?') : firstName).charAt(0).toUpperCase();
-  const greetingLine = scope && !scope.own ? `${greeting()} · ${scope.label}` : greeting();
+  const greetingLine = scope && !scope.own ? `${greeting(t)} · ${scope.label}` : greeting(t);
 
   // The month tiles are doors: each opens the screen that breaks its number down.
   const openExpenses = () => navigation.navigate('Tabs', { screen: 'Expenses' });
@@ -188,7 +190,7 @@ export function HomeScreen() {
         onPress={() => navigation.navigate('Notifications')}
         style={({ pressed }) => [styles.bell, pressed && styles.bellPressed]}
         accessibilityRole="button"
-        accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+        accessibilityLabel={unread > 0 ? `${t.home.notifications}, ${unread}` : t.home.notifications}
       >
         <Ionicons name="notifications-outline" size={20} color={colors.text} />
         {unread > 0 ? (
@@ -223,8 +225,8 @@ export function HomeScreen() {
     spentChange === null
       ? undefined
       : spentChange === 0
-        ? `Same as ${spanLabel}`
-        : `${spentChange > 0 ? '↑' : '↓'} ${Math.abs(spentChange)}% vs ${spanLabel}`;
+        ? t.home.sameAs(spanLabel)
+        : t.home.versus(spentChange > 0 ? '↑' : '↓', Math.abs(spentChange), spanLabel);
   // With no income recorded, "Over ₹19,268" accused the user of overspending when the salary was
   // simply not entered yet; the tile asks for the income instead.
   const noIncome = flow.income === 0;
@@ -242,8 +244,8 @@ export function HomeScreen() {
         onPress={() => navigation.navigate('Accounts')}
         style={({ pressed }) => [styles.hero, pressed && styles.heroPressed]}
         accessibilityRole="button"
-        accessibilityLabel="Accounts"
-        accessibilityHint={`${balance.hasCards ? 'Net' : 'Total'} balance ${hidden ? 'hidden' : formatCurrency(balance.net)}. Opens your accounts`}
+        accessibilityLabel={t.settings.rows.accounts[0]}
+        accessibilityHint={`${balance.hasCards ? t.home.netBalance : t.home.totalBalance} ${hidden ? '' : formatCurrency(balance.net)}`}
       >
         {/* Two concentric rings, decoration only: hidden from screen readers. */}
         <View
@@ -258,8 +260,8 @@ export function HomeScreen() {
         <View style={styles.heroTop}>
           {/* "Net" once a card exists: the number is held money MINUS card dues, not cash in hand. */}
           <Text style={styles.heroLabel}>
-            {balance.hasCards ? 'Net balance' : 'Total balance'}
-            {accountRows.length > 0 ? ` · ${accountRows.length} ${plural(accountRows.length, 'account')}` : ''}
+            {balance.hasCards ? t.home.netBalance : t.home.totalBalance}
+            {accountRows.length > 0 ? ` · ${t.common.accounts(accountRows.length)}` : ''}
           </Text>
           {/* The eye: hide every amount on this card and the tiles (device-local, useHideAmounts). */}
           <Pressable
@@ -267,7 +269,7 @@ export function HomeScreen() {
             hitSlop={10}
             style={styles.eye}
             accessibilityRole="button"
-            accessibilityLabel={hidden ? 'Show amounts' : 'Hide amounts'}
+            accessibilityLabel={hidden ? t.home.showAmounts : t.home.hideAmounts}
           >
             <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={18} color={colors.onPrimaryMuted} />
           </Pressable>
@@ -278,7 +280,7 @@ export function HomeScreen() {
         </Text>
         {balance.hasCards ? (
           <Text style={styles.heroMeta} numberOfLines={1}>
-            In accounts {short(balance.inAccounts)} · Card dues {short(balance.cardDues)}
+            {t.home.inAccounts} {short(balance.inAccounts)} · {t.home.cardDues} {short(balance.cardDues)}
           </Text>
         ) : null}
         {debts.openCount > 0 ? (
@@ -288,16 +290,18 @@ export function HomeScreen() {
             hitSlop={8}
             style={styles.heroLink}
             accessibilityRole="link"
-            accessibilityLabel={`Net worth after loans ${hidden ? 'hidden' : formatCurrency(totalNetWorth)}. Opens loans`}
+            accessibilityLabel={`${t.home.netWorthAfterLoans} ${hidden ? '' : formatCurrency(totalNetWorth)}`}
           >
-            <Text style={styles.heroMeta}>Net worth after loans {money(totalNetWorth)}</Text>
+            <Text style={styles.heroMeta}>
+              {t.home.netWorthAfterLoans} {money(totalNetWorth)}
+            </Text>
             <Ionicons name="chevron-forward" size={12} color={colors.onPrimaryMuted} />
           </Pressable>
         ) : null}
         {accountRows.length === 0 ? (
           <Pressable onPress={() => navigation.navigate('Accounts')} style={styles.heroChip} accessibilityRole="button">
             <Ionicons name="add" size={14} color={colors.white} />
-            <Text style={styles.heroChipText}>Add your accounts</Text>
+            <Text style={styles.heroChipText}>{t.home.addYourAccounts}</Text>
           </Pressable>
         ) : balance.belowZero > 0 ? (
           // A cash or bank account below zero is almost always a missing opening balance; say so,
@@ -308,15 +312,13 @@ export function HomeScreen() {
             accessibilityRole="button"
           >
             <Ionicons name="alert-circle-outline" size={14} color={colors.white} />
-            <Text style={styles.heroChipText}>
-              {balance.belowZero} {plural(balance.belowZero, 'account')} below zero · Set opening balance
-            </Text>
+            <Text style={styles.heroChipText}>{t.home.belowZero(balance.belowZero)}</Text>
           </Pressable>
         ) : kept !== null ? (
           <View style={styles.heroChip}>
             <Ionicons name={kept >= 0 ? 'chevron-up' : 'chevron-down'} size={14} color={colors.white} />
             <Text style={styles.heroChipText}>
-              {kept >= 0 ? `${kept}% of income kept` : `${-kept}% more than income`}
+              {kept >= 0 ? t.home.incomeKept(kept) : t.home.moreThanIncome(-kept)}
             </Text>
           </View>
         ) : null}
@@ -327,29 +329,35 @@ export function HomeScreen() {
 
       {/* ----- 8.3 This month, in four tints ----- */}
       <View style={styles.grid}>
-        <SummaryTile label="Income" value={money(flow.income)} tint="mint" onPress={openInsights} />
-        <SummaryTile label="Spent" value={money(flow.spent)} note={spentNote} tint="peach" onPress={openExpenses} />
+        <SummaryTile label={t.home.income} value={money(flow.income)} tint="mint" onPress={openInsights} />
+        <SummaryTile
+          label={t.home.spent}
+          value={money(flow.spent)}
+          note={spentNote}
+          tint="peach"
+          onPress={openExpenses}
+        />
       </View>
       <View style={[styles.grid, styles.gridLast]}>
         {noIncome ? (
           <SummaryTile
-            label="Saved"
-            value="No income yet"
-            note="Add income ›"
+            label={t.home.saved}
+            value={t.home.noIncomeYet}
+            note={t.home.addIncome}
             tint="lavender"
             onPress={() => addTransaction('income')}
           />
         ) : (
           // Over is a warning, so it wears the rose tint; Saved stays calm lavender.
           <SummaryTile
-            label={flow.saved >= 0 ? 'Saved' : 'Over'}
+            label={flow.saved >= 0 ? t.home.saved : t.home.over}
             value={money(Math.abs(flow.saved))}
             tint={flow.saved >= 0 ? 'lavender' : 'rose'}
             onPress={openInsights}
           />
         )}
         <SummaryTile
-          label="Set aside"
+          label={t.home.setAside}
           value={money(flow.setAside)}
           tint="sand"
           onPress={() => navigation.navigate('Goals')}
@@ -362,25 +370,25 @@ export function HomeScreen() {
       <View style={styles.actions}>
         <QuickAction
           icon="remove-circle-outline"
-          label="Expense"
+          label={t.kinds.expense}
           color={colors.danger}
           onPress={() => addTransaction('expense')}
         />
         <QuickAction
           icon="add-circle-outline"
-          label="Income"
+          label={t.kinds.income}
           color={colors.primary}
           onPress={() => addTransaction('income')}
         />
         <QuickAction
           icon="swap-horizontal-outline"
-          label="Transfer"
+          label={t.kinds.transfer}
           color={colors.transfer}
           onPress={() => addTransaction('transfer')}
         />
         <QuickAction
           icon="document-outline"
-          label="Import"
+          label={t.home.import}
           color={colors.warning}
           onPress={() => navigation.navigate('ImportExpenses')}
         />
@@ -396,29 +404,32 @@ export function HomeScreen() {
           accessibilityRole="button"
         >
           <Ionicons name="flag-outline" size={20} color={colors.primaryLight} />
-          <Text style={styles.goalEmptyText}>Set your first goal</Text>
+          <Text style={styles.goalEmptyText}>{t.home.firstGoal}</Text>
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </Pressable>
       )}
 
       {/* ----- 8.6 Recent ----- */}
       <Card
-        title="Recent"
-        action={{ label: 'See all', onPress: () => navigation.navigate('Tabs', { screen: 'Expenses' }) }}
+        title={t.home.recent}
+        action={{
+          label: t.common.seeAll,
+          onPress: () => navigation.navigate('Tabs', { screen: 'Expenses' }),
+        }}
         style={styles.recent}
       >
         {recent.length === 0 ? (
           // The same chip recipe as the hero's "Add your accounts", in mint on white: an empty
           // Recent used to be a dead end (audit, first-time-user list).
           <View style={styles.emptyRecent}>
-            <Text style={styles.emptyRecentText}>No transactions yet</Text>
+            <Text style={styles.emptyRecentText}>{t.home.noTransactions}</Text>
             <Pressable
               onPress={() => addTransaction('expense')}
               style={({ pressed }) => [styles.addPill, styles.emptyRecentChip, pressed && styles.addPillPressed]}
               accessibilityRole="button"
             >
               <Ionicons name="add" size={14} color={colors.primaryLight} />
-              <Text style={styles.addPillText}>Add your first expense</Text>
+              <Text style={styles.addPillText}>{t.home.addFirstExpense}</Text>
             </Pressable>
           </View>
         ) : (
@@ -429,7 +440,10 @@ export function HomeScreen() {
       </Card>
 
       {upcomingAll.length > 0 ? (
-        <Card title="Upcoming" action={{ label: 'Manage', onPress: () => navigation.navigate('Recurring') }}>
+        <Card
+          title={t.home.upcoming}
+          action={{ label: t.home.manage, onPress: () => navigation.navigate('Recurring') }}
+        >
           {upcomingAll.map(({ key, title, hint, amount, income, entered, addRuleId, icon, tint }, index) => (
             <View key={key} style={[styles.upcomingRow, index > 0 && styles.rowDivider]}>
               <IconTile icon={icon} color={tints[tint].text} tint={tints[tint].fill} />
@@ -448,9 +462,9 @@ export function HomeScreen() {
                   style={({ pressed }) => [styles.addPill, pressed && styles.addPillPressed]}
                   hitSlop={6}
                   accessibilityRole="button"
-                  accessibilityLabel={`Add ${title}`}
+                  accessibilityLabel={`${t.common.add} ${title}`}
                 >
-                  <Text style={styles.addPillText}>Add</Text>
+                  <Text style={styles.addPillText}>{t.common.add}</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -459,10 +473,6 @@ export function HomeScreen() {
       ) : null}
     </Screen>
   );
-}
-
-function plural(n: number, word: string): string {
-  return n === 1 ? word : `${word}s`;
 }
 
 /** A month tile. `value` arrives formatted (or masked, or a phrase); `note` is one small line under it. */

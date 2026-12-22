@@ -1,0 +1,47 @@
+# 35. Tamil and English (i18n)
+
+"Kanaku vazhaku" is Tamil; now the app can be too. Settings › App › **Language** switches between English and தமிழ். Until the user chooses, the app follows the phone's language. The Tamil is simple spoken Tamil (செலவு, வரவு, கணக்கு); words Tamil speakers say in English anyway stay English: Bank, UPI, EMI, Card, Sync, Refund.
+
+## No library, a typed dictionary
+
+The Expo localization guide lists i18n-js, react-i18next, Lingui and others. This app needs two languages and no translation-management service, so it uses something a learner can read in one sitting:
+
+- `src/i18n/en.ts` is the SOURCE dictionary, grouped by where words appear (`home`, `expenses`, `form`, `settings`, ...). Its TYPE is the contract: `type Strings = typeof en`.
+- `src/i18n/ta.ts` is declared `export const ta: Strings = { ... }`. A missing or misspelt key is a COMPILE error, not a blank label a user finds.
+- Text with a number in it is a FUNCTION: `items: (n) => ...`. Each language owns its plural and its word order (`versus(arrow, percent, span)` puts the span first in Tamil). Components never glue fragments together.
+- In a component: `const t = useT();` then `t.home.recent`, `t.common.items(3)`. `t` is the dictionary object itself, so there are no string keys to mistype and autocomplete works.
+
+## Where the language lives, and why Redux
+
+`src/i18n/languageSlice.ts` keeps `language: 'en' | 'ta'` in the store. A React context would serve components, but SELECTORS need the language too: `selectCategoryMetaMap` now builds the built-in categories' labels from `stringsFor(language)`. Every list, picker, chart and budget line reads labels from that map, so "Groceries" becomes "மளிகை" everywhere at once without any of them knowing languages exist. Custom categories keep the name the user typed. `INCOME_OPTIONS` (a constant) became `selectIncomeOptions` for the same reason.
+
+The language is device-local, like Remember me: not reset on sign-out or ledger switch, saved in AsyncStorage by `languageService.ts`, which is also the only importer of `expo-localization` (`getLocales()[0].languageCode`, included in Expo Go).
+
+## Dates outside React
+
+`utils/format.ts` formats dates in plain functions called from everywhere. They read `src/i18n/locale.ts`, a module value: `dateLocale()` gives `en-IN` or `ta-IN` to `toLocaleDateString`, and "Today"/"Yesterday" come from `currentStrings()`. `applyLanguage(dispatch, language)` writes that module value FIRST, then dispatches, then saves, so the re-render that follows already formats dates in the new language. Money stays `en-IN` in both languages (₹1,86,191), as Tamil bank apps show it.
+
+Two code changes this forced, both worth remembering:
+
+- `heroLabel` used to compare the heading TEXT to `'Today'`. In Tamil the heading is "இன்று", so the comparison silently failed. Compare data (dates), never display text.
+- Dialog default labels (OK, Cancel) are read with `currentStrings()` when the dialog OPENS: the provider's API object is memoized once, so a `useT()` value captured at mount would stay English forever.
+
+## Startup
+
+`App.tsx` loads the language (saved choice, else the phone's) while the splash screen is still up, alongside the fonts, and only hides the splash when both are ready. No first frame in the wrong language.
+
+## Status
+
+Batch A, done: tab bar, Home (balance card, tiles, recent, upcoming headers, getting started), Expenses tab (periods, groupings, search, filters, empty states, top spending), the Add expense form, Paid from, new-category panel, Settings (all rows plus the Language row), the offline strip, budget banner, dialogs' default buttons, the unsaved-changes dialog, OTA footer, category and income-source names, dates.
+
+Still English (next batches): stack header titles in `RootNavigator`, Accounts/Set balances/Add account, Categories screen, Budget, Recurring, Loans, Goals, Insights/Reports/charts, Import and Add many, Backup and Data tools, Household, Profile and Delete account, Notifications, Login and Sign up, and the strings produced inside selectors (`'Living expenses'` in budget lines, recurring "due in 3 days" wording).
+
+## Testing
+
+`src/i18n/__tests__/language.test.tsx` switches a real store to Tamil and checks the three paths together: a selector label (`selectCategoryMetaMap`), a rendered row (`useT`), and a date helper ("இன்று"). It resets the module language after each test, since that value outlives a single render.
+
+## Self-test
+
+1. Why does `ta.ts` import only a TYPE from `types.ts`, and what would break if it were typed loosely as `Record<string, unknown>`?
+2. A new category "Petrol" was added to `EXPENSE_CATEGORIES`. What fails to compile, and in which files?
+3. Why does `applyLanguage` set the module value before dispatching, not after?

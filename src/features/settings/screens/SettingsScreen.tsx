@@ -20,6 +20,7 @@ import { selectHousehold } from '@/features/household/householdSlice';
 import { selectLedgerScope } from '@/features/household/selectors';
 import { selectLoans } from '@/features/loans/loansSlice';
 import { selectRecurringRules } from '@/features/recurring/recurringSlice';
+import { applyLanguage, useT } from '@/i18n';
 import { AppUpdates } from '../components/AppUpdates';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, layout, radius, shadow, spacing, tints, type, type TintName } from '@/theme';
@@ -38,7 +39,11 @@ interface SettingsRow {
   subtitle: string;
   /** a short status on the right: "2 · ₹21k", "3 rules", "Off" */
   value?: string;
-  route: SettingsRoute;
+  /** a unique key per row (the route is not unique once rows can be actions) */
+  key: string;
+  /** where the row goes; or `onPress` for a row that does something in place (Language) */
+  route?: SettingsRoute;
+  onPress?: () => void;
   /** red tile for the destructive tool */
   danger?: boolean;
 }
@@ -85,112 +90,95 @@ export function SettingsScreen() {
   const initial = (user?.displayName ?? user?.email ?? '?').charAt(0).toUpperCase();
   const openLoans = loans.filter((loan) => !loan.closed).length;
   const openGoals = goals.filter((goal) => !goal.closed).length;
-  const count = (n: number, word: string) => (n === 0 ? 'None' : `${n} ${word}${n === 1 ? '' : 's'}`);
+  const t = useT();
+  // One row from its dictionary pair: [title, subtitle].
+  const row = (
+    key: keyof typeof t.settings.rows,
+    icon: IoniconName,
+    route: SettingsRoute,
+    extra: Partial<SettingsRow> = {},
+  ): SettingsRow => {
+    const [title, subtitle] = t.settings.rows[key] as string[];
+    return { key, icon, title, subtitle, route, ...extra };
+  };
+
+  // Lesson 35: two choices, so a dialog with two buttons; the choice is saved on this phone.
+  const chooseLanguage = async () => {
+    const picked = await dialog.show({
+      title: t.language.title,
+      message: t.language.followsPhone,
+      icon: 'language-outline',
+      actions: [{ label: t.language.english }, { label: t.language.tamil }],
+    });
+    if (picked === 0) applyLanguage(dispatch, 'en');
+    if (picked === 1) applyLanguage(dispatch, 'ta');
+  };
 
   const sections: SettingsSection[] = [
     {
       key: 'money',
-      title: 'Money',
+      title: t.settings.sections.money,
       icon: 'wallet-outline',
       tint: 'mint',
       rows: [
-        {
-          icon: 'business-outline',
-          title: 'Accounts',
-          subtitle: 'Balances and net worth',
-          value: accounts.length > 0 ? `${accounts.length} · ${formatCurrencyShort(netWorth)}` : 'None',
-          route: 'Accounts',
-        },
-        {
-          icon: 'repeat-outline',
-          title: 'Recurring & reminders',
-          subtitle: 'Rent, salary, EMIs, auto-entered',
-          value: count(rules.length, 'rule'),
-          route: 'Recurring',
-        },
-        {
-          icon: 'calculator-outline',
-          title: 'Loans & debts',
-          subtitle: 'What you owe and are owed',
-          value: openLoans > 0 ? `${openLoans} open` : 'None',
-          route: 'Loans',
-        },
-        {
-          icon: 'flag-outline',
-          title: 'Savings goals',
-          subtitle: 'Targets and monthly pace',
-          value: openGoals > 0 ? `${openGoals} active` : 'None',
-          route: 'Goals',
-        },
-        {
-          icon: 'speedometer-outline',
-          title: 'Monthly budget',
-          subtitle: hasBudget ? 'Caps and alerts are on' : 'Set a monthly cap',
-          value: hasBudget ? 'On' : 'Off',
-          route: 'Budget',
-        },
-        {
-          icon: 'pricetags-outline',
-          title: 'Categories',
-          subtitle: 'Add yours, remove what you never use',
-          value: `${categoryOptions.length} shown`,
-          route: 'Categories',
-        },
+        row('accounts', 'business-outline', 'Accounts', {
+          value: accounts.length > 0 ? `${accounts.length} · ${formatCurrencyShort(netWorth)}` : t.common.none,
+        }),
+        row('recurring', 'repeat-outline', 'Recurring', { value: t.settings.rules(rules.length) }),
+        row('loans', 'calculator-outline', 'Loans', {
+          value: openLoans > 0 ? t.settings.open(openLoans) : t.common.none,
+        }),
+        row('goals', 'flag-outline', 'Goals', { value: openGoals > 0 ? t.settings.active(openGoals) : t.common.none }),
+        row('budget', 'speedometer-outline', 'Budget', {
+          subtitle: hasBudget ? t.settings.rows.budgetOn : t.settings.rows.budget[1],
+          value: hasBudget ? t.common.on : t.common.off,
+        }),
+        row('categories', 'pricetags-outline', 'Categories', { value: t.settings.shown(categoryOptions.length) }),
       ],
     },
     {
       key: 'insights',
-      title: 'Insights',
+      title: t.settings.sections.insights,
       icon: 'analytics-outline',
       tint: 'lavender',
-      rows: [
-        {
-          icon: 'trending-up-outline',
-          title: 'Reports & export',
-          subtitle: 'Trends and CSV export',
-          route: 'Reports',
-        },
-      ],
+      rows: [row('reports', 'trending-up-outline', 'Reports')],
     },
     {
       key: 'sharing',
-      title: 'Sharing',
+      title: t.settings.sections.sharing,
       icon: 'people-outline',
       tint: 'sand',
       rows: [
-        {
-          icon: 'home-outline',
-          title: 'Household',
-          subtitle: 'Share your ledger with family',
-          value: scope && !scope.own ? scope.label : count(household.members.length, 'member'),
-          route: 'Household',
-        },
+        row('household', 'home-outline', 'Household', {
+          value: scope && !scope.own ? scope.label : t.settings.members(household.members.length),
+        }),
       ],
     },
     {
       key: 'data',
-      title: 'Data',
+      title: t.settings.sections.data,
       icon: 'server-outline',
       tint: 'sky',
       rows: [
+        row('import', 'document-text-outline', 'ImportExpenses'),
+        row('backup', 'cloud-upload-outline', 'Backup'),
+        row('dataTools', 'trash-outline', 'DataTools', { danger: true }),
+      ],
+    },
+    {
+      // Lesson 35: the language lives with the app's own settings, not with the money.
+      key: 'app',
+      title: t.settings.sections.app,
+      icon: 'phone-portrait-outline',
+      tint: 'teal',
+      rows: [
         {
-          icon: 'document-text-outline',
-          title: 'Import from notes',
-          subtitle: 'Paste expenses from your notes',
-          route: 'ImportExpenses',
-        },
-        {
-          icon: 'cloud-upload-outline',
-          title: 'Backup & restore',
-          subtitle: 'One file, restore anywhere',
-          route: 'Backup',
-        },
-        {
-          icon: 'trash-outline',
-          title: 'Data tools',
-          subtitle: 'Clear data to start over',
-          route: 'DataTools',
-          danger: true,
+          key: 'language',
+          icon: 'language-outline',
+          title: t.language.title,
+          subtitle: t.language.subtitle,
+          value: t.language.name,
+          onPress: chooseLanguage,
         },
       ],
     },
@@ -199,11 +187,11 @@ export function SettingsScreen() {
   // Ask first: signing out by a stray tap means typing the password again.
   const signOut = async () => {
     const confirmed = await dialog.confirm({
-      title: 'Sign out?',
-      message: 'You will need your email and password to sign back in.',
+      title: t.settings.signOutTitle,
+      message: t.settings.signOutMessage,
       icon: 'log-out-outline',
-      confirmLabel: 'Sign out',
-      cancelLabel: 'Stay',
+      confirmLabel: t.settings.signOut,
+      cancelLabel: t.settings.stay,
       destructive: true,
     });
     if (confirmed) dispatch(signOutUser());
@@ -223,7 +211,7 @@ export function SettingsScreen() {
     // No navigator header (lesson 27): the screen draws its own title, like Insights and Expenses.
     <Screen scroll edges={['top']}>
       <Text style={styles.screenTitle} accessibilityRole="header">
-        Settings
+        {t.settings.title}
       </Text>
       {/* ----- profile: who, and which ledger ----- */}
       {/* The whole card opens Profile (lesson 27); the ledger pill inside keeps its own tap. */}
@@ -231,12 +219,12 @@ export function SettingsScreen() {
         onPress={() => navigation.navigate('Profile')}
         style={({ pressed }) => [styles.profile, pressed && styles.profilePressed]}
         accessibilityRole="button"
-        accessibilityLabel="Open profile"
+        accessibilityLabel={t.settings.openProfile}
       >
         <ProfileAvatar initial={initial} />
         <View style={styles.profileText}>
           <Text style={styles.name} numberOfLines={1}>
-            {capitalizeWords(user?.displayName ?? '') || 'Anonymous'}
+            {capitalizeWords(user?.displayName ?? '') || t.settings.anonymous}
           </Text>
           <Text style={styles.email} numberOfLines={1}>
             {user?.email}
@@ -250,7 +238,7 @@ export function SettingsScreen() {
             style={styles.ledgerPill}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel={`Viewing ${scope.label}. Switch ledger`}
+            accessibilityLabel={t.settings.viewing(scope.label)}
           >
             <Ionicons name="home-outline" size={12} color={tints.sand.text} />
             <Text style={styles.ledgerPillText} numberOfLines={1}>
@@ -271,7 +259,7 @@ export function SettingsScreen() {
               style={({ pressed }) => [styles.sectionHeader, pressed && styles.rowPressed]}
               accessibilityRole="button"
               accessibilityState={{ expanded: open }}
-              accessibilityLabel={`${section.title}, ${section.rows.length} items`}
+              accessibilityLabel={t.settings.sectionItems(section.title, section.rows.length)}
             >
               <View style={[styles.sectionIcon, { backgroundColor: tints[section.tint].fill }]}>
                 <Ionicons name={section.icon} size={16} color={tints[section.tint].text} />
@@ -283,10 +271,17 @@ export function SettingsScreen() {
             </Pressable>
 
             {open
-              ? section.rows.map((row) => (
-                  <View key={row.route}>
+              ? section.rows.map((item) => (
+                  <View key={item.key}>
                     <View style={styles.divider} />
-                    <MenuRow row={row} tint={section.tint} onPress={() => navigation.navigate(row.route)} />
+                    <MenuRow
+                      row={item}
+                      tint={section.tint}
+                      onPress={() => {
+                        if (item.onPress) item.onPress();
+                        else if (item.route) navigation.navigate(item.route);
+                      }}
+                    />
                   </View>
                 ))
               : null}
@@ -309,11 +304,11 @@ export function SettingsScreen() {
         ) : (
           <Ionicons name="log-out-outline" size={18} color={colors.danger} />
         )}
-        <Text style={styles.signOutText}>Sign out</Text>
+        <Text style={styles.signOutText}>{t.settings.signOut}</Text>
       </Pressable>
 
       {/* A quiet brand line instead of the big wordmark tile. */}
-      <Text style={styles.footer}>Kanaku Vazhaku · Learn · Calculate · Grow</Text>
+      <Text style={styles.footer}>{t.settings.footer}</Text>
       <PrivacyLink />
       {/* Which JavaScript is running, and a manual "Check for updates" (lesson 34). */}
       <AppUpdates />

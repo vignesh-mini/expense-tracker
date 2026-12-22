@@ -1,6 +1,7 @@
 import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import { useCallback, useRef, useState } from 'react';
 import { useDialog } from '@/components/dialog';
+import { currentStrings } from '@/i18n/locale';
 
 /**
  * "Discard changes?" for a form (lesson 29). While `dirty` is true, every way of leaving the screen
@@ -25,9 +26,9 @@ export function useUnsavedGuard(dirty: boolean, what = 'entry'): () => void {
     }
     void dialog
       .confirm({
-        title: 'Discard changes?',
-        message: `This ${what} has not been saved.`,
-        confirmLabel: 'Discard',
+        title: currentStrings().common.discardTitle,
+        message: currentStrings().common.discardMessage,
+        confirmLabel: currentStrings().common.discard,
         destructive: true,
         icon: 'trash-outline',
       })

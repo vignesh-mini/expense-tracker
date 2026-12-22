@@ -56,7 +56,8 @@
           "cameraPermission": "Kanaku Vazhaku uses the camera so you can take a profile picture.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "backgroundColor": "#F2F5F0",
     "extra": {

@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, useRef, useState, type ReactNode } 
 import { Keyboard, Modal } from 'react-native';
 import { DialogCard, type DialogCardHandle } from './DialogCard';
 import type { AlertOptions, ConfirmOptions, DialogApi, DialogOptions } from './types';
+import { currentStrings } from '@/i18n/locale';
 
 /** A dialog waiting for its turn: what to show, and whom to tell the result. */
 interface Pending {
@@ -43,12 +44,17 @@ export function DialogProvider({ children }: { children: ReactNode }) {
 
     return {
       show,
-      async alert(title: string, message?: string, { okLabel = 'OK', ...rest }: AlertOptions = {}) {
+      async alert(
+        title: string,
+        message?: string,
+        { okLabel = currentStrings().common.ok, ...rest }: AlertOptions = {},
+      ) {
         await show({ title, message, ...rest, actions: [{ label: okLabel }] });
       },
       async confirm({
-        confirmLabel = 'Confirm',
-        cancelLabel = 'Cancel',
+        // Default labels are read when the dialog opens (lesson 35), not when the provider mounted.
+        confirmLabel = currentStrings().common.confirm,
+        cancelLabel = currentStrings().common.cancel,
         destructive = false,
         tone,
         ...rest

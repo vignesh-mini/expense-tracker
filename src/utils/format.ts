@@ -2,7 +2,13 @@
  * Pure helper functions. "Pure" = same input always gives the same output and
  * nothing outside the function changes. Pure functions are trivial to unit test,
  * which is why we keep formatting/date logic here instead of inside components.
+ *
+ * Lesson 35: DATES follow the app language. Their `locale` defaults to
+ * `dateLocale()` ("en-IN" or "ta-IN") and "Today"/"Yesterday" come from the
+ * current dictionary, both read from i18n/locale.ts, which the language switch
+ * updates before anything re-renders. Money stays en-IN in every language.
  */
+import { currentStrings, dateLocale } from '@/i18n/locale';
 
 /** 1234.5 -> "INR 1,234.50" style string (uses the device's Intl support; falls back gracefully). */
 export function formatCurrency(amount: number, currency = 'INR', locale = 'en-IN'): string {
@@ -58,7 +64,7 @@ export function isValidISODate(value: string): boolean {
 }
 
 /** "2025-12-10" -> "10 Dec 2025" */
-export function formatDate(iso: string, locale = 'en-IN'): string {
+export function formatDate(iso: string, locale = dateLocale()): string {
   const d = new Date(`${iso}T00:00:00`);
   return d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
@@ -73,7 +79,7 @@ export function currentMonthKey(): string {
 }
 
 /** "2025-12" -> "December 2025" */
-export function formatMonth(key: string, locale = 'en-IN'): string {
+export function formatMonth(key: string, locale = dateLocale()): string {
   const d = new Date(`${key}-01T00:00:00`);
   return d.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
 }
@@ -112,14 +118,14 @@ export function datesOfMonth(key: string): string[] {
 }
 
 /** "2025-12" -> "Dec" */
-export function formatMonthShort(key: string, locale = 'en-IN'): string {
+export function formatMonthShort(key: string, locale = dateLocale()): string {
   return new Date(`${key}-01T00:00:00`).toLocaleDateString(locale, { month: 'short' });
 }
 
 /** "2025-12-10" -> "Today" | "Yesterday" | "Wed, 10 Dec"  (section headings in the list) */
-export function formatDayHeading(iso: string, locale = 'en-IN'): string {
-  if (iso === todayISO()) return 'Today';
-  if (iso === daysAgoISO(1)) return 'Yesterday';
+export function formatDayHeading(iso: string, locale = dateLocale()): string {
+  if (iso === todayISO()) return currentStrings().common.today;
+  if (iso === daysAgoISO(1)) return currentStrings().common.yesterday;
   return new Date(`${iso}T00:00:00`).toLocaleDateString(locale, {
     weekday: 'short',
     day: 'numeric',
@@ -149,7 +155,7 @@ export function sanitizeAmountInput(text: string): string {
 }
 
 /** "2025-12-10" -> "Wed, 10 Dec 2025" (what the date picker field shows) */
-export function formatDateLong(iso: string, locale = 'en-IN'): string {
+export function formatDateLong(iso: string, locale = dateLocale()): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString(locale, {
     weekday: 'short',
     day: 'numeric',
@@ -180,7 +186,7 @@ export function formatRelativeTime(iso: string, now = new Date()): string {
   if (!Number.isFinite(seconds) || seconds < 45) return 'just now';
   if (seconds < 3600) return `${Math.round(seconds / 60)} min ago`;
   if (seconds < 86400) return `${Math.round(seconds / 3600)} h ago`;
-  if (toISODate(then) === daysAgoISO(1)) return 'Yesterday';
+  if (toISODate(then) === daysAgoISO(1)) return currentStrings().common.yesterday;
   return formatDate(toISODate(then));
 }
 
@@ -188,7 +194,7 @@ export function formatRelativeTime(iso: string, now = new Date()): string {
  * "2026-12-14" -> "14 Dec"; "2025-12-14" -> "14 Dec 2025". The year appears only
  * when it is not the current one (spec 10.3), so list captions stay short.
  */
-export function formatDateShort(iso: string, today = todayISO(), locale = 'en-IN'): string {
+export function formatDateShort(iso: string, today = todayISO(), locale = dateLocale()): string {
   const sameYear = iso.slice(0, 4) === today.slice(0, 4);
   return new Date(`${iso}T00:00:00`).toLocaleDateString(locale, {
     day: 'numeric',

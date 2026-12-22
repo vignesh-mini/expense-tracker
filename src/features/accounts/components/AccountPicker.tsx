@@ -10,6 +10,7 @@ import { ListRow } from '@/components/ListRow';
 import { colors, radius, shadow, spacing, type, typography } from '@/theme';
 import { addAccount, selectAccounts } from '../accountsSlice';
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_META, type AccountType } from '../types';
+import { useT } from '@/i18n';
 
 interface AccountPickerProps {
   label: string;
@@ -27,14 +28,6 @@ interface AccountPickerProps {
    */
   showCards?: boolean;
 }
-
-/** Short tab labels (five must fit one phone row), plus the dropdown's wording per kind. */
-const TYPE_COPY: Record<AccountType, { tab: string; choose: string; add: string }> = {
-  cash: { tab: 'Cash', choose: 'Choose cash', add: 'Add cash account' },
-  bank: { tab: 'Bank', choose: 'Choose a bank account', add: 'Add bank account' },
-  card: { tab: 'Card', choose: 'Choose a credit card', add: 'Add credit card' },
-  wallet: { tab: 'UPI', choose: 'Choose a UPI / wallet', add: 'Add UPI / wallet' },
-};
 
 type Tab = AccountType | 'none';
 
@@ -73,6 +66,8 @@ export function AccountPicker({
   const navigation = useNavigation();
   const dispatch = useAppDispatch();
   const dialog = useDialog();
+  // Lesson 35: tab names, dropdown wording and the add rows come from the dictionary.
+  const t = useT();
   const accounts = useAppSelector(selectAccounts).filter((account) => account.id !== exclude);
   const [openType, setOpenType] = useState<AccountType | null>(null);
   const [listOpen, setListOpen] = useState(false);
@@ -114,10 +109,12 @@ export function AccountPicker({
     setListOpen(false);
     setCreatingCash(true);
     try {
-      const created = await dispatch(addAccount({ name: 'Cash', type: 'cash', openingBalance: 0 })).unwrap();
+      const created = await dispatch(
+        addAccount({ name: t.accountTypes.cash, type: 'cash', openingBalance: 0 }),
+      ).unwrap();
       onChange(created.id);
     } catch (reason) {
-      void dialog.alert('Could not add Cash', String(reason), { tone: 'danger' });
+      void dialog.alert(t.picker.couldNotAddCash, String(reason), { tone: 'danger' });
     } finally {
       setCreatingCash(false);
     }
@@ -142,7 +139,8 @@ export function AccountPicker({
         {tabs.map((tab) => {
           const isActive = tab === activeTab;
           const icon = tab === 'none' ? 'remove-circle-outline' : ACCOUNT_TYPE_META[tab].icon;
-          const text = tab === 'none' ? 'None' : tab === 'cash' && creatingCash ? 'Adding' : TYPE_COPY[tab].tab;
+          const text =
+            tab === 'none' ? t.common.none : tab === 'cash' && creatingCash ? t.picker.adding : t.picker.tabs[tab];
           return (
             <Pressable
               key={tab}
@@ -151,7 +149,7 @@ export function AccountPicker({
               hitSlop={{ top: 4, bottom: 4 }}
               accessibilityRole="radio"
               accessibilityState={{ selected: isActive, checked: isActive }}
-              accessibilityLabel={tab === 'none' ? 'None' : ACCOUNT_TYPE_META[tab].label}
+              accessibilityLabel={tab === 'none' ? t.common.none : t.accountTypes[tab]}
             >
               <Ionicons name={icon} size={18} color={isActive ? colors.white : colors.textMuted} />
               <Text style={[styles.tabText, isActive && styles.tabTextActive]} numberOfLines={1}>
@@ -170,11 +168,11 @@ export function AccountPicker({
             style={({ pressed }) => [styles.field, pressed && styles.pressed]}
             accessibilityRole="button"
             accessibilityState={{ expanded: listOpen }}
-            accessibilityLabel={`${selected ? selected.name : TYPE_COPY[activeType].choose}. Tap to change`}
+            accessibilityLabel={`${selected ? selected.name : t.picker.choose[activeType]}. ${t.picker.tapToChange}`}
           >
             <Ionicons name={ACCOUNT_TYPE_META[activeType].icon} size={18} color={ACCOUNT_TYPE_META[activeType].color} />
             <Text style={[styles.fieldText, !selected && styles.placeholder]} numberOfLines={1}>
-              {selected ? selected.name : TYPE_COPY[activeType].choose}
+              {selected ? selected.name : t.picker.choose[activeType]}
             </Text>
             <Ionicons name={listOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
           </Pressable>
@@ -193,7 +191,7 @@ export function AccountPicker({
               ))}
               <ListRow
                 icon="add"
-                title={TYPE_COPY[activeType].add}
+                title={t.picker.add[activeType]}
                 chevron={false}
                 onPress={() => {
                   setListOpen(false);

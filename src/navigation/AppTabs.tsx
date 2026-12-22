@@ -16,6 +16,7 @@ import { SettingsScreen } from '@/features/settings/screens/SettingsScreen';
 import { colors } from '@/theme';
 import { FloatingTabBar } from './FloatingTabBar';
 import type { AppTabsParamList } from './types';
+import { useT } from '@/i18n';
 
 const Tabs = createBottomTabNavigator<AppTabsParamList>();
 
@@ -36,6 +37,8 @@ export function AppTabs() {
   useGoalsLoader();
   useProfileLoader();
 
+  // Lesson 35: tab labels follow the language; this component re-renders when it changes.
+  const t = useT();
   return (
     <Tabs.Navigator
       initialRouteName="Home"
@@ -50,12 +53,24 @@ export function AppTabs() {
       }}
     >
       {/* Home draws its own greeting row, so the navigator header is off for it. */}
-      <Tabs.Screen name="Home" component={HomeScreen} options={{ title: 'Home', headerShown: false }} />
+      <Tabs.Screen name="Home" component={HomeScreen} options={{ title: t.tabs.home, headerShown: false }} />
       {/* Lesson 27: draws its own 26/800 title, like Insights. */}
-      <Tabs.Screen name="Expenses" component={ExpensesListScreen} options={{ title: 'Expenses', headerShown: false }} />
+      <Tabs.Screen
+        name="Expenses"
+        component={ExpensesListScreen}
+        options={{ title: t.tabs.expenses, headerShown: false }}
+      />
       {/* Lesson 27: the tab reads "Insights" and draws its own title row; the route keeps its name. */}
-      <Tabs.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Insights', headerShown: false }} />
-      <Tabs.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings', headerShown: false }} />
+      <Tabs.Screen
+        name="Dashboard"
+        component={DashboardScreen}
+        options={{ title: t.tabs.insights, headerShown: false }}
+      />
+      <Tabs.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{ title: t.tabs.settings, headerShown: false }}
+      />
     </Tabs.Navigator>
   );
 }

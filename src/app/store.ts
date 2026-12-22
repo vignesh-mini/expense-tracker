@@ -19,6 +19,7 @@ import categoriesReducer from '@/features/categories/categoriesSlice';
 import expensesReducer from '@/features/expenses/expensesSlice';
 import goalsReducer from '@/features/goals/goalsSlice';
 import householdReducer from '@/features/household/householdSlice';
+import languageReducer from '@/i18n/languageSlice';
 import loansReducer from '@/features/loans/loansSlice';
 import notificationsReducer, { notificationAdded } from '@/features/notifications/notificationsSlice';
 import profileReducer from '@/features/profile/profileSlice';
@@ -50,6 +51,8 @@ export const rootReducer = combineReducers({
   household: householdReducer,
   //   state.profile -> managed by profileSlice (lesson 27): the user's photo
   profile: profileReducer,
+  //   state.language -> the UI language (lesson 35, device-local, survives sign-out)
+  language: languageReducer,
 });
 
 /**

@@ -18,7 +18,7 @@ import { NewCategoryPanel } from '@/features/categories/components/NewCategoryPa
 import { GoalPicker } from '@/features/goals/components/GoalPicker';
 import {
   getCategoryMeta,
-  INCOME_OPTIONS,
+  selectIncomeOptions,
   selectCategoryMetaMap,
   selectCategoryOptions,
 } from '@/features/categories/selectors';
@@ -51,18 +51,28 @@ import {
   type TransactionInput,
   type TransactionKind,
 } from '../types';
+import { useT, type Strings } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditExpense'>;
 
 type FieldErrors = Partial<Record<'title' | 'amount' | 'date' | 'account' | 'toAccount', string>>;
 
-const KIND_OPTIONS = [
-  { key: 'expense', label: 'Expense', icon: 'wallet-outline' },
-  { key: 'income', label: 'Income', icon: 'trending-up-outline' },
-  { key: 'transfer', label: 'Transfer', icon: 'swap-horizontal-outline' },
-] as const;
+/** Icons per kind; the labels come from the dictionary (lesson 35). */
+const KIND_ICONS = {
+  expense: 'wallet-outline',
+  income: 'trending-up-outline',
+  transfer: 'swap-horizontal-outline',
+} as const;
 
-/** Every string that differs between the three kinds, in one table instead of scattered ternaries. */
+/** The kind switch, worded in the current language. */
+function kindOptions(t: Strings) {
+  return (['expense', 'income', 'transfer'] as const).map((key) => ({
+    key,
+    label: t.kinds[key],
+    icon: KIND_ICONS[key],
+  }));
+}
+
 /** Starting values for a loan payment (lesson 19): the EMI, into the loan's account, filed as debt. */
 function paymentSeed(loan: Loan) {
   const owed = loan.direction === 'owed';
@@ -114,49 +124,6 @@ function ruleSeed(rule: RecurringRule) {
   } as const satisfies Partial<Transaction>;
 }
 
-const COPY: Record<
-  TransactionKind,
-  {
-    title: string;
-    amountLabel: string;
-    titlePlaceholder: string;
-    accountLabel: string;
-    save: string;
-    /** the toast after a save: "Expense added", "Transfer saved" */
-    saved: string;
-    /** the toast after an edit */
-    updated: string;
-  }
-> = {
-  expense: {
-    title: 'Add expense',
-    amountLabel: 'Amount',
-    titlePlaceholder: 'Lunch with team',
-    accountLabel: 'Paid from',
-    save: 'Add expense',
-    saved: 'Expense added',
-    updated: 'Expense updated',
-  },
-  income: {
-    title: 'Add income',
-    amountLabel: 'Amount received',
-    titlePlaceholder: 'November salary',
-    accountLabel: 'Received into',
-    save: 'Add income',
-    saved: 'Income added',
-    updated: 'Income updated',
-  },
-  transfer: {
-    title: 'Add transfer',
-    amountLabel: 'Amount moved',
-    titlePlaceholder: 'ATM withdrawal (optional)',
-    accountLabel: 'From',
-    save: 'Add transfer',
-    saved: 'Transfer saved',
-    updated: 'Transfer updated',
-  },
-};
-
 /**
  * One screen for every kind of transaction (lesson 15). The kind switch at the
  * top changes which fields show: expenses pick a spending category, income
@@ -191,6 +158,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
     existing ??
     (loan ? paymentSeed(loan) : rule ? ruleSeed(rule) : cardRow ? cardBillSeed(cardRow, payFrom) : undefined);
   const categoryOptions = useAppSelector(selectCategoryOptions);
+  const incomeOptions = useAppSelector(selectIncomeOptions);
   const metaMap = useAppSelector(selectCategoryMetaMap);
   const accounts = useAppSelector(selectAccounts);
   const dispatch = useAppDispatch();
@@ -221,13 +189,23 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const [goalId, setGoalId] = useState<string | null>(seed?.goalId ?? presetGoalId);
   const [errors, setErrors] = useState<FieldErrors>({});
 
-  const copy = COPY[kind];
+  // Every string that differs between the three kinds, from the dictionary (lesson 35).
+  const t = useT();
+  const copy = {
+    title: t.form.titles[kind],
+    amountLabel: t.form.amount[kind],
+    titlePlaceholder: t.form.titlePlaceholder[kind],
+    accountLabel: t.form.account[kind],
+    save: t.form.save[kind],
+    saved: t.form.saved[kind],
+    updated: t.form.updated[kind],
+  };
 
   // The category control is a dropdown (pill + inline choices) to keep the form short.
   const [pickerOpen, setPickerOpen] = useState(false);
   const category = kind === 'income' ? incomeCategory : expenseCategory;
   const setCategory = kind === 'income' ? setIncomeCategory : setExpenseCategory;
-  const pickerOptions = kind === 'income' ? INCOME_OPTIONS : categoryOptions;
+  const pickerOptions = kind === 'income' ? incomeOptions : categoryOptions;
   const categoryMeta =
     pickerOptions.find((option) => option.id === category)?.meta ?? getCategoryMeta(metaMap, category);
   const isSetAside = (kind === 'expense' && SET_ASIDE_CATEGORIES.has(expenseCategory)) || kind === 'transfer';
@@ -242,8 +220,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
 
   // The header title follows the kind; useLayoutEffect sets it before paint.
   useLayoutEffect(() => {
-    navigation.setOptions({ title: expenseId ? `Edit ${kind}` : copy.title });
-  }, [navigation, expenseId, kind, copy.title]);
+    navigation.setOptions({ title: expenseId ? t.form.editTitles[kind] : copy.title });
+  }, [navigation, expenseId, kind, copy.title, t]);
 
   /** Returns a clean TransactionInput, or null (and sets field errors) if invalid. */
   function validate(): TransactionInput | null {
@@ -251,15 +229,15 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
     const parsedAmount = Number(amount);
 
     if (!amount.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
-      next.amount = 'Enter an amount greater than 0';
+      next.amount = t.form.errors.amount;
     }
     // The picker only produces valid dates, but validation at the boundary
     // is cheap insurance against a bad value sneaking in from elsewhere.
-    if (!isValidISODate(date)) next.date = 'Pick a valid date';
+    if (!isValidISODate(date)) next.date = t.form.errors.date;
     if (kind === 'transfer') {
-      if (!accountId) next.account = 'Pick the account the money leaves';
-      if (!toAccountId) next.toAccount = 'Pick the account the money enters';
-      else if (accountId === toAccountId) next.toAccount = 'Choose two different accounts';
+      if (!accountId) next.account = t.form.errors.from;
+      if (!toAccountId) next.toAccount = t.form.errors.to;
+      else if (accountId === toAccountId) next.toAccount = t.form.errors.same;
     }
 
     setErrors(next);
@@ -302,7 +280,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       // all. The toast outlives this screen because its provider sits above the navigator.
       toast.show({ title: `${expenseId ? copy.updated : copy.saved} · ${formatCurrency(input.amount)}` });
     } catch (error) {
-      void dialog.alert('Could not save', String(error), { tone: 'danger' });
+      void dialog.alert(t.common.couldNotSave, String(error), { tone: 'danger' });
     }
   }
 
@@ -311,9 +289,9 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
     // confirm() resolves with a boolean, so "are you sure?" reads as plain
     // sequential code instead of a callback buried in a button config.
     const confirmed = await dialog.confirm({
-      title: `Delete this ${kind}?`,
-      message: 'This cannot be undone.',
-      confirmLabel: 'Delete',
+      title: t.form.deleteTitle[kind],
+      message: t.common.cannotUndo,
+      confirmLabel: t.common.delete,
       destructive: true,
       icon: 'trash-outline',
     });
@@ -322,9 +300,9 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       await dispatch(deleteExpense(expenseId)).unwrap();
       releaseGuard();
       navigation.goBack();
-      toast.show({ title: 'Deleted', icon: 'trash-outline', tint: 'neutral' });
+      toast.show({ title: t.form.deleted, icon: 'trash-outline', tint: 'neutral' });
     } catch (error) {
-      void dialog.alert('Could not delete', String(error), { tone: 'danger' });
+      void dialog.alert(t.common.couldNotDelete, String(error), { tone: 'danger' });
     }
   }
 
@@ -333,7 +311,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
     <Screen scroll edges={['bottom']}>
       <View style={styles.kindRow}>
         <Segmented
-          options={KIND_OPTIONS}
+          options={kindOptions(t)}
           value={kind}
           onChange={(next) => {
             setKind(next);
@@ -387,17 +365,19 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
               meta={categoryMeta}
               open={pickerOpen}
               onPress={() => setPickerOpen(!pickerOpen)}
-              accessibilityLabel={`${kind === 'income' ? 'Source' : 'Category'}: ${categoryMeta.label}. Tap to change`}
+              accessibilityLabel={
+                kind === 'income' ? t.form.sourceLabel(categoryMeta.label) : t.form.categoryLabel(categoryMeta.label)
+              }
             />
           )}
           <TextInput
             value={title}
             onChangeText={setTitle}
-            placeholder={kind === 'transfer' ? copy.titlePlaceholder : `${categoryMeta.label} · name it (optional)`}
+            placeholder={kind === 'transfer' ? copy.titlePlaceholder : t.form.nameIt(categoryMeta.label)}
             placeholderTextColor={colors.textMuted}
             style={styles.input}
             returnKeyType="done"
-            accessibilityLabel={kind === 'transfer' ? 'Note on the transfer' : 'Title'}
+            accessibilityLabel={kind === 'transfer' ? t.form.noteLabel : copy.titlePlaceholder}
           />
         </View>
         {errors.title ? <Text style={styles.fieldError}>{errors.title}</Text> : null}
@@ -418,11 +398,11 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
           <TextInput
             value={note}
             onChangeText={setNote}
-            placeholder="Add a note (optional)"
+            placeholder={t.form.note}
             placeholderTextColor={colors.textMuted}
             style={styles.input}
             maxLength={200}
-            accessibilityLabel="Note"
+            accessibilityLabel={t.form.noteLabel}
           />
         </View>
       </View>
@@ -443,7 +423,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       />
       {kind === 'transfer' ? (
         <AccountPicker
-          label="To"
+          label={t.form.to}
           value={toAccountId}
           onChange={setToAccountId}
           allowNone={false}
@@ -458,7 +438,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
           and lets them scroll naturally on short ones. */}
       <View style={styles.footer}>
         <Button
-          title={expenseId ? 'Save changes' : copy.save}
+          title={expenseId ? t.common.saveChanges : copy.save}
           icon={expenseId ? 'checkmark' : 'add'}
           iconPosition="left"
           onPress={onSave}
@@ -469,7 +449,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
           {/* A new expense only: one date and account, many lines. */}
           {!expenseId && kind === 'expense' ? (
             <Button
-              title="Add several"
+              title={t.form.addSeveral}
               size="sm"
               variant="ghost"
               icon="layers-outline"
@@ -482,7 +462,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
           ) : null}
           {/* Hands the template half to the rule form (lesson 18); the schedule is chosen there. */}
           <Button
-            title="Repeat monthly"
+            title={t.form.repeatMonthly}
             size="sm"
             variant="ghost"
             icon="repeat-outline"
@@ -505,7 +485,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
           />
           {expenseId ? (
             <Button
-              title="Delete"
+              title={t.common.delete}
               size="sm"
               variant="danger"
               icon="trash-outline"

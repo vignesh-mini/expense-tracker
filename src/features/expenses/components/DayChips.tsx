@@ -3,6 +3,7 @@ import { Text } from '@/components/Text';
 import { DateField } from '@/components/DateField';
 import { colors, radius, spacing, type } from '@/theme';
 import { daysAgoISO, todayISO } from '@/utils/format';
+import { useT } from '@/i18n';
 
 interface DayChipsProps {
   /** "YYYY-MM-DD" */
@@ -17,13 +18,14 @@ interface DayChipsProps {
  * native picker and lights up when the day is neither of the two chips.
  */
 export function DayChips({ value, onChange, error }: DayChipsProps) {
+  const t = useT();
   return (
     <>
       {/* Wraps so the iOS inline calendar (DateField puts it at 100% width) lands on its own line. */}
       <View style={styles.row}>
-        <Chip label="Today" selected={value === todayISO()} onPress={() => onChange(todayISO())} />
-        <Chip label="Yesterday" selected={value === daysAgoISO(1)} onPress={() => onChange(daysAgoISO(1))} />
-        <DateField compact label="Date" value={value} onChange={onChange} />
+        <Chip label={t.common.today} selected={value === todayISO()} onPress={() => onChange(todayISO())} />
+        <Chip label={t.common.yesterday} selected={value === daysAgoISO(1)} onPress={() => onChange(daysAgoISO(1))} />
+        <DateField compact label={t.common.date} value={value} onChange={onChange} />
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </>

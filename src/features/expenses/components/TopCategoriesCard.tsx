@@ -6,6 +6,7 @@ import { getCategoryMeta, type CategoryMetaMap } from '@/features/categories/sel
 import { colors, radius, shadow, spacing, tints, type } from '@/theme';
 import { formatCurrency } from '@/utils/format';
 import type { CategoryTotal } from '../selectors';
+import { useT } from '@/i18n';
 
 interface TopCategoriesCardProps {
   /** already ranked biggest first and cut to three by `selectPeriodTopCategories` (or `selectMonthTopCategories`) */
@@ -23,11 +24,12 @@ interface TopCategoriesCardProps {
  * already computed), so nothing is calculated here.
  */
 export function TopCategoriesCard({ categories, metaMap, onSelect }: TopCategoriesCardProps) {
+  const t = useT();
   if (categories.length === 0) return null;
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Top spending</Text>
+      <Text style={styles.title}>{t.expenses.topSpending}</Text>
       {categories.map((item, index) => {
         const meta = getCategoryMeta(metaMap, item.category);
         const first = index === 0;
@@ -48,7 +50,7 @@ export function TopCategoriesCard({ categories, metaMap, onSelect }: TopCategori
                 </Text>
                 {first ? (
                   <View style={styles.pill}>
-                    <Text style={styles.pillText}>Most spent</Text>
+                    <Text style={styles.pillText}>{t.expenses.mostSpent}</Text>
                   </View>
                 ) : null}
               </View>

@@ -6,6 +6,7 @@ import { useToast } from '@/components/toast';
 import { checkAndDownloadUpdate, restartIntoUpdate, runningUpdate } from '@/services/updates';
 import { colors, spacing, type, typography } from '@/theme';
 import { formatDate } from '@/utils/format';
+import { useT } from '@/i18n';
 
 /**
  * The footer line under Settings that says which JavaScript is running and
@@ -17,6 +18,7 @@ import { formatDate } from '@/utils/format';
  * "restart now?" is a dialog (a decision), per the lesson 32 recipe.
  */
 export function AppUpdates() {
+  const t = useT();
   const dialog = useDialog();
   const toast = useToast();
   const [checking, setChecking] = useState(false);
@@ -24,7 +26,7 @@ export function AppUpdates() {
 
   // Expo Go and dev builds load JS from the dev server; updates only exist in installed builds.
   if (!running.enabled) {
-    return <Text style={styles.line}>Over-the-air updates work in installed builds</Text>;
+    return <Text style={styles.line}>{t.updates.devOnly}</Text>;
   }
 
   async function onCheck() {
@@ -32,26 +34,26 @@ export function AppUpdates() {
     try {
       const result = await checkAndDownloadUpdate();
       if (result === 'up-to-date') {
-        toast.show({ title: 'You have the latest version', icon: 'checkmark-circle-outline' });
+        toast.show({ title: t.updates.latest, icon: 'checkmark-circle-outline' });
       } else if (result === 'downloaded') {
         const restart = await dialog.confirm({
-          title: 'Update ready',
-          message: 'Restart the app now to use it? It will also start on its own next time you open the app.',
-          confirmLabel: 'Restart',
+          title: t.updates.readyTitle,
+          message: t.updates.readyMessage,
+          confirmLabel: t.updates.restart,
           icon: 'refresh-outline',
         });
         if (restart) await restartIntoUpdate();
       }
     } catch (error) {
-      void dialog.alert('Could not check for updates', String(error), { tone: 'danger' });
+      void dialog.alert(t.updates.couldNotCheck, String(error), { tone: 'danger' });
     } finally {
       setChecking(false);
     }
   }
 
   const which = running.shortId
-    ? `Update ${running.shortId}${running.createdAt ? ` · ${formatDate(running.createdAt.slice(0, 10))}` : ''}`
-    : 'Built-in version';
+    ? `${t.updates.update(running.shortId)}${running.createdAt ? ` · ${formatDate(running.createdAt.slice(0, 10))}` : ''}`
+    : t.updates.builtIn;
 
   return (
     <View style={styles.box}>
@@ -66,7 +68,7 @@ export function AppUpdates() {
         accessibilityRole="button"
         accessibilityState={{ busy: checking }}
       >
-        <Text style={styles.link}>{checking ? 'Checking…' : 'Check for updates'}</Text>
+        <Text style={styles.link}>{checking ? t.updates.checking : t.updates.check}</Text>
       </Pressable>
     </View>
   );

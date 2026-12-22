@@ -20,6 +20,7 @@ import { selectBudgetAlerts } from '@/features/budgets/selectors';
 import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
 import { layout, colors, radius, shadow, spacing, type, typography } from '@/theme';
 import {
+  daysAgoISO,
   formatCurrency,
   formatCurrencyShort,
   formatDayHeading,
@@ -51,76 +52,84 @@ import {
 } from '../selectors';
 import { methodOf, payerLabel, summarizeByMethod, type MethodKey, type PayingAccount } from '../paymentMethods';
 import type { Transaction, TransactionKind } from '../types';
+import { useT, type Strings } from '@/i18n';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 type GroupBy = 'week' | 'day' | 'category';
 type KindFilter = 'all' | TransactionKind;
 type MethodFilter = 'all' | MethodKey;
 
-/** Chip look for an entry with no account at all. */
-const UNTRACKED_META = { label: 'Not tracked', icon: 'help-circle-outline', color: colors.textMuted } as const;
+/** Chip look for an entry with no account at all; the label comes from the dictionary. */
+const UNTRACKED_META = { icon: 'help-circle-outline', color: colors.textMuted } as const;
 
-const MODE_OPTIONS = [
-  { key: 'day', label: 'Day' },
-  { key: 'week', label: 'Week' },
-  { key: 'month', label: 'Month' },
-] as const;
+/** The period switch, worded in the current language. */
+function modeOptions(t: Strings) {
+  return [
+    { key: 'day', label: t.expenses.day },
+    { key: 'week', label: t.expenses.week },
+    { key: 'month', label: t.expenses.month },
+  ] as const;
+}
 
 /**
  * The list's grouping, one level FINER than the period: a month reads as
  * weeks by default (5 cards, not 31), a week as days, a day as one list.
  * Categories is always offered. The first option is each mode's default.
  */
-const GROUP_OPTIONS: Record<PeriodMode, readonly { key: GroupBy; label: string }[]> = {
-  month: [
-    { key: 'week', label: 'Weeks' },
-    { key: 'day', label: 'Days' },
-    { key: 'category', label: 'Categories' },
-  ],
-  week: [
-    { key: 'day', label: 'Days' },
-    { key: 'category', label: 'Categories' },
-  ],
-  day: [
-    { key: 'day', label: 'List' },
-    { key: 'category', label: 'Categories' },
-  ],
+const GROUP_KEYS: Record<PeriodMode, readonly GroupBy[]> = {
+  month: ['week', 'day', 'category'],
+  week: ['day', 'category'],
+  day: ['day', 'category'],
 };
 
-const PERIOD_WORD: Record<PeriodMode, string> = { day: 'day', week: 'week', month: 'month' };
+function groupOptions(t: Strings, mode: PeriodMode): { key: GroupBy; label: string }[] {
+  const label: Record<GroupBy, string> = {
+    week: t.expenses.groupWeeks,
+    // In the Day view the "days" grouping is a single day: it reads as a list.
+    day: mode === 'day' ? t.expenses.groupList : t.expenses.groupDays,
+    category: t.expenses.groupCategories,
+  };
+  return GROUP_KEYS[mode].map((key) => ({ key, label: label[key] }));
+}
 
-/** "Jan" … "Dec" in the app's locale, for the pure `rangeLabel`. */
-const SHORT_MONTHS = monthsOfYear('2026').map((key) => formatMonthShort(key));
+/** "Jan" … "Dec" in the current language, for the pure `rangeLabel`. */
+function shortMonths(): string[] {
+  return monthsOfYear('2026').map((key) => formatMonthShort(key));
+}
 
 /** The hero's line: "Spent today", "Spent this week · 21 – 27 Dec", "Spent in December 2026". */
-function heroLabel(period: Period, today: string): string {
+function heroLabel(t: Strings, period: Period, today: string): string {
   if (period.mode === 'day') {
-    const heading = formatDayHeading(period.start);
-    return heading === 'Today' || heading === 'Yesterday' ? `Spent ${heading.toLowerCase()}` : `Spent on ${heading}`;
+    // Compare DATES, not the heading text: "Today" is "இன்று" in Tamil.
+    if (period.start === today) return t.expenses.spentToday;
+    if (period.start === daysAgoISO(1)) return t.expenses.spentYesterday;
+    return t.expenses.spentOn(formatDayHeading(period.start));
   }
   if (period.mode === 'week') {
-    const range = rangeLabel(period.start, period.end, SHORT_MONTHS);
-    return isCurrentPeriod(period, today) ? `Spent this week · ${range}` : `Spent ${range}`;
+    const range = rangeLabel(period.start, period.end, shortMonths());
+    return isCurrentPeriod(period, today) ? t.expenses.spentThisWeek(range) : t.expenses.spentIn(range);
   }
-  return `Spent in ${formatMonth(monthKey(period.start))}`;
+  return t.expenses.spentInMonth(formatMonth(monthKey(period.start)));
 }
 
 /** The period inside a sentence: "today", "this week", "on Sun, 20 Dec", "in 14 – 20 Dec", "in December 2026". */
-function inPeriodWords(period: Period, today: string): string {
-  if (isCurrentPeriod(period, today)) return period.mode === 'day' ? 'today' : `this ${PERIOD_WORD[period.mode]}`;
-  if (period.mode === 'month') return `in ${formatMonth(monthKey(period.start))}`;
-  if (period.mode === 'day') return `on ${formatDayHeading(period.start)}`;
-  return `in ${rangeLabel(period.start, period.end, SHORT_MONTHS)}`;
+function inPeriodWords(t: Strings, period: Period, today: string): string {
+  if (isCurrentPeriod(period, today)) return t.expenses.thisPeriod[period.mode];
+  if (period.mode === 'month') return t.expenses.inPeriod(formatMonth(monthKey(period.start)));
+  if (period.mode === 'day') return t.expenses.onDay(formatDayHeading(period.start));
+  return t.expenses.inPeriod(rangeLabel(period.start, period.end, shortMonths()));
 }
 
 // The same three words as the form's kind switch, in the plural (audit L11): a chip that
 // said "Spent" next to a segment that said "Expense" read as two different things.
-const KIND_FILTERS: readonly { key: KindFilter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'expense', label: 'Expenses' },
-  { key: 'income', label: 'Income' },
-  { key: 'transfer', label: 'Transfers' },
-];
+const KIND_KEYS: readonly KindFilter[] = ['all', 'expense', 'income', 'transfer'];
+
+function kindLabel(t: Strings, key: KindFilter): string {
+  if (key === 'all') return t.kinds.all;
+  if (key === 'expense') return t.kinds.expenses;
+  if (key === 'income') return t.kinds.income;
+  return t.kinds.transfers;
+}
 
 /**
  * What the SectionList renders: a group plus the UI facts it needs.
@@ -180,7 +189,8 @@ export function ExpensesListScreen() {
   const alerts = useAppSelector((state) => selectBudgetAlerts(state, month));
   const periodCount = daySections.reduce((count, section) => count + section.data.length, 0);
   const isCurrent = isCurrentPeriod(period, today);
-  const word = PERIOD_WORD[period.mode];
+  const t = useT();
+  const mode = period.mode;
 
   // ----- view state: grouping, kind filter, search text, per-group overrides, "all" mode -----
   const [groupBy, setGroupBy] = useState<GroupBy>('week');
@@ -209,7 +219,7 @@ export function ExpensesListScreen() {
   const changeMode = (mode: PeriodMode) => {
     if (mode === period.mode) return;
     changePeriod(switchMode(period, mode, today));
-    setGroupBy(GROUP_OPTIONS[mode][0].key);
+    setGroupBy(GROUP_KEYS[mode][0]);
   };
   const changeGroupBy = (next: GroupBy) => {
     setGroupBy(next);
@@ -264,7 +274,7 @@ export function ExpensesListScreen() {
         ? groupByWeek(
             daySections.flatMap((section) => section.data),
             period,
-          ).map((week) => ({ key: week.key, title: rangeLabel(week.start, week.end, SHORT_MONTHS), data: week.data }))
+          ).map((week) => ({ key: week.key, title: rangeLabel(week.start, week.end, shortMonths()), data: week.data }))
         : groupBy === 'day'
           ? daySections.map((section) => ({
               key: section.date,
@@ -376,9 +386,9 @@ export function ExpensesListScreen() {
             {/* Title and the period switch share a row: the switch decides what everything below covers. */}
             <View style={styles.titleRow}>
               <Text style={styles.screenTitle} accessibilityRole="header">
-                Expenses
+                {t.expenses.title}
               </Text>
-              <Segmented options={MODE_OPTIONS} value={period.mode} onChange={changeMode} />
+              <Segmented options={modeOptions(t)} value={period.mode} onChange={changeMode} />
             </View>
             {isFirstLoad ? (
               // First load (lesson 26): the hero too, or it flashes "₹0.00 / 0 transactions" before the data.
@@ -388,12 +398,12 @@ export function ExpensesListScreen() {
                 <View style={styles.summaryRow}>
                   <NavArrow
                     icon="chevron-back"
-                    label={`Previous ${word}`}
+                    label={t.expenses.previous[mode]}
                     onPress={() => changePeriod(shiftPeriod(period, -1))}
                   />
                   <View style={styles.summaryCenter}>
                     <Text style={styles.summaryLabel} numberOfLines={1}>
-                      {heroLabel(period, today)}
+                      {heroLabel(t, period, today)}
                     </Text>
                     <Text style={styles.summaryTotal} numberOfLines={1} adjustsFontSizeToFit>
                       {formatCurrency(flow.spent)}
@@ -408,7 +418,7 @@ export function ExpensesListScreen() {
                   </View>
                   <NavArrow
                     icon="chevron-forward"
-                    label={`Next ${word}`}
+                    label={t.expenses.next[mode]}
                     onPress={() => changePeriod(shiftPeriod(period, 1))}
                     disabled={isCurrent}
                   />
@@ -419,9 +429,7 @@ export function ExpensesListScreen() {
                     hitSlop={8}
                     style={styles.nowLink}
                   >
-                    <Text style={styles.nowLinkText}>
-                      {period.mode === 'day' ? 'Back to today' : `Back to this ${word}`}
-                    </Text>
+                    <Text style={styles.nowLinkText}>{t.expenses.backTo[mode]}</Text>
                   </Pressable>
                 ) : null}
               </PrimaryGradient>
@@ -433,10 +441,12 @@ export function ExpensesListScreen() {
               <>
                 <TopCategoriesCard categories={topCategories} metaMap={metaMap} onSelect={showCategory} />
                 <View style={styles.tools}>
-                  <Segmented options={GROUP_OPTIONS[period.mode]} value={groupBy} onChange={changeGroupBy} />
+                  <Segmented options={groupOptions(t, mode)} value={groupBy} onChange={changeGroupBy} />
                   {!searching && period.mode !== 'day' ? (
                     <Pressable onPress={toggleAll} hitSlop={8} style={styles.toggleAll} accessibilityRole="button">
-                      <Text style={styles.toggleAllText}>{everythingOpen ? 'Collapse all' : 'Expand all'}</Text>
+                      <Text style={styles.toggleAllText}>
+                        {everythingOpen ? t.common.collapseAll : t.common.expandAll}
+                      </Text>
                     </Pressable>
                   ) : null}
                 </View>
@@ -445,7 +455,7 @@ export function ExpensesListScreen() {
                   <TextInput
                     value={query}
                     onChangeText={setQuery}
-                    placeholder="Search name, category, note or amount"
+                    placeholder={t.expenses.search}
                     placeholderTextColor={colors.textMuted}
                     style={styles.searchInput}
                     autoCapitalize="none"
@@ -454,14 +464,14 @@ export function ExpensesListScreen() {
                     accessibilityLabel="Search transactions"
                   />
                   {query ? (
-                    <Pressable onPress={() => setQuery('')} hitSlop={8} accessibilityLabel="Clear search">
+                    <Pressable onPress={() => setQuery('')} hitSlop={8} accessibilityLabel={t.expenses.clearSearch}>
                       <Ionicons name="close-circle" size={18} color={colors.textMuted} />
                     </Pressable>
                   ) : null}
                 </View>
                 {/* Kind filter: tiny chips, because the common case is "All". */}
                 <View style={styles.kinds}>
-                  {KIND_FILTERS.map((option) => {
+                  {KIND_KEYS.map((key) => ({ key, label: kindLabel(t, key) })).map((option) => {
                     const selected = option.key === kindFilter;
                     return (
                       <Pressable
@@ -487,7 +497,7 @@ export function ExpensesListScreen() {
                 {kindFilter === 'expense' && methods.length > 0 ? (
                   <View style={styles.methods}>
                     <MethodChip
-                      label="All"
+                      label={t.kinds.all}
                       icon="apps-outline"
                       color={colors.hero}
                       amount={methods.reduce((sum, method) => sum + method.total, 0)}
@@ -497,10 +507,11 @@ export function ExpensesListScreen() {
                     {methods.map((method) => {
                       const payer = payers[method.key];
                       const meta = payer ? ACCOUNT_TYPE_META[payer.type] : UNTRACKED_META;
+                      const untracked = t.expenses.notTracked;
                       return (
                         <MethodChip
                           key={method.key}
-                          label={payer ? payerLabel(payer) : meta.label}
+                          label={payer ? payerLabel(payer) : untracked}
                           icon={meta.icon}
                           color={meta.color}
                           amount={method.total}
@@ -522,20 +533,18 @@ export function ExpensesListScreen() {
               <SkeletonRows count={6} />
             </View>
           ) : error ? (
-            <EmptyState icon="cloud-offline-outline" title="Could not load transactions" message={error} />
+            <EmptyState icon="cloud-offline-outline" title={t.expenses.couldNotLoad} message={error} />
           ) : searching || kindFilter !== 'all' ? (
             <EmptyState
               icon="search-outline"
-              title="No matches"
-              message={`Nothing ${inPeriodWords(period, today)} matches this filter.`}
+              title={t.expenses.noMatches}
+              message={t.expenses.nothingMatches(inPeriodWords(t, period, today))}
             />
           ) : (
             <EmptyState
               icon="receipt-outline"
-              title={`Nothing ${inPeriodWords(period, today)}`}
-              message={
-                isCurrent ? 'Tap + to add an expense, income or transfer.' : `Use the arrows to look at other ${word}s.`
-              }
+              title={t.expenses.nothing(inPeriodWords(t, period, today))}
+              message={isCurrent ? t.expenses.tapPlus : t.expenses.useArrows[mode]}
             />
           )
         }
@@ -556,7 +565,7 @@ export function ExpensesListScreen() {
         accessibilityLabel="Add many expenses for one day"
       >
         <Ionicons name="layers-outline" size={18} color={colors.hero} />
-        <Text style={styles.fabMiniText}>Add many</Text>
+        <Text style={styles.fabMiniText}>{t.expenses.addMany}</Text>
       </Pressable>
       <Pressable
         onPress={() => navigation.navigate('AddEditExpense')}

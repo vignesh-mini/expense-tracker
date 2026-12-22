@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
 import { colors, radius, spacing, type } from '@/theme';
-import { describeProgress, type GettingStartedKey, type GettingStartedStep } from '../gettingStarted';
+import { type GettingStartedKey, type GettingStartedStep } from '../gettingStarted';
+import { useT } from '@/i18n';
 
 interface GettingStartedCardProps {
   steps: GettingStartedStep[];
@@ -20,9 +21,13 @@ interface GettingStartedCardProps {
  * quickest way to a second account or a budget tweak); it only goes quiet.
  */
 export function GettingStartedCard({ steps, onStep }: GettingStartedCardProps) {
+  const t = useT();
   return (
-    <Card title="Getting started" style={styles.card}>
-      <Text style={styles.progress}>{describeProgress(steps)}</Text>
+    <Card title={t.gettingStarted.title} style={styles.card}>
+      {/* Lesson 35: the pure module decides WHICH steps are done; the words come from the dictionary. */}
+      <Text style={styles.progress}>
+        {t.gettingStarted.progress(steps.filter((step) => step.done).length, steps.length)}
+      </Text>
       {steps.map((step, index) => (
         <Pressable
           key={step.key}
@@ -30,14 +35,14 @@ export function GettingStartedCard({ steps, onStep }: GettingStartedCardProps) {
           style={({ pressed }) => [styles.row, index > 0 && styles.rowDivider, pressed && styles.rowPressed]}
           accessibilityRole="button"
           accessibilityState={{ checked: step.done }}
-          accessibilityLabel={`${step.title}${step.done ? ', done' : ''}`}
+          accessibilityLabel={`${t.gettingStarted[step.key]}${step.done ? ' ✓' : ''}`}
         >
           {/* The tick is the only state the row has: mint when done, a hollow ring until then. */}
           <View style={[styles.tick, step.done && styles.tickDone]}>
             {step.done ? <Ionicons name="checkmark" size={14} color={colors.primaryLight} /> : null}
           </View>
           <Text style={[styles.title, step.done && styles.titleDone]} numberOfLines={1}>
-            {step.title}
+            {t.gettingStarted[step.key]}
           </Text>
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </Pressable>

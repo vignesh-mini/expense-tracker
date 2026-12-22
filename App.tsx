@@ -20,12 +20,13 @@ import { DefaultTheme, NavigationContainer, type Theme } from '@react-navigation
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { store } from '@/app/store';
 import { DialogProvider } from '@/components/dialog';
 import { ToastProvider } from '@/components/toast';
+import { applyLanguage, loadLanguage } from '@/i18n';
 import { Gradient } from '@/components/Gradient';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SetupRequiredScreen } from '@/components/SetupRequiredScreen';
@@ -78,12 +79,28 @@ const navigationTheme: Theme = {
 export default function App() {
   const [fontsLoaded, fontError] = useFonts(MANROPE);
   const fontsReady = fontsLoaded || Boolean(fontError); // a failed download still lets the app open
+  // Lesson 35: the saved language (or the phone's) is read while the splash is up, so the first
+  // screen already speaks it instead of flashing English. Reading AsyncStorage takes milliseconds.
+  const [languageReady, setLanguageReady] = useState(false);
 
   useEffect(() => {
-    if (fontsReady) SplashScreen.hideAsync().catch(() => undefined);
-  }, [fontsReady]);
+    let cancelled = false;
+    void loadLanguage().then((language) => {
+      if (cancelled) return;
+      applyLanguage(store.dispatch, language, { save: false });
+      setLanguageReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  if (!fontsReady) return null; // the splash is still showing
+  const ready = fontsReady && languageReady;
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready]);
+
+  if (!ready) return null; // the splash is still showing
 
   if (!isFirebaseConfigured) {
     return (

@@ -10,6 +10,7 @@ import { formatDateShort, formatSignedCurrency } from '@/utils/format';
 import { categoryFill } from '../categories';
 import { selectPendingExpenseIds } from '../expensesSlice';
 import type { Transaction } from '../types';
+import { useT } from '@/i18n';
 
 interface ExpenseItemProps {
   expense: Transaction;
@@ -50,6 +51,7 @@ export const ExpenseItem = memo(function ExpenseItem({
   showDate = true,
   showCategory = true,
 }: ExpenseItemProps) {
+  const t = useT();
   const metaMap = useAppSelector(selectCategoryMetaMap);
   const accountNames = useAppSelector(selectAccountNameMap);
   const meta = getCategoryMeta(metaMap, expense.category);
@@ -96,7 +98,7 @@ export const ExpenseItem = memo(function ExpenseItem({
         </Text>
         {caption || marks || pending ? (
           <Text style={styles.meta} numberOfLines={1}>
-            {pending ? <Text style={styles.pending}>⏳ Not synced · </Text> : null}
+            {pending ? <Text style={styles.pending}>⏳ {t.expenses.notSynced} · </Text> : null}
             {marks}
             {caption}
           </Text>

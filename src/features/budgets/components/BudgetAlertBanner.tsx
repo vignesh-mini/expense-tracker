@@ -4,6 +4,7 @@ import { Text } from '@/components/Text';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatCurrency } from '@/utils/format';
 import type { BudgetLine } from '../types';
+import { useT } from '@/i18n';
 
 interface BudgetAlertBannerProps {
   /** already sorted worst-first by selectBudgetAlerts */
@@ -17,15 +18,16 @@ interface BudgetAlertBannerProps {
  * it without an `if`.
  */
 export function BudgetAlertBanner({ alerts, onPress }: BudgetAlertBannerProps) {
+  const t = useT();
   const worst = alerts[0];
   if (!worst) return null;
 
   const isOver = worst.status === 'over';
-  const title = `${isOver ? 'Over budget' : 'Close to your cap'}: ${worst.label}`;
+  const title = `${isOver ? t.budgetBanner.over : t.budgetBanner.close}: ${worst.label}`;
   const detail = isOver
-    ? `${formatCurrency(-worst.remaining)} over the ${formatCurrency(worst.limit)} cap`
-    : `${formatCurrency(worst.remaining)} left of ${formatCurrency(worst.limit)}`;
-  const more = alerts.length > 1 ? ` · ${alerts.length - 1} more` : '';
+    ? t.budgetBanner.overBy(formatCurrency(-worst.remaining), formatCurrency(worst.limit))
+    : t.budgetBanner.left(formatCurrency(worst.remaining), formatCurrency(worst.limit));
+  const more = alerts.length > 1 ? t.budgetBanner.more(alerts.length - 1) : '';
 
   return (
     <Pressable
