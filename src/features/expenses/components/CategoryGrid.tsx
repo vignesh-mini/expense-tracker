@@ -8,6 +8,7 @@ import type { CategoryOption } from '@/features/categories/selectors';
 import { colors, radius, spacing } from '@/theme';
 import { categoryFill } from '../categories';
 import type { ExpenseCategory } from '../types';
+import { useT } from '@/i18n';
 
 interface CategoryGridProps {
   label: string;
@@ -27,6 +28,7 @@ const VISIBLE = 8;
  * it is a component and not a block inside one screen.
  */
 export function CategoryGrid({ label, options, value, onChange }: CategoryGridProps) {
+  const t = useT();
   // Unfolded state is local: it resets when the form closes, which is what you want.
   const [expanded, setExpanded] = useState(false);
   const selectedIndex = options.findIndex((option) => option.id === value);
@@ -41,7 +43,7 @@ export function CategoryGrid({ label, options, value, onChange }: CategoryGridPr
         icon="grid-outline"
         action={
           options.length > VISIBLE
-            ? { label: showAll ? 'Show less' : 'View all', onPress: () => setExpanded(!showAll) }
+            ? { label: showAll ? t.grid.showLess : t.grid.viewAll, onPress: () => setExpanded(!showAll) }
             : undefined
         }
       />

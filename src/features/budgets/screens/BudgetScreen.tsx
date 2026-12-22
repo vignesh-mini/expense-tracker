@@ -22,6 +22,7 @@ import { currentMonthKey, formatCurrency, sanitizeAmountInput } from '@/utils/fo
 import { saveBudget, selectBudget, selectBudgetSaving } from '../budgetSlice';
 import { selectBudgetCategoryOptions } from '../selectors';
 import type { Budget } from '../types';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Budget'>;
 
@@ -66,6 +67,7 @@ export function BudgetScreen({ navigation }: Props) {
 }
 
 function BudgetForm({ budget, onSaved }: { budget: Budget; onSaved: () => void }) {
+  const t = useT();
   const dispatch = useAppDispatch();
   const dialog = useDialog();
   const saving = useAppSelector(selectBudgetSaving);
@@ -96,49 +98,47 @@ function BudgetForm({ budget, onSaved }: { budget: Budget; onSaved: () => void }
       }
       onSaved();
     } catch (error) {
-      void dialog.alert('Could not save', String(error), { tone: 'danger' });
+      void dialog.alert(t.common.couldNotSave, String(error), { tone: 'danger' });
     }
   }
 
   return (
     <Screen scroll edges={['bottom']}>
-      <Text style={styles.intro}>
-        Caps apply to every month. You get a warning at 80% and an alert the moment you go over.
-      </Text>
+      <Text style={styles.intro}>{t.budget.intro}</Text>
 
       <TextField
-        label="Monthly cap (living expenses)"
+        label={t.budget.monthlyCap}
         value={monthlyLimit}
         onChangeText={(text) => setMonthlyLimit(sanitizeAmountInput(text))}
         keyboardType="decimal-pad"
-        placeholder="No cap"
+        placeholder={t.budget.noCap}
       />
-      <Text style={styles.hint}>Spent so far this month: {formatCurrency(spentTotal)}</Text>
+      <Text style={styles.hint}>{t.budget.spentSoFar(formatCurrency(spentTotal))}</Text>
 
       {/* Lesson 27: the caps are one white card of 8.6-style rows, not lines on the page. */}
-      <Text style={styles.sectionLabel}>Category caps (optional)</Text>
+      <Text style={styles.sectionLabel}>{t.budget.categoryCaps}</Text>
       <View style={styles.card}>
         {options.map(({ id, meta }, index) => (
           <View key={id} style={[styles.row, index > 0 && styles.rowDivider]}>
             <IconTile icon={meta.icon} color={meta.color} tint={categoryFill(meta)} />
             <View style={styles.rowBody}>
               <Text style={styles.rowLabel}>{meta.label}</Text>
-              <Text style={styles.rowHint}>{formatCurrency(spentFor(id))} this month</Text>
+              <Text style={styles.rowHint}>{t.budget.thisMonth(formatCurrency(spentFor(id)))}</Text>
             </View>
             <TextInput
               value={limits[id] ?? ''}
               onChangeText={(text) => setLimits((prev) => ({ ...prev, [id]: sanitizeAmountInput(text) }))}
               keyboardType="decimal-pad"
-              placeholder="No cap"
+              placeholder={t.budget.noCap}
               placeholderTextColor={colors.textMuted}
               style={styles.rowInput}
-              accessibilityLabel={`${meta.label} cap`}
+              accessibilityLabel={t.budget.capLabel(meta.label)}
             />
           </View>
         ))}
       </View>
 
-      <Button title="Save budget" onPress={onSave} loading={saving} style={styles.save} />
+      <Button title={t.budget.save} onPress={onSave} loading={saving} style={styles.save} />
     </Screen>
   );
 }

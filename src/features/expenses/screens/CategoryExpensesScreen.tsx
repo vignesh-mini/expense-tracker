@@ -14,6 +14,7 @@ import { formatCurrency, formatDate, formatDayHeading, formatMonth } from '@/uti
 import { ExpenseItem } from '../components/ExpenseItem';
 import { selectCategorySectionsInPeriod, type ExpenseSection } from '../selectors';
 import type { Transaction } from '../types';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CategoryExpenses'>;
 type SectionHeaderInfo = { section: SectionListData<Transaction, ExpenseSection> };
@@ -37,6 +38,7 @@ const formatPeriod = (period: string) =>
  * with `navigation.setOptions` instead of the navigator guessing it.
  */
 export function CategoryExpensesScreen({ navigation, route }: Props) {
+  const t = useT();
   const { category, period } = route.params;
   const metaMap = useAppSelector(selectCategoryMetaMap);
   const meta = getCategoryMeta(metaMap, category);
@@ -102,8 +104,8 @@ export function CategoryExpensesScreen({ navigation, route }: Props) {
         ListEmptyComponent={
           <EmptyState
             icon={meta.icon}
-            title={`No ${meta.label} expenses`}
-            message={`Nothing in ${formatPeriod(period)} is filed under ${meta.label} any more.`}
+            title={t.categoryExpenses.emptyTitle(meta.label)}
+            message={t.categoryExpenses.emptyMessage(formatPeriod(period), meta.label)}
           />
         }
       />

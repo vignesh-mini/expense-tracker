@@ -19,6 +19,7 @@ import { formatCurrency, sanitizeAmountInput } from '@/utils/format';
 import { selectAccountsSaving, setCurrentBalances } from '../accountsSlice';
 import { isLiability, selectAccountBalances, type AccountBalance } from '../selectors';
 import { ACCOUNT_TYPE_META } from '../types';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SetBalances'>;
 
@@ -38,6 +39,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'SetBalances'>;
  * what a card statement prints.
  */
 export function SetBalancesScreen({ navigation }: Props) {
+  const t = useT();
   const dispatch = useAppDispatch();
   const dialog = useDialog();
   const toast = useToast();
@@ -74,10 +76,10 @@ export function SetBalancesScreen({ navigation }: Props) {
     try {
       const changed = await dispatch(setCurrentBalances(targets)).unwrap();
       release();
-      toast.show({ title: `${changed} ${changed === 1 ? 'balance' : 'balances'} updated`, icon: 'wallet-outline' });
+      toast.show({ title: t.setBalances.updated(changed), icon: 'wallet-outline' });
       navigation.goBack();
     } catch (error) {
-      void dialog.alert('Could not save', String(error), { tone: 'danger' });
+      void dialog.alert(t.common.couldNotSave, String(error), { tone: 'danger' });
     }
   }
 
@@ -106,16 +108,13 @@ export function SetBalancesScreen({ navigation }: Props) {
 
   return (
     <Screen scroll edges={['bottom']}>
-      <Text style={styles.intro}>
-        Type what your bank app, wallet or card statement shows right now. The app works out the starting balance; your
-        entries stay exactly as they are. Leave a field empty to keep that account as it is.
-      </Text>
+      <Text style={styles.intro}>{t.setBalances.intro}</Text>
 
-      {holdings.length > 0 ? <Card title="Money you hold · balance now">{holdings.map(renderRow)}</Card> : null}
-      {cards.length > 0 ? <Card title="Credit cards · owed now">{cards.map(renderRow)}</Card> : null}
+      {holdings.length > 0 ? <Card title={t.setBalances.holdings}>{holdings.map(renderRow)}</Card> : null}
+      {cards.length > 0 ? <Card title={t.setBalances.cards}>{cards.map(renderRow)}</Card> : null}
 
       <Button
-        title={filled.length > 1 ? `Save ${filled.length} balances` : 'Save balance'}
+        title={filled.length > 1 ? t.setBalances.saveMany(filled.length) : t.setBalances.saveOne}
         icon="checkmark"
         iconPosition="left"
         onPress={onSave}
@@ -145,12 +144,13 @@ function BalanceRow({
   inputRef: (input: TextInputRef | null) => void;
   onSubmit: () => void;
 }) {
+  const t = useT();
   const meta = ACCOUNT_TYPE_META[row.account.type];
   const card = isLiability(row.account);
   // What the app shows today, in the same words the field asks for.
   const shows = card
-    ? `App shows owed ${formatCurrency(Math.max(0, -row.balance))}`
-    : `App shows ${formatCurrency(row.balance)}`;
+    ? t.setBalances.showsOwed(formatCurrency(Math.max(0, -row.balance)))
+    : t.setBalances.shows(formatCurrency(row.balance));
   const suspicious = !card && row.balance < 0;
   return (
     <View style={[styles.row, !first && styles.divider]}>
@@ -174,7 +174,7 @@ function BalanceRow({
         submitBehavior={last ? 'blurAndSubmit' : 'submit'}
         onSubmitEditing={onSubmit}
         style={styles.input}
-        accessibilityLabel={`${row.account.name}, ${card ? 'amount owed now' : 'balance now'}`}
+        accessibilityLabel={card ? t.setBalances.owedNow(row.account.name) : t.setBalances.balanceNow(row.account.name)}
       />
     </View>
   );

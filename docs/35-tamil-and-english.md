@@ -38,7 +38,9 @@ Round 2, after the first device check: Insights (period switch, cash-flow card, 
 
 **Stored English titles.** An entry saved without a name stored its category's ENGLISH label as its title, so a Tamil row read "Other" over "மற்றவை". `displayTitle(title, category, meta)` in `categories/selectors.ts` shows a title that is empty or exactly the built-in English label as the category's label in the current language; anything the user typed is shown as typed. Data is not rewritten: the fix is in display, so switching back to English shows "Other" again.
 
-Still English (next batches): stack header titles in `RootNavigator`, Accounts/Set balances/Add account, Categories screen, Budget, Recurring, Loans, Goals, Reports, Import and Add many, Backup and Data tools, Household, Profile and Delete account, Login and Sign up, `'Living expenses'` in budget lines, and notification texts already stored in the tray (they were written in English when raised).
+Batch B: every stack header title (`RootNavigator` reads `t.nav`, including the screens of later batches), Accounts, Set balances, Add/Edit account, Categories, Budget (form, progress rows, and `'Living expenses'`, which is built INSIDE `selectBudgetLines`, so that selector now takes `selectLanguage` as an input), category drill-down, the category grid, the goal picker, Add many and Import from notes. Two lint warnings were real bugs: a `useLayoutEffect` that sets a header button with `t.common.add` must list `t` in its dependencies, or the button keeps the old language after a switch.
+
+Still English (next batches): Recurring, Loans, Goals, Reports, Backup and Data tools, Household, Profile and Delete account, Login and Sign up; the notes parser's warnings; and notification texts already stored in the tray (they were written in English when raised).
 
 ## Testing
 

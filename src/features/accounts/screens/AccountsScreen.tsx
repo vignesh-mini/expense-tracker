@@ -16,11 +16,13 @@ import { colors, radius, spacing, typography } from '@/theme';
 import { formatCurrency, formatCurrencyShort, formatSignedCurrency } from '@/utils/format';
 import { isLiability, selectAccountBalances, selectNetWorth, type AccountBalance } from '../selectors';
 import { ACCOUNT_TYPE_META } from '../types';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Accounts'>;
 
 /** Net worth on top, then every account with its derived balance in one card; Add lives in the header. */
 export function AccountsScreen({ navigation }: Props) {
+  const t = useT();
   const rows = useAppSelector(selectAccountBalances);
   const netWorth = useAppSelector(selectNetWorth);
   const loading = useAppSelector(selectAccountsLoading);
@@ -34,16 +36,16 @@ export function AccountsScreen({ navigation }: Props) {
     navigation.setOptions({
       headerRight: () => (
         <Button
-          title="Add"
+          title={t.common.add}
           icon="add"
           iconPosition="left"
           size="xs"
-          accessibilityLabel="Add account"
+          accessibilityLabel={t.nav.addAccount}
           onPress={() => navigation.navigate('AddEditAccount')}
         />
       ),
     });
-  }, [navigation]);
+  }, [navigation, t]);
 
   // First load (lesson 26): the same layout in grey, so nothing jumps when the data lands.
   if (loading) {
@@ -58,19 +60,17 @@ export function AccountsScreen({ navigation }: Props) {
   return (
     <Screen scroll edges={['bottom']}>
       <PrimaryGradient style={styles.hero}>
-        <Text style={styles.heroLabel}>Net worth</Text>
+        <Text style={styles.heroLabel}>{t.accountsScreen.netWorth}</Text>
         <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit>
           {formatCurrency(netWorth)}
         </Text>
-        <Text style={styles.heroMeta}>
-          {rows.length} {rows.length === 1 ? 'account' : 'accounts'} · balances minus what you owe on cards
-        </Text>
+        <Text style={styles.heroMeta}>{t.accountsScreen.heroMeta(rows.length)}</Text>
       </PrimaryGradient>
 
       {/* The fix for a wrong-looking balance: type what the bank app says now (SetBalancesScreen). */}
       {rows.length > 0 ? (
         <Button
-          title="Set today's balances"
+          title={t.accountsScreen.setBalances}
           icon="create-outline"
           iconPosition="left"
           size="sm"
@@ -84,10 +84,17 @@ export function AccountsScreen({ navigation }: Props) {
         <>
           <EmptyState
             icon="wallet-outline"
-            title="No accounts yet"
-            message="Add Cash, your bank and any cards. Each expense and income can then say where the money moved."
+            title={t.accountsScreen.emptyTitle}
+            message={t.accountsScreen.emptyMessage}
           />
-          <Button title="Add account" icon="add" iconPosition="left" size="sm" onPress={add} style={styles.emptyAdd} />
+          <Button
+            title={t.nav.addAccount}
+            icon="add"
+            iconPosition="left"
+            size="sm"
+            onPress={add}
+            style={styles.emptyAdd}
+          />
         </>
       ) : (
         // One white card, rows divided by hairlines (audit M15), the way Settings reads.
@@ -119,6 +126,7 @@ function AccountRow({
   /** a card with dues gets a Pay chip; the owed amount then moves into the caption */
   onPay?: () => void;
 }) {
+  const t = useT();
   const meta = ACCOUNT_TYPE_META[row.account.type];
   const owed = isLiability(row.account) && row.balance < 0;
   // A bank or cash account below zero is overdrawn: show the minus and say so.
@@ -131,23 +139,33 @@ function AccountRow({
       title={row.account.name}
       caption={
         owed && onPay
-          ? `${meta.label} · owed ${formatCurrency(-row.balance)}`
-          : `${meta.label} · in ${formatCurrencyShort(row.inflow)} · out ${formatCurrencyShort(row.outflow)}`
+          ? t.accountsScreen.owedCaption(t.accountTypes[row.account.type], formatCurrency(-row.balance))
+          : t.accountsScreen.flowCaption(
+              t.accountTypes[row.account.type],
+              formatCurrencyShort(row.inflow),
+              formatCurrencyShort(row.outflow),
+            )
       }
       // The peach badge says WHY the amount is red, in the row's own words.
-      badge={owed ? { label: 'Owed', tint: 'peach' } : overdrawn ? { label: 'Overdrawn', tint: 'peach' } : undefined}
+      badge={
+        owed
+          ? { label: t.accountsScreen.owed, tint: 'peach' }
+          : overdrawn
+            ? { label: t.accountsScreen.overdrawn, tint: 'peach' }
+            : undefined
+      }
       value={overdrawn ? formatSignedCurrency(row.balance, 'out') : formatCurrency(Math.abs(row.balance))}
       valueTone={owed || overdrawn ? 'danger' : 'default'}
       // ListRow's right slot holds ONE thing (lesson 32): for a card with dues, the Pay chip wins.
       right={
         owed && onPay ? (
           <Button
-            title="Pay"
+            title={t.accountsScreen.pay}
             icon="arrow-forward"
             iconPosition="left"
             size="xs"
             variant="secondary"
-            accessibilityLabel={`Pay ${row.account.name} bill`}
+            accessibilityLabel={t.accountsScreen.payLabel(row.account.name)}
             onPress={onPay}
           />
         ) : undefined

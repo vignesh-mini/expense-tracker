@@ -35,6 +35,7 @@ import { DeleteAccountScreen } from '@/features/profile/screens/DeleteAccountScr
 import { ProfileScreen } from '@/features/profile/screens/ProfileScreen';
 import { AppTabs } from './AppTabs';
 import type { RootStackParamList } from './types';
+import { useT } from '@/i18n';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -73,11 +74,13 @@ export function RootNavigator() {
   // Lesson 23: restore the offline cache for the signed-in user and keep it written.
   useOfflineCache();
   const status = useAppSelector(selectAuthStatus);
+  // Lesson 35: every stack header title comes from the dictionary.
+  const t = useT();
 
   // Firebase has not restored the session yet: show a splash instead of
   // flashing the login screen at an already-signed-in user.
   if (status === 'checking') {
-    return <LoadingScreen message="Checking your session..." />;
+    return <LoadingScreen message={t.nav.checkingSession} />;
   }
 
   return (
@@ -109,7 +112,7 @@ export function RootNavigator() {
               options={({ route, navigation }) => ({
                 presentation: 'modal',
                 // The form refines this with setOptions once the user picks a kind.
-                title: route.params?.expenseId ? 'Edit transaction' : 'Add expense',
+                title: route.params?.expenseId ? t.nav.editTransaction : t.form.titles.expense,
                 headerLeft: () => <HeaderClose onPress={navigation.goBack} />,
               })}
             />
@@ -118,53 +121,65 @@ export function RootNavigator() {
               component={AddMultipleExpensesScreen}
               options={({ navigation }) => ({
                 presentation: 'modal',
-                title: 'Add many expenses',
+                title: t.nav.addMany,
                 headerLeft: () => <HeaderClose onPress={navigation.goBack} />,
               })}
             />
-            <Stack.Screen name="Budget" component={BudgetScreen} options={{ title: 'Monthly budget' }} />
-            <Stack.Screen name="Categories" component={CategoriesScreen} options={{ title: 'Categories' }} />
+            <Stack.Screen name="Budget" component={BudgetScreen} options={{ title: t.nav.budget }} />
+            <Stack.Screen name="Categories" component={CategoriesScreen} options={{ title: t.nav.categories }} />
             <Stack.Screen
               name="ImportExpenses"
               component={ImportExpensesScreen}
-              options={{ title: 'Import from notes' }}
+              options={{ title: t.nav.importNotes }}
             />
             {/* The real title (the category's label) is set by the screen itself via setOptions. */}
-            <Stack.Screen name="CategoryExpenses" component={CategoryExpensesScreen} options={{ title: 'Expenses' }} />
-            <Stack.Screen name="Accounts" component={AccountsScreen} options={{ title: 'Accounts' }} />
-            <Stack.Screen name="SetBalances" component={SetBalancesScreen} options={{ title: 'Set balances' }} />
-            <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notifications' }} />
+            <Stack.Screen
+              name="CategoryExpenses"
+              component={CategoryExpensesScreen}
+              options={{ title: t.nav.expenses }}
+            />
+            <Stack.Screen name="Accounts" component={AccountsScreen} options={{ title: t.nav.accounts }} />
+            <Stack.Screen name="SetBalances" component={SetBalancesScreen} options={{ title: t.nav.setBalances }} />
+            <Stack.Screen
+              name="Notifications"
+              component={NotificationsScreen}
+              options={{ title: t.nav.notifications }}
+            />
             {/* The same words as the Settings row that opens it (audit L11). */}
-            <Stack.Screen name="Recurring" component={RecurringScreen} options={{ title: 'Recurring & reminders' }} />
+            <Stack.Screen name="Recurring" component={RecurringScreen} options={{ title: t.nav.recurring }} />
             <Stack.Screen
               name="AddEditRecurring"
               component={AddEditRecurringScreen}
-              options={({ route }) => ({ title: route.params?.ruleId ? 'Edit rule' : 'New rule' })}
+              options={({ route }) => ({ title: route.params?.ruleId ? t.nav.editRule : t.nav.newRule })}
             />
-            <Stack.Screen name="Loans" component={LoansScreen} options={{ title: 'Loans & debts' }} />
+            <Stack.Screen name="Loans" component={LoansScreen} options={{ title: t.nav.loans }} />
             {/* The real title (the loan's name) is set by the screen itself via setOptions. */}
-            <Stack.Screen name="LoanDetail" component={LoanDetailScreen} options={{ title: 'Loan' }} />
+            <Stack.Screen name="LoanDetail" component={LoanDetailScreen} options={{ title: t.nav.loan }} />
             <Stack.Screen
               name="AddEditLoan"
               component={AddEditLoanScreen}
-              options={({ route }) => ({ title: route.params?.loanId ? 'Edit loan' : 'New loan' })}
+              options={({ route }) => ({ title: route.params?.loanId ? t.nav.editLoan : t.nav.newLoan })}
             />
-            <Stack.Screen name="DataTools" component={DataToolsScreen} options={{ title: 'Data tools' }} />
-            <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: 'Savings goals' }} />
-            <Stack.Screen name="Reports" component={ReportsScreen} options={{ title: 'Reports & export' }} />
-            <Stack.Screen name="Backup" component={BackupScreen} options={{ title: 'Backup & restore' }} />
-            <Stack.Screen name="Household" component={HouseholdScreen} options={{ title: 'Household' }} />
-            <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profile' }} />
-            <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: 'Delete account' }} />
+            <Stack.Screen name="DataTools" component={DataToolsScreen} options={{ title: t.nav.dataTools }} />
+            <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: t.nav.goals }} />
+            <Stack.Screen name="Reports" component={ReportsScreen} options={{ title: t.nav.reports }} />
+            <Stack.Screen name="Backup" component={BackupScreen} options={{ title: t.nav.backup }} />
+            <Stack.Screen name="Household" component={HouseholdScreen} options={{ title: t.nav.household }} />
+            <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: t.nav.profile }} />
+            <Stack.Screen
+              name="DeleteAccount"
+              component={DeleteAccountScreen}
+              options={{ title: t.nav.deleteAccount }}
+            />
             <Stack.Screen
               name="AddEditGoal"
               component={AddEditGoalScreen}
-              options={({ route }) => ({ title: route.params?.goalId ? 'Edit goal' : 'New goal' })}
+              options={({ route }) => ({ title: route.params?.goalId ? t.nav.editGoal : t.nav.newGoal })}
             />
             <Stack.Screen
               name="AddEditAccount"
               component={AddEditAccountScreen}
-              options={({ route }) => ({ title: route.params?.accountId ? 'Edit account' : 'Add account' })}
+              options={({ route }) => ({ title: route.params?.accountId ? t.nav.editAccount : t.nav.addAccount })}
             />
           </Stack.Group>
         )}

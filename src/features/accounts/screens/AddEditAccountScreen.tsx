@@ -18,11 +18,13 @@ import { sanitizeAmountInput } from '@/utils/format';
 import { addAccount, deleteAccount, selectAccountsSaving, updateAccount } from '../accountsSlice';
 import { selectAccountById } from '../selectors';
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_META, type AccountInput, type AccountType } from '../types';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditAccount'>;
 
 /** Add or edit one account: a name, a type tile, and the balance you started tracking from. */
 export function AddEditAccountScreen({ route, navigation }: Props) {
+  const t = useT();
   const accountId = route.params?.accountId;
   const existing = useAppSelector((state) => (accountId ? selectAccountById(state, accountId) : undefined));
   const saving = useAppSelector(selectAccountsSaving);
@@ -45,7 +47,7 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
 
   function validate(): AccountInput | null {
     if (!name.trim()) {
-      setNameError('Give the account a name');
+      setNameError(t.accountForm.nameMissing);
       return null;
     }
     setNameError(null);
@@ -61,10 +63,10 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
       else await dispatch(addAccount(input)).unwrap();
       releaseGuard(); // saved: this exit must not ask
       // "That worked", quietly (lesson 32): the form closes and the toast confirms it over the list.
-      toast.show({ title: 'Saved', detail: input.name });
+      toast.show({ title: t.accountForm.saved, detail: input.name });
       navigation.goBack();
     } catch (error) {
-      void dialog.alert('Could not save', String(error), { tone: 'danger' });
+      void dialog.alert(t.common.couldNotSave, String(error), { tone: 'danger' });
     }
   }
 
@@ -78,17 +80,10 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
 
   async function onDelete() {
     if (!accountId) return;
-    const uses = [
-      usedByEntries > 0 && `${usedByEntries} ${usedByEntries === 1 ? 'transaction' : 'transactions'}`,
-      usedByRules > 0 && `${usedByRules} recurring ${usedByRules === 1 ? 'rule' : 'rules'}`,
-    ].filter((item): item is string => Boolean(item));
     const confirmed = await dialog.confirm({
-      title: 'Delete this account?',
-      message:
-        uses.length > 0
-          ? `${uses.join(' and ')} use this account. They stay, but show "Unknown account" and stop counting towards any balance until you edit them.`
-          : 'Nothing uses this account yet, so nothing else changes.',
-      confirmLabel: 'Delete',
+      title: t.accountForm.deleteTitle,
+      message: t.accountForm.usedBy(usedByEntries, usedByRules),
+      confirmLabel: t.common.delete,
       destructive: true,
       icon: 'trash-outline',
     });
@@ -96,27 +91,27 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
     try {
       await dispatch(deleteAccount(accountId)).unwrap();
       releaseGuard();
-      toast.show({ title: 'Deleted', detail: existing?.name, icon: 'trash-outline', tint: 'peach' });
+      toast.show({ title: t.form.deleted, detail: existing?.name, icon: 'trash-outline', tint: 'peach' });
       navigation.goBack();
     } catch (error) {
-      void dialog.alert('Could not delete', String(error), { tone: 'danger' });
+      void dialog.alert(t.common.couldNotDelete, String(error), { tone: 'danger' });
     }
   }
 
   return (
     <Screen scroll edges={['bottom']}>
       <TextField
-        label="Name"
+        label={t.accountForm.name}
         labelIcon="pricetag-outline"
         value={name}
         onChangeText={setName}
         error={nameError ?? undefined}
-        placeholder="e.g. SBI savings, Wallet cash"
+        placeholder={t.accountForm.placeholder}
         autoFocus={!accountId}
         returnKeyType="done"
       />
 
-      <Text style={styles.label}>Type</Text>
+      <Text style={styles.label}>{t.accountForm.type}</Text>
       <View style={styles.grid}>
         {ACCOUNT_TYPES.map((key) => {
           const meta = ACCOUNT_TYPE_META[key];
@@ -133,7 +128,7 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
               style={styles.tile}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              accessibilityLabel={meta.label}
+              accessibilityLabel={t.accountTypes[key]}
             >
               <IconTile icon={meta.icon} active={selected} color={meta.color} size={50} iconSize={24} />
               <Text
@@ -141,7 +136,7 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
                 numberOfLines={1}
                 adjustsFontSizeToFit
               >
-                {meta.label}
+                {t.accountTypes[key]}
               </Text>
             </Pressable>
           );
@@ -149,7 +144,7 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
       </View>
 
       <TextField
-        label={type === 'card' ? 'Amount owed when you started' : 'Opening balance'}
+        label={type === 'card' ? t.accountForm.openingOwed : t.accountForm.opening}
         labelIcon="wallet-outline"
         value={opening}
         onChangeText={(text) => setOpening(sanitizeAmountInput(text))}
@@ -162,21 +157,17 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
             onPress={() => setNegative((current) => !current)}
             style={styles.signButton}
             accessibilityRole="button"
-            accessibilityLabel={negative ? 'Make the opening balance positive' : 'Make the opening balance negative'}
+            accessibilityLabel={negative ? t.accountForm.makePositive : t.accountForm.makeNegative}
           >
             <Text style={styles.sign}>{negative ? '−' : '+'}</Text>
           </Pressable>
         }
       />
-      <Text style={styles.hint}>
-        {type === 'card'
-          ? 'Card balances are what you owe; the app shows them in red. Tap the sign to make the opening amount negative.'
-          : 'The balance on the day you started tracking. Everything after this is worked out from your transactions.'}
-      </Text>
+      <Text style={styles.hint}>{type === 'card' ? t.accountForm.cardHint : t.accountForm.hint}</Text>
 
       <View style={styles.footer}>
         <Button
-          title={accountId ? 'Save changes' : 'Add account'}
+          title={accountId ? t.common.saveChanges : t.nav.addAccount}
           icon={accountId ? 'checkmark' : 'add'}
           iconPosition="left"
           onPress={onSave}
@@ -186,7 +177,7 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
         {accountId ? (
           <View style={styles.extras}>
             <Button
-              title="Delete"
+              title={t.common.delete}
               size="sm"
               variant="danger"
               icon="trash-outline"

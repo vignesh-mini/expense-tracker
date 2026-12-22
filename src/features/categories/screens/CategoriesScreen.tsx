@@ -17,6 +17,7 @@ import { colors, spacing, typography } from '@/theme';
 import { selectCategorySaving, setCategoryHidden } from '../categoriesSlice';
 import { NewCategoryPanel } from '../components/NewCategoryPanel';
 import { selectAllCategoryOptions, selectHiddenCategoryIds, type CategoryOption } from '../selectors';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Categories'>;
 
@@ -31,6 +32,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Categories'>;
  * picker's escape hatch and the door to creating a category, so it always stays.
  */
 export function CategoriesScreen({ navigation }: Props) {
+  const t = useT();
   const dispatch = useAppDispatch();
   const dialog = useDialog();
   const toast = useToast();
@@ -49,16 +51,16 @@ export function CategoriesScreen({ navigation }: Props) {
     navigation.setOptions({
       headerRight: () => (
         <Button
-          title="Add"
+          title={t.common.add}
           icon="add"
           iconPosition="left"
           size="xs"
-          accessibilityLabel="Add category"
+          accessibilityLabel={t.categoriesScreen.addLabel}
           onPress={() => setAdding(true)}
         />
       ),
     });
-  }, [navigation]);
+  }, [navigation, t]);
 
   async function toggle(option: CategoryOption, hide: boolean) {
     try {
@@ -66,15 +68,15 @@ export function CategoriesScreen({ navigation }: Props) {
       toast.show(
         hide
           ? {
-              title: `${option.meta.label} removed`,
-              detail: 'Old entries keep it',
+              title: t.categoriesScreen.removed(option.meta.label),
+              detail: t.categoriesScreen.oldKeep,
               icon: 'eye-off-outline',
               tint: 'neutral',
             }
-          : { title: `${option.meta.label} is back`, icon: 'pricetag-outline' },
+          : { title: t.categoriesScreen.back(option.meta.label), icon: 'pricetag-outline' },
       );
     } catch (error) {
-      void dialog.alert('Could not update', String(error), { tone: 'danger' });
+      void dialog.alert(t.common.couldNotUpdate, String(error), { tone: 'danger' });
     }
   }
 
@@ -89,24 +91,24 @@ export function CategoriesScreen({ navigation }: Props) {
 
   return (
     <Screen scroll edges={['bottom']}>
-      <Text style={styles.intro}>
-        Remove the categories you never use so the picker stays short. Your old entries keep their category, and you can
-        restore it any time. Shared with everyone on this ledger.
-      </Text>
+      <Text style={styles.intro}>{t.categoriesScreen.intro}</Text>
 
       {adding ? (
         <NewCategoryPanel
-          title="New category"
-          hint="Name it and pick an icon. A removed category with the same name comes back instead."
+          title={t.categoriesScreen.newTitle}
+          hint={t.categoriesScreen.newHint}
           style={styles.panel}
           onCreated={(_id, restored) => {
             setAdding(false);
-            toast.show({ title: restored ? 'Category restored' : 'Category added', icon: 'pricetag-outline' });
+            toast.show({
+              title: restored ? t.categoriesScreen.restoredToast : t.categoriesScreen.addedToast,
+              icon: 'pricetag-outline',
+            });
           }}
         />
       ) : null}
 
-      <Card title={`In the picker · ${shown.length}`}>
+      <Card title={t.categoriesScreen.inPicker(shown.length)}>
         {shown.map((option, index) => (
           <CategoryRow
             key={option.id}
@@ -120,7 +122,7 @@ export function CategoriesScreen({ navigation }: Props) {
       </Card>
 
       {removed.length > 0 ? (
-        <Card title={`Removed · ${removed.length}`}>
+        <Card title={t.categoriesScreen.removedCard(removed.length)}>
           {removed.map((option, index) => (
             <CategoryRow
               key={option.id}
@@ -135,9 +137,7 @@ export function CategoriesScreen({ navigation }: Props) {
         </Card>
       ) : null}
 
-      <Text style={styles.footnote}>
-        {'"Other" always stays in the picker; pick it to create a category on the spot.'}
-      </Text>
+      <Text style={styles.footnote}>{t.categoriesScreen.footnote}</Text>
     </Screen>
   );
 }
@@ -158,24 +158,25 @@ function CategoryRow({
   disabled: boolean;
   onAction: () => void;
 }) {
+  const t = useT();
   return (
     <ListRow
       icon={option.meta.icon}
       color={option.meta.color}
       tint={categoryFill(option.meta)}
       title={option.meta.label}
-      caption={option.custom ? 'Yours' : 'Built-in'}
+      caption={option.custom ? t.categoriesScreen.yours : t.categoriesScreen.builtIn}
       first={first}
       dim={dim}
       right={
         <Button
-          title={action}
+          title={action === 'Remove' ? t.categoriesScreen.remove : t.categoriesScreen.restore}
           icon={action === 'Remove' ? 'remove-circle-outline' : 'arrow-undo-outline'}
           iconPosition="left"
           size="xs"
           variant="secondary"
           disabled={disabled}
-          accessibilityLabel={`${action} ${option.meta.label}`}
+          accessibilityLabel={`${action === 'Remove' ? t.categoriesScreen.remove : t.categoriesScreen.restore} ${option.meta.label}`}
           onPress={onAction}
         />
       }

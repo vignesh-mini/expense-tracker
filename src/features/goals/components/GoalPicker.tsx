@@ -8,6 +8,7 @@ import { FieldLabel } from '@/components/FieldLabel';
 import { Gradient } from '@/components/Gradient';
 import { colors, radius, spacing, typography } from '@/theme';
 import { selectGoals } from '../goalsSlice';
+import { useT } from '@/i18n';
 
 interface GoalPickerProps {
   value: string | null;
@@ -20,14 +21,20 @@ interface GoalPickerProps {
  * account picker, including the trailing "Add" chip for first-time users.
  */
 export function GoalPicker({ value, onChange }: GoalPickerProps) {
+  const t = useT();
   const navigation = useNavigation();
   const goals = useAppSelector(selectGoals).filter((goal) => !goal.closed || goal.id === value);
 
   return (
     <View style={styles.wrapper}>
-      <FieldLabel text="Towards a goal" icon="flag-outline" />
+      <FieldLabel text={t.goals.towards} icon="flag-outline" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        <Chip label="None" icon="remove-circle-outline" selected={value === null} onPress={() => onChange(null)} />
+        <Chip
+          label={t.common.none}
+          icon="remove-circle-outline"
+          selected={value === null}
+          onPress={() => onChange(null)}
+        />
         {goals.map((goal) => (
           <Chip
             key={goal.id}
@@ -38,7 +45,13 @@ export function GoalPicker({ value, onChange }: GoalPickerProps) {
             onPress={() => onChange(goal.id)}
           />
         ))}
-        <Chip label="Add" icon="add" selected={false} onPress={() => navigation.navigate('AddEditGoal')} dashed />
+        <Chip
+          label={t.common.add}
+          icon="add"
+          selected={false}
+          onPress={() => navigation.navigate('AddEditGoal')}
+          dashed
+        />
       </ScrollView>
     </View>
   );

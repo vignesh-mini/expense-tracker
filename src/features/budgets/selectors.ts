@@ -11,6 +11,8 @@ import { selectMonthTotal, selectMonthTotalsByCategory } from '@/features/expens
 import { colors } from '@/theme';
 import { selectBudget } from './budgetSlice';
 import { WARNING_RATIO, type BudgetKey, type BudgetLine, type BudgetStatus } from './types';
+import { selectLanguage } from '@/i18n/languageSlice';
+import { stringsFor } from '@/i18n/locale';
 
 function statusFor(spent: number, limit: number): BudgetStatus {
   if (spent > limit) return 'over';
@@ -45,12 +47,13 @@ export const selectHasBudget = createSelector(
  */
 export const selectBudgetLines = createSelector(
   // ALL options: a cap on a category the user later removed from the pickers still counts.
-  [selectBudget, selectMonthTotal, selectMonthTotalsByCategory, selectAllCategoryOptions],
-  (budget, monthTotal, byCategory, options): BudgetLine[] => {
+  [selectBudget, selectMonthTotal, selectMonthTotalsByCategory, selectAllCategoryOptions, selectLanguage],
+  (budget, monthTotal, byCategory, options, language): BudgetLine[] => {
     const lines: BudgetLine[] = [];
     if (budget.monthlyLimit) {
       // "Living expenses" since lesson 21: savings and investments are set aside, not spent.
-      lines.push(toLine('total', 'Living expenses', colors.primary, budget.monthlyLimit, monthTotal));
+      // Lesson 35: the label is built here, so the selector takes the language as an input.
+      lines.push(toLine('total', stringsFor(language).budget.living, colors.primary, budget.monthlyLimit, monthTotal));
     }
     for (const { id, meta } of options) {
       const limit = budget.categoryLimits[id];

@@ -17,6 +17,7 @@ import { fonts, colors, radius, spacing, typography } from '@/theme';
 import { formatCurrency, formatDate, formatMonth } from '@/utils/format';
 import { importExpenses, selectExpenseItems, selectExpensesMutating } from '../expensesSlice';
 import { parseExpenseNotes, planImport } from '../importParser';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ImportExpenses'>;
 
@@ -35,6 +36,7 @@ Total -- 409`;
  * title) are REPLACED rather than added again, and the preview says which.
  */
 export function ImportExpensesScreen({ navigation }: Props) {
+  const t = useT();
   const dispatch = useAppDispatch();
   const dialog = useDialog();
   const toast = useToast();
@@ -61,31 +63,29 @@ export function ImportExpensesScreen({ navigation }: Props) {
     try {
       const items = result.items.map((item) => ({ ...item, accountId }));
       const outcome = await dispatch(importExpenses(items)).unwrap();
-      const where = result.month ? ` in ${formatMonth(result.month)}` : '';
+      const where = result.month ? t.importNotes.inMonth(formatMonth(result.month)) : '';
       // Lesson 32: a success needs no OK tap. The toast floats above the list the user lands on.
       toast.show({
-        title: 'Imported',
-        detail: `${outcome.added.length} added, ${outcome.updated.length} replaced${where}`,
+        title: t.importNotes.done,
+        detail: t.importNotes.detail(outcome.added.length, outcome.updated.length, where),
         icon: 'cloud-done-outline',
       });
       navigation.goBack();
     } catch (error) {
-      void dialog.alert('Import failed', String(error), { tone: 'danger' });
+      void dialog.alert(t.importNotes.failed, String(error), { tone: 'danger' });
     }
   }
 
   return (
     <Screen scroll edges={['bottom']}>
-      <Card title="Paste your notes">
-        <Text style={styles.hint}>
-          {'One line per expense as "title -- amount", under a day header like "Dec --> 5".'}
-        </Text>
+      <Card title={t.importNotes.pasteTitle}>
+        <Text style={styles.hint}>{t.importNotes.pasteHint}</Text>
         <Text style={styles.example}>{EXAMPLE}</Text>
         <TextInput
           value={text}
           onChangeText={setText}
           multiline
-          placeholder="Paste here"
+          placeholder={t.importNotes.pastePlaceholder}
           placeholderTextColor={colors.textMuted}
           style={styles.input}
           autoCapitalize="none"
@@ -97,16 +97,16 @@ export function ImportExpensesScreen({ navigation }: Props) {
 
       {/* No card title: the picker carries its own label, and "Account" above it said it twice (audit L12). */}
       <Card>
-        <AccountPicker label="Every imported entry is paid from" value={accountId} onChange={setAccountId} allowNone />
+        <AccountPicker label={t.importNotes.paidFrom} value={accountId} onChange={setAccountId} allowNone />
       </Card>
 
       {text.trim() ? (
-        <Card title="Preview">
+        <Card title={t.importNotes.preview}>
           <Text style={styles.summary}>
-            {plan.adds.length} new · {plan.updates.length} replace existing
+            {t.importNotes.counts(plan.adds.length, plan.updates.length)}
             {result.month ? ` · ${formatMonth(result.month)}` : ''}
           </Text>
-          <Text style={styles.summaryTotal}>{formatCurrency(result.total)} in total</Text>
+          <Text style={styles.summaryTotal}>{t.importNotes.inTotal(formatCurrency(result.total))}</Text>
 
           {result.warnings.map((warning, index) => (
             <Text key={index} style={styles.warning}>
@@ -128,20 +128,18 @@ export function ImportExpensesScreen({ navigation }: Props) {
                     {meta.label} · {formatDate(item.date)}
                   </Text>
                 </View>
-                {replaces ? <Text style={styles.replaceTag}>replace</Text> : null}
+                {replaces ? <Text style={styles.replaceTag}>{t.importNotes.replace}</Text> : null}
                 <Text style={styles.rowAmount}>{formatCurrency(item.amount)}</Text>
               </View>
             );
           })}
 
-          <Text style={styles.footnote}>
-            Categories are guesses. Tap any expense in the list afterwards to change it.
-          </Text>
+          <Text style={styles.footnote}>{t.importNotes.footnote}</Text>
         </Card>
       ) : null}
 
       <Button
-        title={result.items.length > 0 ? `Import ${result.items.length} expenses` : 'Import'}
+        title={result.items.length > 0 ? t.importNotes.importN(result.items.length) : t.importNotes.import}
         onPress={onImport}
         loading={mutating}
         disabled={result.items.length === 0}

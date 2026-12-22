@@ -27,6 +27,7 @@ import { CategoryChoices, CategoryPill } from '../components/CategoryDropdown';
 import { DayChips } from '../components/DayChips';
 import { addExpenses, selectExpensesMutating } from '../expensesSlice';
 import type { ExpenseCategory, TransactionInput } from '../types';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddMultipleExpenses'>;
 
@@ -63,6 +64,7 @@ const newRow = (key: number, category: ExpenseCategory = 'food', autoFocus = fal
  * because meals, fruits and groceries usually come in runs.
  */
 export function AddMultipleExpensesScreen({ navigation }: Props) {
+  const t = useT();
   const dispatch = useAppDispatch();
   const dialog = useDialog();
   const toast = useToast();
@@ -99,21 +101,21 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
   const total = ready.reduce((sum, row) => sum + Number(row.amount), 0);
 
   // Ten typed lines must not vanish on a stray Back press.
-  const releaseGuard = useUnsavedGuard(filled.length > 0, 'list of expenses');
+  const releaseGuard = useUnsavedGuard(filled.length > 0, t.addMany.unsaved);
 
   async function onSave() {
     if (!isValidISODate(date)) {
-      void dialog.alert('Pick a valid date', 'Choose the day these expenses happened.', { tone: 'warning' });
+      void dialog.alert(t.addMany.badDateTitle, t.addMany.badDateMessage, { tone: 'warning' });
       return;
     }
     if (filled.length === 0) {
-      void dialog.alert('Nothing to save', 'Fill in at least one line with an amount.', { tone: 'info' });
+      void dialog.alert(t.addMany.nothingTitle, t.addMany.nothingMessage, { tone: 'info' });
       return;
     }
     const invalid = filled.filter((row) => !isValid(row));
     setSubmitted(true);
     if (invalid.length > 0) {
-      void dialog.alert('Some lines are incomplete', 'Every line you started needs an amount greater than 0.', {
+      void dialog.alert(t.addMany.incompleteTitle, t.addMany.incompleteMessage, {
         tone: 'warning',
       });
       return;
@@ -139,10 +141,10 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
       navigation.goBack();
       // The confirmation names the count, since that is what this sheet is for (lesson 32).
       toast.show({
-        title: `${inputs.length} ${inputs.length === 1 ? 'expense' : 'expenses'} added · ${formatCurrency(total)}`,
+        title: t.addMany.added(inputs.length, formatCurrency(total)),
       });
     } catch (error) {
-      void dialog.alert('Could not save', String(error), { tone: 'danger' });
+      void dialog.alert(t.common.couldNotSave, String(error), { tone: 'danger' });
     }
   }
 
@@ -150,17 +152,15 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
     <Screen scroll edges={['bottom']}>
       {/* ----- Hero: the running total and the one date for every line ----- */}
       <Gradient tone="hero" style={styles.hero}>
-        <Text style={styles.heroLabel}>Total for this day</Text>
+        <Text style={styles.heroLabel}>{t.addMany.total}</Text>
         <Text style={styles.heroTotal} numberOfLines={1} adjustsFontSizeToFit>
           {formatCurrency(total)}
         </Text>
-        <Text style={styles.heroMeta}>
-          {ready.length} {ready.length === 1 ? 'expense' : 'expenses'}
-        </Text>
+        <Text style={styles.heroMeta}>{t.addMany.count(ready.length)}</Text>
         <DayChips value={date} onChange={setDate} />
       </Gradient>
 
-      <AccountPicker label="Paid from" value={accountId} onChange={setAccountId} allowNone />
+      <AccountPicker label={t.form.account.expense} value={accountId} onChange={setAccountId} allowNone />
 
       {/* ----- The lines: ONE card, one compact line each ----- */}
       <View style={styles.card}>
@@ -188,16 +188,16 @@ export function AddMultipleExpensesScreen({ navigation }: Props) {
           onPress={addRow}
           style={({ pressed }) => [styles.addRow, pressed && styles.pressed]}
           accessibilityRole="button"
-          accessibilityLabel="Add another expense line"
+          accessibilityLabel={t.addMany.addAnotherLabel}
         >
           <Ionicons name="add-circle" size={20} color={colors.primary} />
-          <Text style={styles.addRowText}>Add another</Text>
+          <Text style={styles.addRowText}>{t.addMany.addAnother}</Text>
         </Pressable>
       </View>
 
       <View style={styles.footer}>
         <Button
-          title={ready.length > 1 ? `Save all ${ready.length}` : 'Save'}
+          title={ready.length > 1 ? t.addMany.saveAll(ready.length) : t.common.save}
           icon="checkmark"
           iconPosition="left"
           onPress={onSave}
@@ -239,6 +239,7 @@ function DraftLine({
   onRemove,
   onNext,
 }: DraftLineProps) {
+  const t = useT();
   const amountRef = useRef<TextInputRef>(null);
   return (
     <View style={[styles.line, index > 0 && styles.lineDivider, bad && styles.lineBad]}>
@@ -247,7 +248,7 @@ function DraftLine({
           meta={meta}
           open={open}
           onPress={onToggle}
-          accessibilityLabel={`Category of expense ${index + 1}: ${meta.label}. Tap to change`}
+          accessibilityLabel={t.addMany.categoryLabel(index + 1, meta.label)}
         />
         <TextInput
           value={row.title}
@@ -260,7 +261,7 @@ function DraftLine({
           // "submit" keeps the keyboard up; the default would dismiss it between the two fields.
           submitBehavior="submit"
           onSubmitEditing={() => amountRef.current?.focus()}
-          accessibilityLabel={`Name of expense ${index + 1}`}
+          accessibilityLabel={t.addMany.nameLabel(index + 1)}
         />
         <View style={styles.amountBox}>
           <Text style={styles.currency}>{currencySymbol()}</Text>
@@ -276,7 +277,7 @@ function DraftLine({
             returnKeyType={onNext ? 'next' : 'done'}
             submitBehavior={onNext ? 'submit' : 'blurAndSubmit'}
             onSubmitEditing={onNext}
-            accessibilityLabel={`Amount of expense ${index + 1}`}
+            accessibilityLabel={t.addMany.amountLabel(index + 1)}
           />
         </View>
         {canRemove ? (
@@ -284,7 +285,7 @@ function DraftLine({
             onPress={onRemove}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel={`Remove expense ${index + 1}`}
+            accessibilityLabel={t.addMany.removeLabel(index + 1)}
           >
             <Ionicons name="close" size={18} color={colors.textMuted} />
           </Pressable>

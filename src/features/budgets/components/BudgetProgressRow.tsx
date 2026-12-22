@@ -5,6 +5,7 @@ import { Text } from '@/components/Text';
 import { colors, radius, spacing, typography } from '@/theme';
 import { formatCurrency } from '@/utils/format';
 import type { BudgetLine, BudgetStatus } from '../types';
+import { useT } from '@/i18n';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -14,17 +15,24 @@ type IoniconName = ComponentProps<typeof Ionicons>['name'];
  * red always means "act". Each status also ships an icon and a word, never
  * colour alone (about 1 in 12 men cannot tell red from green).
  */
-const STATUS_META: Record<BudgetStatus, { color: string; icon: IoniconName; word: string }> = {
-  ok: { color: colors.success, icon: 'checkmark-circle', word: 'On track' },
-  warning: { color: colors.warning, icon: 'alert-circle', word: 'Close to cap' },
-  over: { color: colors.danger, icon: 'close-circle', word: 'Over budget' },
+const STATUS_META: Record<BudgetStatus, { color: string; icon: IoniconName }> = {
+  ok: { color: colors.success, icon: 'checkmark-circle' },
+  warning: { color: colors.warning, icon: 'alert-circle' },
+  over: { color: colors.danger, icon: 'close-circle' },
 };
 
 export function BudgetProgressRow({ line }: { line: BudgetLine }) {
-  const status = STATUS_META[line.status];
+  const t = useT();
+  // The status WORD comes from the dictionary (lesson 35); colour and icon stay here.
+  const status = {
+    ...STATUS_META[line.status],
+    word: { ok: t.budget.onTrack, warning: t.budget.closeToCap, over: t.budget.over }[line.status],
+  };
   const fillColor = line.status === 'ok' ? line.color : status.color;
   const remainingText =
-    line.remaining >= 0 ? `${formatCurrency(line.remaining)} left` : `${formatCurrency(-line.remaining)} over`;
+    line.remaining >= 0
+      ? t.budget.left(formatCurrency(line.remaining))
+      : t.budget.overBy(formatCurrency(-line.remaining));
 
   return (
     <View style={styles.row}>
