@@ -4,6 +4,7 @@ import {
   inPeriod,
   periodContaining,
   rangeLabel,
+  sameSpanLastMonth,
   shiftPeriod,
   switchMode,
   weekStart,
@@ -81,5 +82,13 @@ describe('groupByWeek', () => {
       // 1 Dec 2026 is a Tuesday: its week starts on 30 Nov, the group starts on the 1st.
       ['2026-12-01', '2026-12-06', ['d']],
     ]);
+  });
+});
+
+describe('sameSpanLastMonth', () => {
+  it('compares this month so far with the same days of last month, clipped to its length', () => {
+    expect(sameSpanLastMonth('2026-12-22')).toMatchObject({ start: '2026-11-01', end: '2026-11-22' });
+    expect(sameSpanLastMonth('2027-03-31')).toMatchObject({ start: '2027-02-01', end: '2027-02-28' });
+    expect(sameSpanLastMonth('2027-01-05')).toMatchObject({ start: '2026-12-01', end: '2026-12-05' });
   });
 });

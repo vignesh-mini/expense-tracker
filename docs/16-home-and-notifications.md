@@ -53,3 +53,13 @@ The tray is deliberately device-local. It is a log of what this phone told you, 
 2. Why does the bell read `selectUnreadCount` instead of `selectNotifications(...).filter(...).length` inline?
 3. Remove the `loaded` guard from the save effect. Describe the exact sequence that wipes a saved tray on launch.
 4. Add a "Mark as read" per row instead of marking everything read on open. Which reducer changes, and does the screen need new state?
+
+## Later: a balance card that explains itself
+
+A real ledger with four credit cards and no opening balances showed "Total balance −₹1,89,153" and "Over ₹19,268" with no income entered. Both numbers were correct and both read as bugs. The fixes are all display, over selectors that already existed:
+
+- **Held vs owed.** `home/balanceSummary.ts` (pure, tested) splits `selectAccountBalances` into `inAccounts` (cash, bank, UPI), `cardDues` (positive) and `net`. With a card present the label says **Net balance** and a line under it reads "In accounts ₹… · Card dues ₹…".
+- **Below zero means a missing opening balance.** `belowZero` counts cash/bank/wallet accounts under zero; the hero chip says "2 accounts below zero · Set opening balance" and opens Accounts. Derived, so it goes away by itself.
+- **The eye** hides every amount on the card and the tiles. It is a device-local preference (`useHideAmounts`, AsyncStorage), like Remember me: it is about who can see this screen, not about the ledger.
+- **Tiles.** "In this month" became **Income**. With no income the third tile asks "No income yet · Add income ›" instead of "Over"; real overspending wears the rose tint. Spent carries "↑ 12% vs 1–22 Nov": `sameSpanLastMonth` (period.ts) compares like with like, because this month so far against ALL of last month always looks like an improvement until the 30th.
+- **Recent.** When a title is just the category name ("Other"), `ExpenseItem`'s caption names the paying account instead of repeating it.

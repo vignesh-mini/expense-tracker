@@ -141,3 +141,16 @@ export function groupByWeek(items: readonly Transaction[], within: Period): Week
   }
   return groups;
 }
+
+/**
+ * The SAME stretch of last month: on 22 Dec, 1–22 Nov. Comparing this month
+ * so far with all of last month would always say "spending is down" until the
+ * month ends; comparing like with like is the honest version. A day past the
+ * end of a short month is clipped (31 Mar compares with 1–28 Feb).
+ */
+export function sameSpanLastMonth(today: string): Period {
+  const lastMonth = shiftPeriod(periodContaining('month', today), -1);
+  const day = today.slice(8, 10);
+  const end = `${lastMonth.start.slice(0, 8)}${day}`;
+  return { mode: 'month', start: lastMonth.start, end: end > lastMonth.end ? lastMonth.end : end };
+}

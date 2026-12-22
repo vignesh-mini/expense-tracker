@@ -55,11 +55,14 @@ export const ExpenseItem = memo(function ExpenseItem({
 
   const isIncome = expense.kind === 'income';
   const isTransfer = expense.kind === 'transfer';
+  // A title that IS the category name ("Other", "Groceries") would print it twice, title and
+  // caption; the caption names the paying account instead, which says something new.
+  const titleIsCategory = expense.title.trim().toLowerCase() === meta.label.toLowerCase();
   // The caption is built from parts, so a screen can drop the ones it already shows.
   const caption = [
     isTransfer
       ? `${getAccountName(accountNames, expense.accountId)} → ${getAccountName(accountNames, expense.toAccountId)}`
-      : showCategory
+      : showCategory && !titleIsCategory
         ? meta.label
         : expense.accountId
           ? getAccountName(accountNames, expense.accountId)

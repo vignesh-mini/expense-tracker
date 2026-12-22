@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { ComponentProps } from 'react';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppSelector } from '@/app/hooks';
@@ -12,13 +12,14 @@ import { IconTile } from '@/components/IconTile';
 import { ProfileAvatar } from '@/features/profile/components/ProfileAvatar';
 import { Screen } from '@/components/Screen';
 import { SkeletonCard, SkeletonHero } from '@/components/Skeleton';
-import { selectAccountBalances, selectNetWorth } from '@/features/accounts/selectors';
+import { selectAccountBalances } from '@/features/accounts/selectors';
 import { selectAuthUser } from '@/features/auth/authSlice';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
 import { selectBudgetAlerts, selectHasBudget } from '@/features/budgets/selectors';
 import { ExpenseItem } from '@/features/expenses/components/ExpenseItem';
 import { selectExpenseItems } from '@/features/expenses/expensesSlice';
-import { selectMonthCashFlow, selectRecentTransactions } from '@/features/expenses/selectors';
+import { sameSpanLastMonth } from '@/features/expenses/period';
+import { selectMonthCashFlow, selectPeriodCashFlow, selectRecentTransactions } from '@/features/expenses/selectors';
 import type { TransactionKind } from '@/features/expenses/types';
 import { describePace } from '@/features/goals/describe';
 import type { GoalSummary } from '@/features/goals/math';
@@ -35,12 +36,15 @@ import {
   formatCurrency,
   formatCurrencyShort,
   formatDate,
+  formatMonthShort,
   formatSignedCurrency,
   capitalizeWords,
   todayISO,
 } from '@/utils/format';
+import { summarizeBalances } from '../balanceSummary';
 import { GettingStartedCard } from '../components/GettingStartedCard';
 import { gettingStartedSteps, isGettingStarted, type GettingStartedKey } from '../gettingStarted';
+import { MASK, useHideAmounts } from '../useHideAmounts';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -57,8 +61,8 @@ function greeting(hour = new Date().getHours()): string {
  * The Home tab (lesson 16), rebuilt to the Fresh Light spec (lesson 27, 9.1):
  *
  *   header        avatar, greeting, bell
- *   balance card  total of all accounts + "66% of income kept"
- *   4 tiles       In this month / Spent / Saved / Set aside, each in its tint
+ *   balance card  net of all accounts, "In accounts · Card dues" under it, an eye to hide amounts
+ *   4 tiles       Income / Spent (vs the same days last month) / Saved or Over / Set aside
  *   quick actions Expense, Income, Transfer, Import
  *   goal card     the first active goal, as a ring
  *   Recent        the latest three transactions
@@ -76,11 +80,17 @@ export function HomeScreen() {
   const month = currentMonthKey();
   const flow = useAppSelector((state) => selectMonthCashFlow(state, month));
   const accountRows = useAppSelector(selectAccountBalances);
-  const netWorth = useAppSelector(selectNetWorth);
+  // Held vs owed vs net, and how many accounts look broken (balanceSummary.ts, pure and tested).
+  const balance = summarizeBalances(accountRows);
+  const { hidden, toggle: toggleHidden } = useHideAmounts();
   const recent = useAppSelector(selectRecentTransactions).slice(0, RECENT_COUNT);
   const alerts = useAppSelector((state) => selectBudgetAlerts(state, month));
   const unread = useAppSelector(selectUnreadCount);
   const today = todayISO();
+  // Spent so far vs the SAME days of last month (1–22 Nov on 22 Dec). useMemo keeps the Period
+  // object stable for the memoized selector; it only changes when the date does.
+  const lastSpan = useMemo(() => sameSpanLastMonth(today), [today]);
+  const lastSpent = useAppSelector((state) => selectPeriodCashFlow(state, lastSpan).spent);
   const upcoming = useAppSelector((state) => selectUpcomingDues(state, today, 7));
   const loanDues = useAppSelector((state) => selectUpcomingLoanDues(state, today, 7));
   const debts = useAppSelector((state) => selectDebtTotals(state, today));
@@ -204,6 +214,20 @@ export function HomeScreen() {
   }
 
   const kept = flow.savingsRate;
+  const money = (amount: number) => (hidden ? MASK : formatCurrency(amount));
+  const short = (amount: number) => (hidden ? MASK : formatCurrencyShort(amount));
+  // "↑ 12% vs 1–22 Nov"; nothing when last month had no spending to compare with.
+  const spentChange = lastSpent > 0 ? Math.round(((flow.spent - lastSpent) / lastSpent) * 100) : null;
+  const spanLabel = `1–${Number(lastSpan.end.slice(8, 10))} ${formatMonthShort(lastSpan.start.slice(0, 7))}`;
+  const spentNote =
+    spentChange === null
+      ? undefined
+      : spentChange === 0
+        ? `Same as ${spanLabel}`
+        : `${spentChange > 0 ? '↑' : '↓'} ${Math.abs(spentChange)}% vs ${spanLabel}`;
+  // With no income recorded, "Over ₹19,268" accused the user of overspending when the salary was
+  // simply not entered yet; the tile asks for the income instead.
+  const noIncome = flow.income === 0;
 
   return (
     // No navigator header on this tab: the greeting row is the header. Only the top edge needs protecting.
@@ -219,7 +243,7 @@ export function HomeScreen() {
         style={({ pressed }) => [styles.hero, pressed && styles.heroPressed]}
         accessibilityRole="button"
         accessibilityLabel="Accounts"
-        accessibilityHint={`Total balance ${formatCurrency(netWorth)}. Opens your accounts`}
+        accessibilityHint={`${balance.hasCards ? 'Net' : 'Total'} balance ${hidden ? 'hidden' : formatCurrency(balance.net)}. Opens your accounts`}
       >
         {/* Two concentric rings, decoration only: hidden from screen readers. */}
         <View
@@ -231,14 +255,32 @@ export function HomeScreen() {
           <View style={styles.ringOuter} />
           <View style={styles.ringInner} />
         </View>
-        <Text style={styles.heroLabel}>
-          Total balance
-          {accountRows.length > 0 ? ` · ${accountRows.length} ${plural(accountRows.length, 'account')}` : ''}
-        </Text>
+        <View style={styles.heroTop}>
+          {/* "Net" once a card exists: the number is held money MINUS card dues, not cash in hand. */}
+          <Text style={styles.heroLabel}>
+            {balance.hasCards ? 'Net balance' : 'Total balance'}
+            {accountRows.length > 0 ? ` · ${accountRows.length} ${plural(accountRows.length, 'account')}` : ''}
+          </Text>
+          {/* The eye: hide every amount on this card and the tiles (device-local, useHideAmounts). */}
+          <Pressable
+            onPress={toggleHidden}
+            hitSlop={10}
+            style={styles.eye}
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Show amounts' : 'Hide amounts'}
+          >
+            <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={18} color={colors.onPrimaryMuted} />
+          </Pressable>
+        </View>
         {/* Spec 5.2: shrink a long amount to fit one line instead of wrapping. */}
         <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-          {formatCurrency(netWorth)}
+          {money(balance.net)}
         </Text>
+        {balance.hasCards ? (
+          <Text style={styles.heroMeta} numberOfLines={1}>
+            In accounts {short(balance.inAccounts)} · Card dues {short(balance.cardDues)}
+          </Text>
+        ) : null}
         {debts.openCount > 0 ? (
           // A link, not a line (audit M21): Loans used to be reachable only from Settings or a due row.
           <Pressable
@@ -246,9 +288,9 @@ export function HomeScreen() {
             hitSlop={8}
             style={styles.heroLink}
             accessibilityRole="link"
-            accessibilityLabel={`Net worth after loans ${formatCurrency(totalNetWorth)}. Opens loans`}
+            accessibilityLabel={`Net worth after loans ${hidden ? 'hidden' : formatCurrency(totalNetWorth)}. Opens loans`}
           >
-            <Text style={styles.heroMeta}>Net worth after loans {formatCurrency(totalNetWorth)}</Text>
+            <Text style={styles.heroMeta}>Net worth after loans {money(totalNetWorth)}</Text>
             <Ionicons name="chevron-forward" size={12} color={colors.onPrimaryMuted} />
           </Pressable>
         ) : null}
@@ -256,6 +298,15 @@ export function HomeScreen() {
           <Pressable onPress={() => navigation.navigate('Accounts')} style={styles.heroChip} accessibilityRole="button">
             <Ionicons name="add" size={14} color={colors.white} />
             <Text style={styles.heroChipText}>Add your accounts</Text>
+          </Pressable>
+        ) : balance.belowZero > 0 ? (
+          // A cash or bank account below zero is almost always a missing opening balance; say so,
+          // and go where it is fixed. Derived from data, so it disappears once the balances are real.
+          <Pressable onPress={() => navigation.navigate('Accounts')} style={styles.heroChip} accessibilityRole="button">
+            <Ionicons name="alert-circle-outline" size={14} color={colors.white} />
+            <Text style={styles.heroChipText}>
+              {balance.belowZero} {plural(balance.belowZero, 'account')} below zero · Set opening balance
+            </Text>
           </Pressable>
         ) : kept !== null ? (
           <View style={styles.heroChip}>
@@ -272,17 +323,33 @@ export function HomeScreen() {
 
       {/* ----- 8.3 This month, in four tints ----- */}
       <View style={styles.grid}>
-        <SummaryTile label="In this month" value={flow.income} tint="mint" onPress={openInsights} />
-        <SummaryTile label="Spent" value={flow.spent} tint="peach" onPress={openExpenses} />
+        <SummaryTile label="Income" value={money(flow.income)} tint="mint" onPress={openInsights} />
+        <SummaryTile label="Spent" value={money(flow.spent)} note={spentNote} tint="peach" onPress={openExpenses} />
       </View>
       <View style={[styles.grid, styles.gridLast]}>
+        {noIncome ? (
+          <SummaryTile
+            label="Saved"
+            value="No income yet"
+            note="Add income ›"
+            tint="lavender"
+            onPress={() => addTransaction('income')}
+          />
+        ) : (
+          // Over is a warning, so it wears the rose tint; Saved stays calm lavender.
+          <SummaryTile
+            label={flow.saved >= 0 ? 'Saved' : 'Over'}
+            value={money(Math.abs(flow.saved))}
+            tint={flow.saved >= 0 ? 'lavender' : 'rose'}
+            onPress={openInsights}
+          />
+        )}
         <SummaryTile
-          label={flow.saved >= 0 ? 'Saved' : 'Over'}
-          value={Math.abs(flow.saved)}
-          tint="lavender"
-          onPress={openInsights}
+          label="Set aside"
+          value={money(flow.setAside)}
+          tint="sand"
+          onPress={() => navigation.navigate('Goals')}
         />
-        <SummaryTile label="Set aside" value={flow.setAside} tint="sand" onPress={() => navigation.navigate('Goals')} />
       </View>
 
       <BudgetAlertBanner alerts={alerts} onPress={() => navigation.navigate('Budget')} />
@@ -394,14 +461,17 @@ function plural(n: number, word: string): string {
   return n === 1 ? word : `${word}s`;
 }
 
+/** A month tile. `value` arrives formatted (or masked, or a phrase); `note` is one small line under it. */
 function SummaryTile({
   label,
   value,
+  note,
   tint,
   onPress,
 }: {
   label: string;
-  value: number;
+  value: string;
+  note?: string;
   tint: TintName;
   onPress: () => void;
 }) {
@@ -410,12 +480,17 @@ function SummaryTile({
       onPress={onPress}
       style={({ pressed }) => [styles.tile, { backgroundColor: tints[tint].fill }, pressed && styles.tilePressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${formatCurrency(value)}. Opens the details`}
+      accessibilityLabel={`${label}: ${value}${note ? `, ${note}` : ''}. Opens the details`}
     >
       <Text style={[styles.tileLabel, { color: tints[tint].text }]}>{label}</Text>
       <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-        {formatCurrency(value)}
+        {value}
       </Text>
+      {note ? (
+        <Text style={[styles.tileNote, { color: tints[tint].text }]} numberOfLines={1}>
+          {note}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -535,7 +610,9 @@ const styles = StyleSheet.create({
     borderColor: colors.whiteFaint,
   },
   heroPressed: { backgroundColor: colors.heroPressed },
-  heroLabel: { fontSize: 13, fontWeight: '600', color: colors.onPrimaryMuted },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  heroLabel: { fontSize: 13, fontWeight: '600', color: colors.onPrimaryMuted, flex: 1 },
+  eye: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', marginVertical: -6 },
   heroValue: { ...type.balance, color: colors.white, marginTop: 4 },
   heroLink: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, marginTop: 2 },
   heroMeta: { fontSize: 12, fontWeight: '600', color: colors.onPrimaryMuted },
@@ -558,6 +635,7 @@ const styles = StyleSheet.create({
   tilePressed: { opacity: 0.7 },
   tileLabel: { ...type.label },
   tileValue: { ...type.stat, color: colors.text, marginTop: 2 },
+  tileNote: { fontSize: 11.5, fontWeight: '700', marginTop: 2 },
   // ----- 8.4 quick actions -----
   actions: { flexDirection: 'row', gap: layout.grid, marginBottom: layout.block },
   action: {
