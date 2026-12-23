@@ -1,0 +1,5 @@
+# GitHub Pages (lesson 31) publishes this folder for ONE page: privacy-policy.md.
+# The lessons are read on GitHub itself. They are excluded here because Jekyll runs
+# them through Liquid, and JSX like style={{ width: 10 }} reads as a broken {{ tag }}.
+exclude:
+  - "[0-9][0-9]-*.md"
