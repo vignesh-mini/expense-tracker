@@ -21,6 +21,7 @@ KaasuPlan ("kaasu" is Tamil for money) is a calm, private expense tracker and pl
 - Log expenses, income and transfers in seconds; paste a month of notes and import them in one go.
 - Accounts for cash, bank, UPI and credit cards, with balances worked out from your entries.
 - A monthly budget with per-category caps and a gentle alert the moment you cross one.
+- Safe to spend today: what you can still spend after the bills due this month, and where the month is heading.
 - Recurring entries for rent, salary, SIPs and EMIs, with reminders before they are due.
 - Savings goals with progress rings; savings and investments are kept apart from spending.
 - Track money you have borrowed or lent, with the balance updated by each payment.
@@ -95,6 +96,7 @@ Full description:
 > - செலவு, வரவு, பணமாற்றம் சில நொடிகளில் பதியுங்கள்; ஒரு மாதக் குறிப்புகளை ஒட்டி ஒரே முறையில் இறக்குமதி செய்யுங்கள்.
 > - ரொக்கம், Bank, UPI, Credit card கணக்குகள்; உங்கள் பதிவுகளிலிருந்தே இருப்பு கணக்கிடப்படும்.
 > - மாத budget, வகைவாரி வரம்பு; வரம்பைத் தாண்டியதும் மென்மையான எச்சரிக்கை.
+> - இன்று செலவு செய்யலாம்: இந்த மாத bills போக இன்று எவ்வளவு செலவு செய்யலாம், மாத இறுதியில் எங்கே நிற்பீர்கள்.
 > - வாடகை, சம்பளம், SIP, EMI-க்குத் தொடர் பதிவுகள்; கட்டும் முன்பே நினைவூட்டல்.
 > - சேமிப்பு இலக்குகள்; சேமிப்பும் முதலீடும் செலவிலிருந்து தனியாக.
 > - நீங்கள் வாங்கிய, கொடுத்த கடன்களைக் கண்காணியுங்கள்; ஒவ்வொரு கட்டணத்திலும் பாக்கி மாறும்.

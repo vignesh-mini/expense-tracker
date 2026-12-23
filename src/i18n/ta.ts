@@ -34,6 +34,21 @@ export const ta: Strings = {
     onDetail: (seconds: number) => `${seconds} வினாடிக்கு மேல் வெளியே போனால் மீண்டும் கேட்கும்`,
     offToast: 'App lock off ஆனது',
   },
+  safe: {
+    title: 'இன்று செலவு செய்யலாம்',
+    fromBudget: 'உங்கள் budget-இலிருந்து',
+    fromIncome: 'உங்கள் வரவிலிருந்து',
+    overToday: (amount: string) => `இன்றைய பங்கை விட ${amount} அதிகம்`,
+    perDay: (amount: string, days: number) =>
+      days === 1 ? `கடைசி நாளுக்கு ${amount}` : `அடுத்த ${days} நாட்களுக்கு நாளொன்றுக்கு ${amount}`,
+    bills: (amount: string) => `இன்னும் கட்ட வேண்டிய bills ${amount}`,
+    monthGone: 'இந்த மாதத்துக்கு மீதி இல்லை',
+    forecastTitle: 'மாத இறுதி',
+    onTrack: (projected: string, margin: string) => `இதே வேகத்தில் ${projected} செலவாகும், ${margin} மிச்சம்`,
+    over: (projected: string, margin: string) => `இதே வேகத்தில் ${projected} செலவாகும், ${margin} அதிகம்`,
+    forecastLater: (day: number) => `${day}-ஆம் நாளிலிருந்து கணிப்பு வரும், ஒரு வாரச் செலவுக்குப் பிறகு`,
+    setUp: 'ஒவ்வொரு நாளும் எவ்வளவு செலவு செய்யலாம் என்று பார்க்க மாத budget வையுங்கள்',
+  },
   common: {
     add: 'சேர்',
     save: 'சேமி',

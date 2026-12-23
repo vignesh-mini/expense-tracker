@@ -42,6 +42,8 @@ import {
 } from '@/utils/format';
 import { summarizeBalances } from '../balanceSummary';
 import { GettingStartedCard } from '../components/GettingStartedCard';
+import { SafeToSpendCard } from '../components/SafeToSpendCard';
+import { selectSafeToSpend } from '../selectors';
 import { gettingStartedSteps, isGettingStarted, type GettingStartedKey } from '../gettingStarted';
 import { MASK, useHideAmounts } from '../useHideAmounts';
 import { useT, type Strings } from '@/i18n';
@@ -108,6 +110,9 @@ export function HomeScreen() {
   const budgetLoading = useAppSelector(selectBudgetLoading);
   const steps = gettingStartedSteps({ accounts: accountRows.length, transactions: transactionCount, hasBudget });
   const showGettingStarted = !budgetLoading && isGettingStarted(steps);
+  // Lesson 37: today's share of what is left this month (pure maths in safeToSpend.ts). It waits
+  // for the budget too: before the budget arrives it would show the income basis, then jump.
+  const safe = useAppSelector((state) => selectSafeToSpend(state, today));
 
   // Rule dues and loan dues share one list; a loan with an EMI rule appears only as the rule.
   const upcomingAll = [
@@ -362,6 +367,25 @@ export function HomeScreen() {
           onPress={() => navigation.navigate('Goals')}
         />
       </View>
+
+      {budgetLoading ? null : safe ? (
+        <SafeToSpendCard
+          safe={safe}
+          money={money}
+          onPress={safe.basis === 'budget' ? () => navigation.navigate('Budget') : openInsights}
+        />
+      ) : showGettingStarted ? null : (
+        // Nothing to measure against yet: one quiet prompt (the checklist already asks, when it shows).
+        <Pressable
+          onPress={() => navigation.navigate('Budget')}
+          style={({ pressed }) => [styles.goalEmpty, pressed && styles.pressedSoft]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="wallet-outline" size={20} color={colors.primaryLight} />
+          <Text style={styles.goalEmptyText}>{t.safe.setUp}</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </Pressable>
+      )}
 
       <BudgetAlertBanner alerts={alerts} onPress={() => navigation.navigate('Budget')} />
 

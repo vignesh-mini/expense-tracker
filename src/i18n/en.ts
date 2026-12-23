@@ -35,6 +35,22 @@ export const en = {
     onDetail: (seconds: number) => `Asks again after ${seconds} seconds away`,
     offToast: 'App lock is off',
   },
+  // Lesson 37: the Safe to spend card on Home. Amounts arrive formatted (or masked by the eye).
+  safe: {
+    title: 'Safe to spend today',
+    fromBudget: 'From your budget',
+    fromIncome: 'From your income',
+    overToday: (amount: string) => `${amount} over today's share`,
+    perDay: (amount: string, days: number) =>
+      days === 1 ? `${amount} for the last day` : `${amount} a day for the next ${days} days`,
+    bills: (amount: string) => `${amount} in bills still due`,
+    monthGone: 'Nothing left for this month',
+    forecastTitle: 'Month end',
+    onTrack: (projected: string, margin: string) => `On pace to spend ${projected}, ${margin} to spare`,
+    over: (projected: string, margin: string) => `On pace to spend ${projected}, ${margin} over`,
+    forecastLater: (day: number) => `The forecast starts on day ${day}, after a week of spending`,
+    setUp: 'Set a monthly budget to see how much you can spend each day',
+  },
   common: {
     add: 'Add',
     save: 'Save',
