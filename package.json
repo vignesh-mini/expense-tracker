@@ -67,6 +67,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "check:release": "npm run check && npx expo-doctor && npx expo install --check",
+    "icons": "node scripts/make-emblem.js && node scripts/make-icons.js",
     "test:rules": "firebase emulators:exec --only firestore --project demo-kanaku \"jest --config jest.rules.config.js\"",
     "rules:deploy": "firebase deploy --only firestore:rules"
   },

@@ -133,6 +133,6 @@ src/
   utils/      pure helpers (format.ts)
 design/       source artwork (logo, background, wordmark originals; not bundled)
 docs/         the lessons
-scripts/      make-icons.js: every icon PNG is cut from assets/emblem.png
+scripts/      make-emblem.js draws assets/emblem.png; make-icons.js cuts every icon PNG from it (npm run icons)
 firestore.rules                 paste into the Firebase console
 ```
