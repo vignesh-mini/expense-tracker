@@ -90,6 +90,38 @@ export const en = {
     savedToast: (name: string, amount: string) => `${name} paid back ${amount}`,
     settleNote: 'Puts the money back in your account. It does not count as income.',
   },
+  // Lesson 40: Add from bank SMS.
+  sms: {
+    intro:
+      'Copy a bank SMS from your Messages app and paste it here; several at once with a blank line between them. Nothing is saved until you check an entry and tap Save.',
+    placeholder: 'Paste bank SMS here',
+    privacy: 'The SMS text stays on this phone. Only the entries you save are stored.',
+    clear: 'Clear',
+    types: {
+      expense: 'Expense',
+      income: 'Income',
+      refund: 'Refund',
+      cardBill: 'Card bill',
+      cardPayment: 'Card payment',
+      atm: 'Cash withdrawal',
+    },
+    skipped: {
+      otp: 'OTP, skipped',
+      statement: 'Card statement, not a payment',
+      failed: 'Failed payment, skipped',
+      notTransaction: 'Not a payment',
+    },
+    noPayee: 'No name in the SMS',
+    noAccount: 'No account in the SMS',
+    unlinked: (digits: string) => `••${digits} is not linked to an account yet`,
+    linkAccount: 'Link',
+    checkAndAdd: 'Check & add',
+    alreadyAdded: 'Already added',
+    maybeAdded: 'Looks already added',
+    addAnyway: 'Add anyway',
+    open: 'Open',
+    paidBack: (name: string) => `${name} paid back`,
+  },
   common: {
     add: 'Add',
     save: 'Save',
@@ -343,6 +375,7 @@ export const en = {
       budgetOn: 'Caps and alerts are on',
       categories: ['Categories', 'Add yours, remove what you never use'],
       splits: ['Split bills', 'Who owes you, and settling up'],
+      smsImport: ['Add from bank SMS', 'Paste an SMS, get a ready entry'],
       reports: ['Reports & export', 'Trends and CSV export'],
       household: ['Household', 'Share your ledger with family'],
       import: ['Import from notes', 'Paste expenses from your notes'],
@@ -470,6 +503,7 @@ export const en = {
     addAccount: 'Add account',
     splits: 'Split bills',
     settleUp: 'Settle up',
+    smsImport: 'Add from bank SMS',
   },
   accountsScreen: {
     netWorth: 'Net worth',
@@ -499,6 +533,9 @@ export const en = {
     owedNow: (name: string) => `${name}, amount owed now`,
   },
   accountForm: {
+    // Lesson 40: how a bank SMS finds this account.
+    lastDigits: 'Last digits in bank SMS',
+    lastDigitsHint: 'The digits your bank shows, like 1823 in "A/c *1823". Entries from SMS land in this account.',
     name: 'Name',
     nameMissing: 'Give the account a name',
     placeholder: 'e.g. SBI savings, Wallet cash',

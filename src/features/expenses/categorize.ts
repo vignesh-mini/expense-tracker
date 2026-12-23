@@ -120,6 +120,10 @@ const RULES: readonly (readonly [BuiltInCategory, readonly string[]])[] = [
     'bills',
     [
       'recharge',
+      // Lesson 40: telecom payees as banks print them in UPI SMS ("to Jio.RRN ...").
+      ' jio ',
+      'airtel',
+      'bsnl',
       'data ',
       'minutes',
       'bill',

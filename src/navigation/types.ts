@@ -3,6 +3,7 @@
  * each one accepts. React Navigation reads these generics to type-check
  * navigate() calls and route.params.
  */
+import type { SmsDraft } from '@/features/sms/smsDraft';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { AccountType } from '@/features/accounts/types';
 import type { TransactionKind } from '@/features/expenses/types';
@@ -39,6 +40,8 @@ export type RootStackParamList = {
         payCardId?: string;
         /** lesson 38: open with the split editor already showing ("Split a bill") */
         split?: boolean;
+        /** lesson 40: an entry read from a bank SMS, for the user to check and save */
+        sms?: SmsDraft;
       }
     | undefined;
   /** Several expenses for ONE day in a single save: shared date and account, one line each. */
@@ -86,7 +89,13 @@ export type RootStackParamList = {
   /** Lesson 38: who owes you for split bills; one person's history; recording a pay-back. */
   Splits: undefined;
   SplitPerson: { personKey: string };
-  SettleUp: { personKey: string };
+  /** `prefill`: lesson 40, a pay-back read from a bank SMS */
+  SettleUp: {
+    personKey: string;
+    prefill?: { amount: number; accountId: string | null; date: string; smsRef: string | null };
+  };
+  /** Lesson 40: paste bank SMS, get entries ready to check and save. */
+  SmsImport: undefined;
   AddEditGoal: { goalId?: string } | undefined;
 };
 

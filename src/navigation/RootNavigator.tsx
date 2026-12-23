@@ -25,6 +25,7 @@ import { RecurringScreen } from '@/features/recurring/screens/RecurringScreen';
 import { AddEditLoanScreen } from '@/features/loans/screens/AddEditLoanScreen';
 import { LoanDetailScreen } from '@/features/loans/screens/LoanDetailScreen';
 import { LoansScreen } from '@/features/loans/screens/LoansScreen';
+import { SmsImportScreen } from '@/features/sms/screens/SmsImportScreen';
 import { SettleUpScreen } from '@/features/splits/screens/SettleUpScreen';
 import { SplitPersonScreen } from '@/features/splits/screens/SplitPersonScreen';
 import { SplitsScreen } from '@/features/splits/screens/SplitsScreen';
@@ -160,6 +161,7 @@ export function RootNavigator() {
             <Stack.Screen name="LoanDetail" component={LoanDetailScreen} options={{ title: t.nav.loan }} />
             {/* Lesson 38: split bills. The person screen sets its title to the name. */}
             <Stack.Screen name="Splits" component={SplitsScreen} options={{ title: t.nav.splits }} />
+            <Stack.Screen name="SmsImport" component={SmsImportScreen} options={{ title: t.nav.smsImport }} />
             <Stack.Screen name="SplitPerson" component={SplitPersonScreen} options={{ title: t.nav.splits }} />
             <Stack.Screen
               name="SettleUp"

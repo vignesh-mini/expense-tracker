@@ -70,6 +70,7 @@ function toTransaction(snapshot: QueryDocumentSnapshot<DocumentData>): Transacti
     goalId: typeof data.goalId === 'string' ? data.goalId : null,
     split: toSplit(data.split),
     settledWith: typeof data.settledWith === 'string' && data.settledWith.trim() ? data.settledWith : null,
+    smsRef: typeof data.smsRef === 'string' && data.smsRef ? data.smsRef : null,
     title: String(data.title ?? ''),
     amount: Number(data.amount ?? 0),
     category: (data.category ?? 'other') as ExpenseCategory,

@@ -51,9 +51,13 @@ export function SettleUpScreen({ route, navigation }: Props) {
     (state) => selectAccounts(state).find((account) => !isLiability(account))?.id ?? null,
   );
 
-  const [amount, setAmount] = useState(person && person.balance > 0 ? String(person.balance) : '');
-  const [accountId, setAccountId] = useState<string | null>(firstAccount);
-  const [date, setDate] = useState(todayISO());
+  // Lesson 40: opened from a bank SMS, the money that actually arrived wins over the balance owed.
+  const prefill = route.params.prefill;
+  const [amount, setAmount] = useState(
+    prefill ? String(prefill.amount) : person && person.balance > 0 ? String(person.balance) : '',
+  );
+  const [accountId, setAccountId] = useState<string | null>(prefill ? prefill.accountId : firstAccount);
+  const [date, setDate] = useState(prefill?.date ?? todayISO());
   const [error, setError] = useState<string | undefined>();
   const release = useUnsavedDraft({ amount, accountId, date });
 
@@ -83,6 +87,7 @@ export function SettleUpScreen({ route, navigation }: Props) {
           goalId: null,
           split: null,
           settledWith: name,
+          smsRef: prefill?.smsRef ?? null,
         }),
       ).unwrap();
       release();

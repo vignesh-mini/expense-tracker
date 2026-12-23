@@ -34,6 +34,12 @@ export interface AccountInput {
   type: AccountType;
   /** the balance on the day you started tracking; everything after is derived */
   openingBalance: number;
+  /**
+   * Lesson 40: the last digits the bank prints in its SMS ("1823" for "A/c *1823",
+   * "9909" for a card "xxXX9909"), so an SMS finds its account. OPTIONAL: older
+   * documents and cash accounts have none.
+   */
+  lastDigits?: string | null;
 }
 
 export interface Account extends AccountInput {

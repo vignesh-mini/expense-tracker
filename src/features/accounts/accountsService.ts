@@ -39,6 +39,7 @@ function toAccount(snapshot: QueryDocumentSnapshot<DocumentData>): Account {
     name: String(data.name ?? 'Account'),
     type,
     openingBalance: Number.isFinite(opening) ? opening : 0,
+    lastDigits: typeof data.lastDigits === 'string' && /^\d{3,6}$/.test(data.lastDigits) ? data.lastDigits : null,
     createdAt: String(data.createdAt ?? ''),
     updatedAt: String(data.updatedAt ?? ''),
   };

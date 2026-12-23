@@ -129,6 +129,8 @@ export interface TransactionInput {
   split?: SplitShare[] | null;
   /** Lesson 38, income only: this entry is that person paying you back, not income. */
   settledWith?: string | null;
+  /** Lesson 40: the bank's RRN / UPI reference when the entry came from an SMS; stops adding it twice. */
+  smsRef?: string | null;
 }
 
 /** What is stored in Firestore and in Redux: the input plus server-side fields. */

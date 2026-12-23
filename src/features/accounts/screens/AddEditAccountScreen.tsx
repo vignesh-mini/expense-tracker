@@ -41,9 +41,11 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
   const [opening, setOpening] = useState(existing ? String(Math.abs(existing.openingBalance)) : '');
   const [negative, setNegative] = useState((existing?.openingBalance ?? 0) < 0);
   const [nameError, setNameError] = useState<string | null>(null);
+  // Lesson 40: "1823" for "A/c *1823"; digits only, kept as typed.
+  const [lastDigits, setLastDigits] = useState(existing?.lastDigits ?? '');
 
   // Back asks "Discard changes?" while any field differs from what the form opened with (audit M13).
-  const releaseGuard = useUnsavedDraft({ name, type, opening, negative }, 'account');
+  const releaseGuard = useUnsavedDraft({ name, type, opening, negative, lastDigits }, 'account');
 
   function validate(): AccountInput | null {
     if (!name.trim()) {
@@ -52,7 +54,13 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
     }
     setNameError(null);
     const magnitude = Math.abs(Number(opening)) || 0;
-    return { name: name.trim(), type, openingBalance: (Math.round(magnitude * 100) / 100) * (negative ? -1 : 1) };
+    return {
+      name: name.trim(),
+      type,
+      openingBalance: (Math.round(magnitude * 100) / 100) * (negative ? -1 : 1),
+      // Cash has no number; three digits is the shortest a bank prints.
+      lastDigits: type !== 'cash' && lastDigits.length >= 3 ? lastDigits : null,
+    };
   }
 
   async function onSave() {
@@ -164,6 +172,21 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
         }
       />
       <Text style={styles.hint}>{type === 'card' ? t.accountForm.cardHint : t.accountForm.hint}</Text>
+
+      {type !== 'cash' ? (
+        <>
+          <TextField
+            label={t.accountForm.lastDigits}
+            labelIcon="chatbox-ellipses-outline"
+            value={lastDigits}
+            onChangeText={(text) => setLastDigits(text.replace(/\D/g, '').slice(0, 6))}
+            keyboardType="number-pad"
+            placeholder="1823"
+            maxLength={6}
+          />
+          <Text style={styles.hint}>{t.accountForm.lastDigitsHint}</Text>
+        </>
+      ) : null}
 
       <View style={styles.footer}>
         <Button

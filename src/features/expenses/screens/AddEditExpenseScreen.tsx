@@ -159,8 +159,11 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
     payCardId ? selectAccountBalances(state).find((row) => row.account.id === payCardId) : undefined,
   );
   const payFrom = useAppSelector((state) => selectAccounts(state).find((account) => !isLiability(account))?.id ?? null);
+  // Lesson 40: an entry read from a bank SMS, already shaped by smsDraft.ts.
+  const smsDraft = expenseId ? undefined : route.params?.sms;
   const seed =
     existing ??
+    (smsDraft ? { ...smsDraft, goalId: null } : undefined) ??
     (loan ? paymentSeed(loan) : rule ? ruleSeed(rule) : cardRow ? cardBillSeed(cardRow, payFrom) : undefined);
   const categoryOptions = useAppSelector(selectCategoryOptions);
   const incomeOptions = useAppSelector(selectIncomeOptions);
@@ -303,6 +306,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       // Lesson 38: null clears a split that was removed; a settle-up keeps whose it was when edited.
       split,
       settledWith: kind === 'income' ? (existing?.settledWith ?? null) : null,
+      // Lesson 40: the bank reference stays with the entry, so the same SMS is never added twice.
+      smsRef: existing?.smsRef ?? smsDraft?.smsRef ?? null,
     };
   }
 

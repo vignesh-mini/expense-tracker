@@ -189,6 +189,7 @@ export function SettingsScreen() {
       tint: 'sky',
       rows: [
         row('import', 'document-text-outline', 'ImportExpenses'),
+        row('smsImport', 'chatbox-ellipses-outline', 'SmsImport'),
         row('backup', 'cloud-upload-outline', 'Backup'),
         row('dataTools', 'trash-outline', 'DataTools', { danger: true }),
       ],
