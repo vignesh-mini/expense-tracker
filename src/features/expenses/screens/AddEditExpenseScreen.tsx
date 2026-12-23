@@ -43,8 +43,10 @@ import {
 import { categoryFill, TRANSFER_META } from '../categories';
 import { CategoryChoices, CategoryPill } from '../components/CategoryDropdown';
 import { DayChips } from '../components/DayChips';
+import { QuickPickChips } from '../components/QuickPickChips';
 import { addExpense, deleteExpense, selectExpensesMutating, updateExpense } from '../expensesSlice';
-import { selectExpenseById } from '../selectors';
+import { selectExpenseById, selectQuickPicks } from '../selectors';
+import type { QuickPick } from '../quickPicks';
 import {
   SET_ASIDE_CATEGORIES,
   TRANSFER_CATEGORY,
@@ -199,6 +201,12 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   );
   const [splitCustom, setSplitCustom] = useState(Boolean(existing?.split?.length));
   const [errors, setErrors] = useState<FieldErrors>({});
+  // Lesson 39: entries you make often, for a NEW plain entry only (not an edit, a loan payment, a
+  // rule's entry, a card bill or a goal's "Add money", which all come with their own values).
+  const offerPicks = !expenseId && !seed && !presetGoalId && kind !== 'transfer';
+  const picks = useAppSelector((state) =>
+    selectQuickPicks(state, kind === 'income' ? 'income' : 'expense', todayISO()),
+  );
 
   // Every string that differs between the three kinds, from the dictionary (lesson 35).
   const t = useT();
@@ -298,6 +306,18 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
     };
   }
 
+  /** Fills the form from a quick pick; Save stays a separate, deliberate tap. */
+  function applyPick(pick: QuickPick) {
+    setTitle(pick.title);
+    setAmount(String(pick.amount));
+    if (kind === 'income') setIncomeCategory(pick.category);
+    else setExpenseCategory(pick.category);
+    // An account deleted since then is skipped; the form keeps its own default.
+    if (pick.accountId && accounts.some((item) => item.id === pick.accountId)) setAccountId(pick.accountId);
+    setPickerOpen(false);
+    setErrors({});
+  }
+
   async function onSave() {
     const input = validate();
     if (!input) return;
@@ -389,6 +409,9 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
         {errors.amount ? <Text style={styles.heroErrorText}>{errors.amount}</Text> : null}
         <DayChips value={date} onChange={setDate} error={errors.date} />
       </Gradient>
+
+      {/* Lesson 39: shown until an amount is typed, then out of the way. */}
+      {offerPicks && !amount ? <QuickPickChips picks={picks} onPick={applyPick} /> : null}
 
       {/* ----- Details: ONE card. Line 1 = category pill + title, line 2 = note ----- */}
       <View style={styles.card}>

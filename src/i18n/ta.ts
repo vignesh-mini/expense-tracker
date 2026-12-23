@@ -302,6 +302,8 @@ export const ta: Strings = {
     note: 'குறிப்பு சேர் (விருப்பம்)',
     noteLabel: 'குறிப்பு',
     addSeveral: 'பல சேர்',
+    quickAdd: 'அடிக்கடி சேர்ப்பவை',
+    quickPick: (title: string, amount: string) => `${title}, ${amount} நிரப்பு`,
     repeatMonthly: 'மாதா மாதம்',
     deleteTitle: { expense: 'இந்தச் செலவை நீக்கவா?', income: 'இந்த வரவை நீக்கவா?', transfer: 'இந்த மாற்றத்தை நீக்கவா?' },
     deleted: 'நீக்கப்பட்டது',

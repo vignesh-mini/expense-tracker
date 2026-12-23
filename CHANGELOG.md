@@ -30,6 +30,7 @@ First release on Google Play. The items that were under Unreleased during develo
 - Entries saved offline show "Not synced" until the server confirms them.
 - Backups include the categories you removed.
 - Over-the-air updates: Settings › Check for updates.
+- Quick picks on the Add form: the entries you make often as one-tap chips that fill in the name, amount, category and account.
 - Split bills (Settings › Split bills, or "Split this bill" on the Add expense form): only your share counts as spending, who owes you what is worked out from the entries, and Settle up records a pay-back that is not income. The CSV export gains `your_share` and `split_with`.
 - Safe to spend today on Home: today's share of what is left after bills still due, and a month-end forecast from the everyday pace.
 - App lock (Settings › App): fingerprint, face or the phone's PIN after 30 seconds away; "Sign out instead" if the sensor fails.

@@ -27,6 +27,7 @@ import { compareText } from '@/utils/order';
 import { getCategoryMeta, selectCategoryMetaMap, type CategoryMetaMap } from '@/features/categories/selectors';
 import { incomeAmount, isSettlement, ownAmount, othersShare, spentAmount } from '@/features/splits/split';
 import { toCashFlow } from './cashFlow';
+import { quickPicks } from './quickPicks';
 import { inPeriod, type Period } from './period';
 import { selectExpenseItems } from './expensesSlice';
 import { SET_ASIDE_CATEGORIES, type ExpenseCategory, type Transaction } from './types';
@@ -69,6 +70,19 @@ export const selectAllSetAside = createSelector([selectAllExpenses], (items) =>
 /** Lesson 38: a friend paying back a split bill is money in, but not income. */
 export const selectAllIncome = createSelector([selectAllTransactions], (items) =>
   items.filter((item) => item.kind === 'income' && !isSettlement(item)),
+);
+
+/**
+ * Lesson 39: the one-tap chips on the Add form. Usage:
+ * `selectQuickPicks(state, 'expense', today)`; derived from history, never stored.
+ */
+export const selectQuickPicks = createSelector(
+  [
+    selectAllTransactions,
+    (_state: RootState, kind: 'expense' | 'income') => kind,
+    (_state: RootState, _kind: 'expense' | 'income', today: string) => today,
+  ],
+  (items, kind, today) => quickPicks(items, kind, today),
 );
 
 /** The Home tab's "Recent" card: the newest few of any kind. */

@@ -304,6 +304,9 @@ export const en = {
     note: 'Add a note (optional)',
     noteLabel: 'Note',
     addSeveral: 'Add several',
+    // Lesson 39: the one-tap chips of entries you make often.
+    quickAdd: 'You often add',
+    quickPick: (title: string, amount: string) => `Fill in ${title}, ${amount}`,
     repeatMonthly: 'Repeat monthly',
     deleteTitle: { expense: 'Delete this expense?', income: 'Delete this income?', transfer: 'Delete this transfer?' },
     deleted: 'Deleted',
