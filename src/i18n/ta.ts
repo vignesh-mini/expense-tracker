@@ -281,7 +281,7 @@ export const ta: Strings = {
     signOutTitle: 'வெளியேறவா?',
     signOutMessage: 'மீண்டும் நுழைய உங்கள் email-உம் password-உம் தேவை.',
     stay: 'இருக்கட்டும்',
-    footer: 'கணக்கு வழக்கு · கற்று · கணக்கிட்டு · வளர்',
+    footer: 'KaasuPlan · கற்று · கணக்கிட்டு · வளர்',
   },
   updates: {
     devOnly: 'Install செய்த build-களில் மட்டுமே updates வரும்',
@@ -552,7 +552,7 @@ export const ta: Strings = {
     notePlaceholder: 'ஒவ்வொரு பதிவிலும் சேரும்',
     remindersOffTitle: 'நினைவூட்டல் off',
     remindersOffMessage:
-      'Phone settings-ல் Kanaku Vazhaku-க்கு notifications அனுமதியுங்கள், இல்லையென்றால் இந்த விதி Home-ல் மட்டுமே தெரியும்.',
+      'Phone settings-ல் KaasuPlan-க்கு notifications அனுமதியுங்கள், இல்லையென்றால் இந்த விதி Home-ல் மட்டுமே தெரியும்.',
     deleteTitle: 'இந்த விதியை நீக்கவா?',
     deleteMessage: 'இது ஏற்கனவே உருவாக்கிய பதிவுகள் அப்படியே இருக்கும்.',
   },
@@ -800,11 +800,11 @@ export const ta: Strings = {
     enterPassword: 'உறுதிசெய்ய password போடுங்கள்',
     confirmTitle: 'உங்கள் கணக்கை நீக்கவா?',
     confirmMessage: (email: string) =>
-      `${email}-க்காக Kanaku Vazhaku வைத்திருக்கும் எல்லாமே இப்போது அழியும். திரும்பப் பெற முடியாது.`,
+      `${email}-க்காக KaasuPlan வைத்திருக்கும் எல்லாமே இப்போது அழியும். திரும்பப் பெற முடியாது.`,
     deleteEverything: 'எல்லாம் நீக்கு',
     keepAccount: 'கணக்கு இருக்கட்டும்',
     doneTitle: 'உங்கள் கணக்கு நீக்கப்பட்டது.',
-    doneMessage: 'உங்கள் கணக்கை எங்களிடம் வைத்திருந்ததற்கு நன்றி.',
+    doneMessage: 'உங்கள் காசைத் திட்டமிட எங்களைத் தேர்ந்ததற்கு நன்றி.',
     failedTitle: 'கணக்கை நீக்க முடியவில்லை',
     failedMessage: (error: string) => `${error}\n\nமீண்டும் முயலலாம், பயமில்லை: நின்ற இடத்திலிருந்து நீக்கம் தொடரும்.`,
     intro: (email: string) =>
@@ -856,7 +856,7 @@ export const ta: Strings = {
     whichHint:
       'மாற்றினால் அந்தக் குடும்பத்தின் பணத்தைப் பார்க்கலாம், மாற்றலாம். Home, reports, நினைவூட்டல், alert எல்லாம் நீங்கள் இருக்கும் கணக்கைப் பின்பற்றும்.',
     myHouseholdHint:
-      'நீங்கள் சேர்ப்பவர்கள் உங்கள் கணக்கில் எல்லாவற்றையும் பார்த்து மாற்றலாம். அவர்கள் ஒருமுறையாவது Kanaku Vazhaku-ல் உள்நுழைந்திருக்க வேண்டும்.',
+      'நீங்கள் சேர்ப்பவர்கள் உங்கள் கணக்கில் எல்லாவற்றையும் பார்த்து மாற்றலாம். அவர்கள் ஒருமுறையாவது KaasuPlan-ல் உள்நுழைந்திருக்க வேண்டும்.',
     noMembers: 'இன்னும் உறுப்பினர்கள் இல்லை.',
     addByEmail: 'Email மூலம் உறுப்பினர் சேர்',
     sharedWithMe: 'என்னுடன் பகிர்ந்தவை',
@@ -907,7 +907,7 @@ export const ta: Strings = {
     restoreFailed: 'திரும்பப் பெற முடியவில்லை',
     reasons: {
       notJson: 'இது JSON கோப்பு இல்லை.',
-      notBackup: 'இது Kanaku Vazhaku backup இல்லை.',
+      notBackup: 'இது KaasuPlan backup இல்லை.',
       newer: 'இந்த backup app-இன் புதிய version-ல் எடுத்தது. முதலில் app-ஐ update செய்யுங்கள்.',
       noData: 'Backup-ல் data பகுதி இல்லை.',
       noBudget: 'Backup-ல் படிக்கக்கூடிய budget இல்லை.',

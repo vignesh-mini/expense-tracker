@@ -1,10 +1,10 @@
 ---
-title: Kanaku Vazhaku privacy policy
+title: KaasuPlan privacy policy
 ---
 
-# Kanaku Vazhaku privacy policy
+# KaasuPlan privacy policy
 
-Effective 18 December 2026. Kanaku Vazhaku ("the app") is a personal finance tracker for Android. This page explains what the app stores, where, why, who can see it, and how to delete it.
+Effective 18 December 2026. KaasuPlan ("the app") is a personal finance tracker for Android. This page explains what the app stores, where, why, who can see it, and how to delete it.
 
 ## What the app stores
 
@@ -38,7 +38,7 @@ Your data is kept until you delete it. Deleting a record removes it from the ser
 
 **In the app:** Profile → Delete account. You confirm with your password; the app then removes every transaction, account, rule, loan, goal, budget, category, your profile and photo, your household and your access to any shared ledger, and finally the account itself. This cannot be undone.
 
-**By email:** if you cannot open the app, write to the address below from the email you signed up with, with the subject "Delete my Kanaku Vazhaku account". The account and all data are deleted within 30 days and you receive a confirmation.
+**By email:** if you cannot open the app, write to the address below from the email you signed up with, with the subject "Delete my KaasuPlan account". The account and all data are deleted within 30 days and you receive a confirmation.
 
 Backups or CSV files you exported yourself are files on your phone or wherever you shared them; the app cannot delete those.
 
@@ -52,4 +52,4 @@ If this policy changes, the new version is published at this address with a new 
 
 ## Contact
 
-Kanaku Vazhaku is developed and operated by its author as an independent app. Questions and deletion requests: **vigneshmurugan1208@gmail.com**.
+KaasuPlan is developed and operated by its author as an independent app. Questions and deletion requests: **vigneshmurugan1208@gmail.com**.

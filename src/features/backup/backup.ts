@@ -17,7 +17,12 @@ import type { Loan } from '@/features/loans/types';
 import type { RecurringRule } from '@/features/recurring/types';
 import { currentStrings } from '@/i18n/locale';
 
+/**
+ * The format's id inside every backup file. It keeps the app's first name on purpose: files
+ * exported before the rename to KaasuPlan must still restore. Only the FILE name follows the brand.
+ */
 export const BACKUP_APP = 'kanaku-vazhaku';
+const FILE_PREFIX = 'kaasuplan';
 export const BACKUP_VERSION = 1;
 
 export interface BackupData {
@@ -63,9 +68,9 @@ export function serializeBackup(backup: Backup): string {
   return JSON.stringify(backup, null, 2);
 }
 
-/** "kanaku-vazhaku-backup-2026-12-14.json" */
+/** "kaasuplan-backup-2026-12-14.json" */
 export function backupFileName(exportedAt: string): string {
-  return `${BACKUP_APP}-backup-${exportedAt.slice(0, 10)}.json`;
+  return `${FILE_PREFIX}-backup-${exportedAt.slice(0, 10)}.json`;
 }
 
 export type ParseOutcome = { ok: true; backup: Backup; warnings: string[] } | { ok: false; reason: string };

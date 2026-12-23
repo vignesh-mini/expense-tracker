@@ -1,6 +1,6 @@
-# Kanaku Vazhaku (கணக்கு வழக்கு)
+# KaasuPlan
 
-A personal expense tracker. "Kanaku vazhaku" is Tamil for keeping accounts.
+A personal expense tracker and planner. "Kaasu" is Tamil for money. (It was called Kanaku Vazhaku until the first Play release; the backup format id and a few storage keys keep that name so older data still loads.)
 
 A learning project that builds a real, working expense tracker from scratch with:
 

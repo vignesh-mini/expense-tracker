@@ -4,8 +4,8 @@ Everything the Play Console asks for, in one place, so the answers stay consiste
 
 ## Identity
 
-- App name (max 30): **Kanaku Vazhaku**
-- Package: `com.vignesh_128.kanakuvazhakuvm` (permanent after the first upload; decide before uploading)
+- App name (max 30): **KaasuPlan: Expense & Budget** (on the phone: KaasuPlan)
+- Package: `com.kaasuplan.app` (permanent after the first upload)
 - Category: Finance. Tags: budgeting, expense tracker, personal finance
 - Contact email: vigneshmurugan1208@gmail.com (must match the privacy policy)
 - Privacy policy URL: https://vignesh-mini.github.io/expense-tracker/privacy-policy.html
@@ -16,7 +16,7 @@ Track spending, budgets, goals and shared household money, in simple rupees.
 
 ## Full description (max 4000)
 
-Kanaku Vazhaku ("the practice of accounts") is a calm, private expense tracker for everyday money.
+KaasuPlan ("kaasu" is Tamil for money) is a calm, private expense tracker and planner for everyday money.
 
 - Log expenses, income and transfers in seconds; paste a month of notes and import them in one go.
 - Accounts for cash, bank, UPI and credit cards, with balances worked out from your entries.
@@ -45,17 +45,17 @@ Wording note: the app TRACKS loans you have taken or given; it does not offer, b
 
 ## Data safety form
 
-| Question                                                           | Answer                                                                                                                                                        |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Does the app collect or share data                                 | Collects: yes. Shares with third parties: no (Google Firebase is a processor, not a third party).                                                             |
-| Personal info                                                      | Email address (required; account management, app functionality). Name (required; app functionality). Photo (optional; app functionality).                     |
-| Financial info                                                     | "Other financial info": user-entered transactions, balances, budgets, loans, goals, notes. Required; app functionality.                                       |
-| Device or other IDs                                                | Collected: a random installation ID that the app sends to Expo's update service (EAS Update) when it checks for a new version. App functionality; not linked to the account; not shared. Matches the policy's "App updates" paragraph. |
-| Messages, contacts, location, app activity, crash logs             | Not collected.                                                                                                                                                |
-| Visible to other users                                             | Financial records are visible to household members the user adds; the user can remove them. Say so in the "shared" question's notes and in the policy (done). |
-| Encrypted in transit                                               | Yes.                                                                                                                                                          |
-| Deletion                                                           | Users can request deletion: yes. In-app: Profile → Delete account. Web/email: the policy page's "Deleting your account" section.                              |
-| Stays on device only                                               | Offline cache, notification tray, remember-me email, last ledger choice (AsyncStorage) are not transmitted and not backed up (`allowBackup: false`).          |
+| Question                                               | Answer                                                                                                                                                                                                                                 |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Does the app collect or share data                     | Collects: yes. Shares with third parties: no (Google Firebase is a processor, not a third party).                                                                                                                                      |
+| Personal info                                          | Email address (required; account management, app functionality). Name (required; app functionality). Photo (optional; app functionality).                                                                                              |
+| Financial info                                         | "Other financial info": user-entered transactions, balances, budgets, loans, goals, notes. Required; app functionality.                                                                                                                |
+| Device or other IDs                                    | Collected: a random installation ID that the app sends to Expo's update service (EAS Update) when it checks for a new version. App functionality; not linked to the account; not shared. Matches the policy's "App updates" paragraph. |
+| Messages, contacts, location, app activity, crash logs | Not collected.                                                                                                                                                                                                                         |
+| Visible to other users                                 | Financial records are visible to household members the user adds; the user can remove them. Say so in the "shared" question's notes and in the policy (done).                                                                          |
+| Encrypted in transit                                   | Yes.                                                                                                                                                                                                                                   |
+| Deletion                                               | Users can request deletion: yes. In-app: Profile → Delete account. Web/email: the policy page's "Deleting your account" section.                                                                                                       |
+| Stays on device only                                   | Offline cache, notification tray, remember-me email, last ledger choice (AsyncStorage) are not transmitted and not backed up (`allowBackup: false`).                                                                                   |
 
 ## Assets
 
@@ -80,7 +80,7 @@ ta-IN:
 
 ## Tamil listing (ta-IN)
 
-Add it in Play Console › Store presence › Main store listing › Manage translations › Add your own translation › Tamil. The app name stays **Kanaku Vazhaku**; graphics are shared.
+Add it in Play Console › Store presence › Main store listing › Manage translations › Add your own translation › Tamil. The app name stays **KaasuPlan: Expense & Budget**; graphics are shared.
 
 Short description (max 80):
 
@@ -88,7 +88,7 @@ Short description (max 80):
 
 Full description:
 
-> கணக்கு வழக்கு: அன்றாடப் பணத்துக்கான அமைதியான, தனிப்பட்ட செலவுக் கணக்கு.
+> KaasuPlan: அன்றாடக் காசுக்கான அமைதியான, தனிப்பட்ட செலவுக் கணக்கும் திட்டமும்.
 >
 > - செலவு, வரவு, பணமாற்றம் சில நொடிகளில் பதியுங்கள்; ஒரு மாதக் குறிப்புகளை ஒட்டி ஒரே முறையில் இறக்குமதி செய்யுங்கள்.
 > - ரொக்கம், Bank, UPI, Credit card கணக்குகள்; உங்கள் பதிவுகளிலிருந்தே இருப்பு கணக்கிடப்படும்.

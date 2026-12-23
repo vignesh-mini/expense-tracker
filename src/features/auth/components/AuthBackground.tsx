@@ -6,9 +6,8 @@ import { colors, radius } from '@/theme';
  *
  * Lesson 26 shipped a painted dark image here. Fresh Light (lesson 27) has no
  * dark pages, so the backdrop is now a hero-green panel across the top, with
- * the same two decorative rings as Home's balance card. The logo and the
- * wordmark (white "Kanaku", gold "Vazhaku": art made for a dark ground) sit on
- * the panel; the white form card overlaps its lower edge onto the pale page.
+ * the same two decorative rings as Home's balance card. The wordmark (white
+ * "Kaasu", gold "Plan") sits on the panel; the white form card overlaps its lower edge onto the pale page.
  * `pointerEvents="none"` lets taps through; the rings are hidden from screen readers.
  */
 export function AuthBackground() {

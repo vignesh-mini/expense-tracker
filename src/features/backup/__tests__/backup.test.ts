@@ -34,7 +34,7 @@ describe('buildBackup / serializeBackup / parseBackup', () => {
     const backup = buildBackup(data, '2026-12-14T09:00:00.000Z');
     const outcome = parseBackup(serializeBackup(backup));
     expect(outcome).toEqual({ ok: true, backup, warnings: [] });
-    expect(backupFileName(backup.exportedAt)).toBe('kanaku-vazhaku-backup-2026-12-14.json');
+    expect(backupFileName(backup.exportedAt)).toBe('kaasuplan-backup-2026-12-14.json');
   });
 
   it('reads a file from before hidden categories existed as "nothing hidden"', () => {

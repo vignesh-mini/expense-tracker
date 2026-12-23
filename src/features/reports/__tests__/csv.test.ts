@@ -70,7 +70,7 @@ describe('toCsv', () => {
 
 describe('csvFileName', () => {
   it('keeps only safe characters', () => {
-    expect(csvFileName('2026-12')).toBe('kanaku-vazhaku-2026-12.csv');
-    expect(csvFileName('all /x')).toBe('kanaku-vazhaku-allx.csv');
+    expect(csvFileName('2026-12')).toBe('kaasuplan-2026-12.csv');
+    expect(csvFileName('all /x')).toBe('kaasuplan-allx.csv');
   });
 });

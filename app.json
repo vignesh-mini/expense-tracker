@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Kanaku Vazhaku",
+    "name": "KaasuPlan",
     "slug": "kanaku-vazhaku-vm",
-    "scheme": "kanakuvazhaku",
+    "scheme": "kaasuplan",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -18,7 +18,7 @@
         "backgroundColor": "#04234A"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.vignesh_128.kanakuvazhakuvm",
+      "package": "com.kaasuplan.app",
       "allowBackup": false,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -52,8 +52,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Kanaku Vazhaku uses your photos so you can choose a profile picture.",
-          "cameraPermission": "Kanaku Vazhaku uses the camera so you can take a profile picture.",
+          "photosPermission": "KaasuPlan uses your photos so you can choose a profile picture.",
+          "cameraPermission": "KaasuPlan uses the camera so you can take a profile picture.",
           "microphonePermission": false
         }
       ],

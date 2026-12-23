@@ -1,22 +1,23 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { colors, spacing } from '@/theme';
 
-// Metro bundles the image and hands us a numeric asset id; relative because assets/ sits outside src/.
-const WORDMARK = require('../../../../assets/wordmark.png');
-
 /**
- * The designed "Kanaku / Vazhaku" wordmark (a transparent PNG with white and
- * gold letters, so it needs the green panel behind it) and the tagline.
+ * The wordmark and the tagline on the green auth panel.
  *
- * Lesson 27: the logo tile above it is gone. The logo already spells the name,
- * so the screen said "Kanaku Vazhaku" twice in a row; the logo is the app icon
- * the user tapped to get here anyway. Dropping it lifts the form ~100px.
+ * Until the rename to KaasuPlan this was a painted PNG ("Kanaku / Vazhaku").
+ * Now it is TEXT in the app's own typeface, white "Kaasu" and gold "Plan", the
+ * same two colours the old art used on the same dark ground: it scales with the
+ * screen, needs no asset, and a screen reader reads it as one word.
+ *
+ * Lesson 27: no logo tile above it; the app icon the user tapped is the logo.
  */
 export function AuthHeader() {
   return (
     <View style={styles.wrapper}>
-      <Image source={WORDMARK} style={styles.wordmark} resizeMode="contain" accessibilityLabel="Kanaku Vazhaku" />
+      <Text style={styles.wordmark} accessibilityRole="header" maxFontSizeMultiplier={1.2}>
+        Kaasu<Text style={styles.gold}>Plan</Text>
+      </Text>
 
       <Text style={styles.tagline}>
         Learn <Text style={styles.dot}>•</Text> Calculate <Text style={styles.dot}>•</Text> Grow
@@ -26,9 +27,10 @@ export function AuthHeader() {
 }
 
 const styles = StyleSheet.create({
-  wrapper: { alignItems: 'center', paddingTop: spacing.lg, paddingBottom: spacing.lg },
-  // the source is 740 x 336, so keep the 2.2 : 1 ratio
-  wordmark: { width: 240, height: 109 },
+  wrapper: { alignItems: 'center', paddingTop: spacing.xl, paddingBottom: spacing.lg },
+  // white text is allowed here: the auth panel is the hero green (lesson 27)
+  wordmark: { color: colors.white, fontSize: 44, fontWeight: '800', letterSpacing: -0.5 },
+  gold: { color: colors.setAside },
   tagline: { color: colors.onPrimaryMuted, fontSize: 13, fontWeight: '600', letterSpacing: 0.5, marginTop: spacing.xs },
   dot: { color: colors.setAside },
 });

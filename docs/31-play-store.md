@@ -53,7 +53,7 @@ The Firebase JS SDK on React Native has no persistent Firestore cache, so a writ
 
 1. Republish `firestore.rules` (lesson 30 and the `emailIndex` delete rule from this lesson); verify your own email in Profile.
 2. Enable GitHub Pages for the repo (Settings → Pages → Deploy from branch → `main`, folder `/docs`), open the policy URL, correct the contact email if needed.
-3. Decide the final `android.package`; set `ios.bundleIdentifier` while you are there.
+3. ~~Decide the final `android.package`~~ Done: `com.kaasuplan.app` (see "Renaming before the first upload" below).
 4. `npm run check:release`, `npm run test:rules`; bump `expo.version`, update `CHANGELOG.md`, commit.
 5. `eas credentials -p android` → download the keystore into a password manager.
 6. `eas build -p android --profile production` → AAB; `aapt2 dump badging` to confirm versionCode, targetSdk and the permission list.
@@ -61,6 +61,15 @@ The Firebase JS SDK on React Native has no persistent Firestore cache, so a writ
 8. App content: privacy policy URL, Data safety from `store/listing.md`, ads none, IARC rating, target audience 18+, Financial features none, App access with a test login.
 9. Store listing: text from `store/listing.md`, the 512 icon, the feature graphic, at least two screenshots.
 10. Internal → closed → production. Then create the service account, drop its JSON next to `eas.json` (gitignored) and let `eas submit` handle the next one.
+
+## Renaming before the first upload
+
+Just before submission the app was renamed from Kanaku Vazhaku to **KaasuPlan** ("kaasu" is Tamil for money). Before the first Play upload a rename is cheap; after it, the package name is permanent and the listing's history follows you. What changed and what deliberately did not:
+
+- Changed: `expo.name` (the label under the icon), `scheme` (`kaasuplan://`), `android.package` (`com.kaasuplan.app`), the permission sentences, every user-visible string in both dictionaries, the privacy policy, the store listing, and the backup and CSV FILE names. The login wordmark, a painted PNG of the old name, became live text (`AuthHeader`).
+- Kept: `slug` (it names the EAS project behind `projectId`; rename it on expo.dev if ever), `BACKUP_APP = 'kanaku-vazhaku'` inside backup files (or every backup made before the rename would be refused as "not a backup"), the `kanaku:*` AsyncStorage keys (renaming them would throw away the offline cache and the last ledger choice on update), and the test-only Firebase project id. Identifiers that users never see are part of the DATA, not the brand.
+- Pending: the emblem. `assets/emblem.png` still spells "Kanaku Vazhaku" with a KV monogram, and every icon, the splash and both store graphics are cut from it. Replace it with a KaasuPlan emblem of the same kind (a square tile around 1254 px, light or gold letters on a blue ground, black corners are fine) and run `node scripts/make-icons.js`; if the colours differ, adjust the warmth test in the script, never the PNGs.
+- A new package is a new app to Android: a preview APK of `com.kaasuplan.app` installs NEXT TO the old one instead of updating it. Uninstall the old build after checking the new one signs in.
 
 ## Try it
 

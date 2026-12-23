@@ -281,7 +281,7 @@ export const en = {
     signOutTitle: 'Sign out?',
     signOutMessage: 'You will need your email and password to sign back in.',
     stay: 'Stay',
-    footer: 'Kanaku Vazhaku · Learn · Calculate · Grow',
+    footer: 'KaasuPlan · Learn · Calculate · Grow',
   },
   updates: {
     devOnly: 'Over-the-air updates work in installed builds',
@@ -553,7 +553,7 @@ export const en = {
     notePlaceholder: 'Added to every entry',
     remindersOffTitle: 'Reminders are off',
     remindersOffMessage:
-      'Allow notifications for Kanaku Vazhaku in your phone settings, or this rule will only show on Home.',
+      'Allow notifications for KaasuPlan in your phone settings, or this rule will only show on Home.',
     deleteTitle: 'Delete this rule?',
     deleteMessage: 'Transactions it already created stay in your history.',
   },
@@ -782,7 +782,7 @@ export const en = {
     nameHint: 'Shown on Home and to the people you share your ledger with.',
     displayName: 'Display name',
     saveName: 'Save name',
-    soFar: 'Your Kanaku so far',
+    soFar: 'Your KaasuPlan so far',
     transactions: 'Transactions',
     accounts: 'Accounts',
     activeGoals: 'Active goals',
@@ -802,11 +802,11 @@ export const en = {
     thisAccount: 'this account',
     enterPassword: 'Enter your password to confirm',
     confirmTitle: 'Delete your account?',
-    confirmMessage: (email: string) => `Everything Kanaku Vazhaku holds for ${email} is erased now. There is no undo.`,
+    confirmMessage: (email: string) => `Everything KaasuPlan holds for ${email} is erased now. There is no undo.`,
     deleteEverything: 'Delete everything',
     keepAccount: 'Keep my account',
     doneTitle: 'Your account is deleted.',
-    doneMessage: 'Thank you for keeping your kanaku with us.',
+    doneMessage: 'Thank you for planning your kaasu with us.',
     failedTitle: 'Could not delete your account',
     failedMessage: (error: string) =>
       `${error}\n\nIt is safe to try again: the deletion carries on from where it stopped.`,
@@ -860,7 +860,7 @@ export const en = {
     whichHint:
       "Switch to see and edit that household's money. Home, reports, reminders and alerts all follow the ledger you are on.",
     myHouseholdHint:
-      'People you add see and edit everything in your own ledger. They must have signed in to Kanaku Vazhaku once.',
+      'People you add see and edit everything in your own ledger. They must have signed in to KaasuPlan once.',
     noMembers: 'No members yet.',
     addByEmail: 'Add a member by email',
     sharedWithMe: 'Shared with me',
@@ -912,7 +912,7 @@ export const en = {
     restoreFailed: 'Restore failed',
     reasons: {
       notJson: 'This is not a JSON file.',
-      notBackup: 'This is not a Kanaku Vazhaku backup.',
+      notBackup: 'This is not a KaasuPlan backup.',
       newer: 'This backup was made by a newer version of the app. Update the app first.',
       noData: 'The backup has no data section.',
       noBudget: 'The backup has no readable budget.',

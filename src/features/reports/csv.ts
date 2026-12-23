@@ -65,7 +65,7 @@ export function toCsv(transactions: Transaction[], names: CsvNames): string {
   return `${BOM}${[CSV_COLUMNS.join(','), ...rows].join('\r\n')}\r\n`;
 }
 
-/** "kanaku-vazhaku-2026-12.csv" or "kanaku-vazhaku-all.csv": no spaces, no surprises in a share sheet. */
+/** "kaasuplan-2026-12.csv" or "kaasuplan-all.csv": no spaces, no surprises in a share sheet. */
 export function csvFileName(scope: string): string {
-  return `kanaku-vazhaku-${scope.replace(/[^0-9a-z-]/gi, '')}.csv`;
+  return `kaasuplan-${scope.replace(/[^0-9a-z-]/gi, '')}.csv`;
 }
