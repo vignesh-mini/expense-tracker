@@ -22,6 +22,7 @@ import { selectGoals } from '@/features/goals/goalsSlice';
 import { selectHousehold } from '@/features/household/householdSlice';
 import { selectLedgerScope } from '@/features/household/selectors';
 import { selectLoans } from '@/features/loans/loansSlice';
+import { selectTotalOwedToYou } from '@/features/splits/selectors';
 import { selectRecurringRules } from '@/features/recurring/recurringSlice';
 import { applyLanguage, useT } from '@/i18n';
 import { lockSupport, unlockWithDevice } from '@/services/biometrics';
@@ -86,6 +87,7 @@ export function SettingsScreen() {
   const rules = useAppSelector(selectRecurringRules);
   const loans = useAppSelector(selectLoans);
   const goals = useAppSelector(selectGoals);
+  const owedToYou = useAppSelector(selectTotalOwedToYou);
   const categoryOptions = useAppSelector(selectCategoryOptions);
   const scope = useAppSelector(selectLedgerScope);
   const household = useAppSelector(selectHousehold);
@@ -152,6 +154,9 @@ export function SettingsScreen() {
           value: openLoans > 0 ? t.settings.open(openLoans) : t.common.none,
         }),
         row('goals', 'flag-outline', 'Goals', { value: openGoals > 0 ? t.settings.active(openGoals) : t.common.none }),
+        row('splits', 'people-outline', 'Splits', {
+          value: owedToYou > 0 ? formatCurrencyShort(owedToYou) : t.common.none,
+        }),
         row('budget', 'speedometer-outline', 'Budget', {
           subtitle: hasBudget ? t.settings.rows.budgetOn : t.settings.rows.budget[1],
           value: hasBudget ? t.common.on : t.common.off,

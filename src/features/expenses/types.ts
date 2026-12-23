@@ -84,6 +84,19 @@ export type IncomeCategory = (typeof INCOME_CATEGORIES)[number];
 /** The category every transfer carries, so one `category` field serves all kinds. */
 export const TRANSFER_CATEGORY = 'transfer';
 
+/**
+ * Lesson 38: the category of a "settle up" entry, money a friend paid back for
+ * a split bill. Like TRANSFER_CATEGORY it is never offered in a picker: the
+ * Settle up screen is the only thing that writes it.
+ */
+export const SETTLEMENT_CATEGORY = 'settlement';
+
+/** One other person's part of a split bill (lesson 38). Names are typed, not accounts. */
+export interface SplitShare {
+  name: string;
+  amount: number;
+}
+
 /** What the user fills in on the form. */
 export interface TransactionInput {
   kind: TransactionKind;
@@ -107,6 +120,15 @@ export interface TransactionInput {
   loanId: string | null;
   /** set when this entry counts towards a savings goal (lesson 21) */
   goalId: string | null;
+  /**
+   * Lesson 38, expenses only: the OTHER people's parts of a bill you paid. `amount`
+   * stays the whole bill (it left your account); your spending is the rest.
+   * OPTIONAL, unlike the fields above: older documents and every place that
+   * builds an entry without a split simply leave it out (an additive change).
+   */
+  split?: SplitShare[] | null;
+  /** Lesson 38, income only: this entry is that person paying you back, not income. */
+  settledWith?: string | null;
 }
 
 /** What is stored in Firestore and in Redux: the input plus server-side fields. */

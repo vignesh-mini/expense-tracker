@@ -7,10 +7,17 @@
  * which kind it is.
  */
 import { createSelector } from '@reduxjs/toolkit';
-import { CATEGORY_META, INCOME_META, TRANSFER_META, type CategoryMeta } from '@/features/expenses/categories';
+import {
+  CATEGORY_META,
+  INCOME_META,
+  SETTLEMENT_META,
+  TRANSFER_META,
+  type CategoryMeta,
+} from '@/features/expenses/categories';
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
+  SETTLEMENT_CATEGORY,
   TRANSFER_CATEGORY,
   type ExpenseCategory,
 } from '@/features/expenses/types';
@@ -31,6 +38,7 @@ const selectBuiltInMeta = createSelector([selectLanguage], (language): CategoryM
   for (const id of EXPENSE_CATEGORIES) map[id] = { ...CATEGORY_META[id], label: t.categories[id] };
   for (const id of INCOME_CATEGORIES) map[id] = { ...INCOME_META[id], label: t.incomeCategories[id] };
   map[TRANSFER_CATEGORY] = { ...TRANSFER_META, label: t.transferCategory };
+  map[SETTLEMENT_CATEGORY] = { ...SETTLEMENT_META, label: t.splits.paidBackCategory };
   return map;
 });
 
@@ -60,7 +68,8 @@ export function displayTitle(title: string, category: ExpenseCategory, meta: Cat
   const english =
     (CATEGORY_META as Record<string, CategoryMeta>)[category]?.label ??
     (INCOME_META as Record<string, CategoryMeta>)[category]?.label ??
-    (category === TRANSFER_CATEGORY ? TRANSFER_META.label : undefined);
+    (category === TRANSFER_CATEGORY ? TRANSFER_META.label : undefined) ??
+    (category === SETTLEMENT_CATEGORY ? SETTLEMENT_META.label : undefined);
   if (!trimmed || (english && trimmed.toLowerCase() === english.toLowerCase())) return meta.label;
   return title;
 }

@@ -25,6 +25,9 @@ import { RecurringScreen } from '@/features/recurring/screens/RecurringScreen';
 import { AddEditLoanScreen } from '@/features/loans/screens/AddEditLoanScreen';
 import { LoanDetailScreen } from '@/features/loans/screens/LoanDetailScreen';
 import { LoansScreen } from '@/features/loans/screens/LoansScreen';
+import { SettleUpScreen } from '@/features/splits/screens/SettleUpScreen';
+import { SplitPersonScreen } from '@/features/splits/screens/SplitPersonScreen';
+import { SplitsScreen } from '@/features/splits/screens/SplitsScreen';
 import { DataToolsScreen } from '@/features/settings/screens/DataToolsScreen';
 import { AddEditGoalScreen } from '@/features/goals/screens/AddEditGoalScreen';
 import { GoalsScreen } from '@/features/goals/screens/GoalsScreen';
@@ -155,6 +158,18 @@ export function RootNavigator() {
             <Stack.Screen name="Loans" component={LoansScreen} options={{ title: t.nav.loans }} />
             {/* The real title (the loan's name) is set by the screen itself via setOptions. */}
             <Stack.Screen name="LoanDetail" component={LoanDetailScreen} options={{ title: t.nav.loan }} />
+            {/* Lesson 38: split bills. The person screen sets its title to the name. */}
+            <Stack.Screen name="Splits" component={SplitsScreen} options={{ title: t.nav.splits }} />
+            <Stack.Screen name="SplitPerson" component={SplitPersonScreen} options={{ title: t.nav.splits }} />
+            <Stack.Screen
+              name="SettleUp"
+              component={SettleUpScreen}
+              options={({ navigation }) => ({
+                presentation: 'modal',
+                title: t.nav.settleUp,
+                headerLeft: () => <HeaderClose onPress={navigation.goBack} />,
+              })}
+            />
             <Stack.Screen
               name="AddEditLoan"
               component={AddEditLoanScreen}

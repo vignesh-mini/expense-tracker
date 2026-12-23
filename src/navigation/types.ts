@@ -37,6 +37,8 @@ export type RootStackParamList = {
         goalId?: string;
         /** pay this credit card's bill: a transfer from a bank account INTO the card, amount = dues */
         payCardId?: string;
+        /** lesson 38: open with the split editor already showing ("Split a bill") */
+        split?: boolean;
       }
     | undefined;
   /** Several expenses for ONE day in a single save: shared date and account, one line each. */
@@ -81,6 +83,10 @@ export type RootStackParamList = {
   Reports: undefined;
   /** Lesson 21: savings goals. */
   Goals: undefined;
+  /** Lesson 38: who owes you for split bills; one person's history; recording a pay-back. */
+  Splits: undefined;
+  SplitPerson: { personKey: string };
+  SettleUp: { personKey: string };
   AddEditGoal: { goalId?: string } | undefined;
 };
 

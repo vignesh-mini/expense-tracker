@@ -25,6 +25,7 @@ import { datesOfMonth, formatMonthShort, monthsOfYear, shiftMonth } from '@/util
 import { round2 } from '@/utils/money';
 import { compareText } from '@/utils/order';
 import { getCategoryMeta, selectCategoryMetaMap, type CategoryMetaMap } from '@/features/categories/selectors';
+import { incomeAmount, isSettlement, ownAmount, othersShare, spentAmount } from '@/features/splits/split';
 import { toCashFlow } from './cashFlow';
 import { inPeriod, type Period } from './period';
 import { selectExpenseItems } from './expensesSlice';
@@ -40,9 +41,19 @@ const byNewestFirst = (a: Transaction, b: Transaction) =>
 /** Every kind, newest first: what the list screen shows. */
 export const selectAllTransactions = createSelector([selectExpenseItems], (items) => [...items].sort(byNewestFirst));
 
-/** Spending only: what budgets, charts and category breakdowns are about. */
+/**
+ * Spending only: what budgets, charts and category breakdowns are about.
+ *
+ * Lesson 38: a split bill enters this list at YOUR share. Every total, budget,
+ * chart and the Safe to spend card read from here, so they all agree without
+ * knowing splits exist. The list screen and account balances read
+ * `selectAllTransactions`, where the bill keeps its full amount and its split.
+ */
 export const selectAllExpenses = createSelector([selectAllTransactions], (items) =>
-  items.filter((item) => item.kind === 'expense'),
+  items
+    .filter((item) => item.kind === 'expense')
+    // `split: null` on the copy: its amount is ALREADY your share, so nothing may subtract again.
+    .map((item) => (othersShare(item) > 0 ? { ...item, amount: ownAmount(item), split: null } : item)),
 );
 
 /** Living expenses: spending that is gone. Budgets, the chart and "Out" use this (lesson 21). */
@@ -55,8 +66,9 @@ export const selectAllSetAside = createSelector([selectAllExpenses], (items) =>
   items.filter((item) => SET_ASIDE_CATEGORIES.has(item.category)),
 );
 
+/** Lesson 38: a friend paying back a split bill is money in, but not income. */
 export const selectAllIncome = createSelector([selectAllTransactions], (items) =>
-  items.filter((item) => item.kind === 'income'),
+  items.filter((item) => item.kind === 'income' && !isSettlement(item)),
 );
 
 /** The Home tab's "Recent" card: the newest few of any kind. */
@@ -273,8 +285,9 @@ function groupByDay(items: Transaction[]): ExpenseSection[] {
       sections.push(section);
     }
     section.data.push(item);
-    if (item.kind === 'expense') section.total += item.amount;
-    else if (item.kind === 'income') section.income += item.amount;
+    // Your share of a split bill; a settle-up is not income (lesson 38).
+    section.total += spentAmount(item);
+    section.income += incomeAmount(item);
   }
   for (const section of sections) {
     section.total = round2(section.total);
@@ -346,9 +359,10 @@ function groupByCategory(items: Transaction[]): CategorySection[] {
     const group = groups.get(item.category);
     if (group) {
       group.data.push(item);
-      group.total += item.amount;
+      group.total += item.kind === 'expense' ? ownAmount(item) : item.amount;
     } else {
-      groups.set(item.category, { category: item.category, total: item.amount, data: [item] });
+      const total = item.kind === 'expense' ? ownAmount(item) : item.amount;
+      groups.set(item.category, { category: item.category, total, data: [item] });
     }
   }
   for (const group of groups.values()) group.total = round2(group.total);

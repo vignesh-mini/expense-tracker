@@ -28,6 +28,7 @@ import { queued } from '@/services/writes';
 import {
   TRANSACTION_KINDS,
   type ExpenseCategory,
+  type SplitShare,
   type Transaction,
   type TransactionInput,
   type TransactionKind,
@@ -47,6 +48,16 @@ function toKind(value: unknown): TransactionKind {
   return (TRANSACTION_KINDS as readonly string[]).includes(String(value)) ? (value as TransactionKind) : 'expense';
 }
 
+/** Lesson 38: keep only well-formed shares; anything else reads as "not split". */
+function toSplit(value: unknown): SplitShare[] | null {
+  if (!Array.isArray(value)) return null;
+  const shares = value
+    .filter((share): share is { name: string; amount: unknown } => typeof share?.name === 'string')
+    .map((share) => ({ name: share.name, amount: Number(share.amount) }))
+    .filter((share) => share.name.trim() && share.amount > 0);
+  return shares.length > 0 ? shares : null;
+}
+
 function toTransaction(snapshot: QueryDocumentSnapshot<DocumentData>): Transaction {
   const data = snapshot.data();
   return {
@@ -57,6 +68,8 @@ function toTransaction(snapshot: QueryDocumentSnapshot<DocumentData>): Transacti
     recurringId: typeof data.recurringId === 'string' ? data.recurringId : null,
     loanId: typeof data.loanId === 'string' ? data.loanId : null,
     goalId: typeof data.goalId === 'string' ? data.goalId : null,
+    split: toSplit(data.split),
+    settledWith: typeof data.settledWith === 'string' && data.settledWith.trim() ? data.settledWith : null,
     title: String(data.title ?? ''),
     amount: Number(data.amount ?? 0),
     category: (data.category ?? 'other') as ExpenseCategory,

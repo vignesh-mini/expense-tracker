@@ -3,6 +3,7 @@
  * out. No Redux, no clock (the end month is a parameter), so trends.test.ts
  * pins every rule and the screen is only composition.
  */
+import { incomeAmount, ownAmount } from '@/features/splits/split';
 import { toCashFlow, type CashFlow } from '@/features/expenses/cashFlow';
 import { SET_ASIDE_CATEGORIES, type Transaction } from '@/features/expenses/types';
 import { shiftMonth } from '@/utils/format';
@@ -27,10 +28,11 @@ export function monthlyFlows(transactions: Transaction[], months: string[]): Mon
   for (const item of transactions) {
     const bucket = sums.get(item.date.slice(0, 7));
     if (!bucket) continue;
-    if (item.kind === 'income') bucket.income += item.amount;
+    // Lesson 38: a settle-up is not income, and a split bill counts at your share.
+    if (item.kind === 'income') bucket.income += incomeAmount(item);
     else if (item.kind === 'expense') {
-      if (SET_ASIDE_CATEGORIES.has(item.category)) bucket.setAside += item.amount;
-      else bucket.spent += item.amount;
+      if (SET_ASIDE_CATEGORIES.has(item.category)) bucket.setAside += ownAmount(item);
+      else bucket.spent += ownAmount(item);
     }
     // transfers move money between accounts and are neither in nor out
   }
@@ -67,9 +69,9 @@ export function categoryTrends(transactions: Transaction[], month: string, lookb
     if (item.kind !== 'expense' || SET_ASIDE_CATEGORIES.has(item.category)) continue;
     const key = item.date.slice(0, 7);
     if (key === month) {
-      current.set(item.category, (current.get(item.category) ?? 0) + item.amount);
+      current.set(item.category, (current.get(item.category) ?? 0) + ownAmount(item));
     } else if (history.has(key)) {
-      past.set(item.category, (past.get(item.category) ?? 0) + item.amount);
+      past.set(item.category, (past.get(item.category) ?? 0) + ownAmount(item));
       activeMonths.add(key);
     }
   }

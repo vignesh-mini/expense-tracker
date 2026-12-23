@@ -86,7 +86,8 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 35. [Tamil and English](docs/35-tamil-and-english.md): a typed dictionary, the language in Redux so selectors translate, dates outside React
 36. [App lock](docs/36-app-lock.md): the phone checks the fingerprint or PIN, a pure grace-period rule, a cover over the navigator
 37. [Safe to spend](docs/37-safe-to-spend.md): today's share of what is left after bills, and a month-end forecast from the everyday pace
-38. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+38. [Split bills](docs/38-split-bills.md): one expense with others' shares, your share as spending, pay-backs that are not income, balances derived per person
+39. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Release
 

@@ -56,15 +56,43 @@ describe('toCsv', () => {
     );
     const lines = csv.split('\r\n');
     // '﻿' is the byte order mark Excel needs to read the file as UTF-8.
-    expect(lines[0]).toBe('﻿date,kind,title,amount,category,account,to_account,note,recurring,loan,goal');
-    expect(lines[1]).toBe('2026-12-01,expense,Lunch,120.00,Food & drinks,Kotak,,,,,');
-    expect(lines[2]).toBe('2026-12-05,expense,SIP,8000.00,Investment,Kotak,,,yes,,MF Corpus');
+    expect(lines[0]).toBe(
+      '﻿date,kind,title,amount,category,account,to_account,note,recurring,loan,goal,your_share,split_with',
+    );
+    expect(lines[1]).toBe('2026-12-01,expense,Lunch,120.00,Food & drinks,Kotak,,,,,,,');
+    expect(lines[2]).toBe('2026-12-05,expense,SIP,8000.00,Investment,Kotak,,,yes,,MF Corpus,,');
     expect(lines[3]).toBe('');
   });
 
   it('falls back to the raw id when a name is unknown', () => {
     const csv = toCsv([tx({ accountId: 'gone', category: 'custom-1' })], names);
     expect(csv.split('\r\n')[1]).toContain(',custom-1,gone,');
+  });
+});
+
+describe('toCsv, split bills (lesson 38)', () => {
+  it('keeps the whole bill in amount and adds your share and who it was split with', () => {
+    const dinner = tx({
+      title: 'Dinner',
+      amount: 1200,
+      split: [
+        { name: 'Arun', amount: 300 },
+        { name: 'Priya', amount: 300 },
+      ],
+    });
+    const back = tx({
+      id: 't3',
+      kind: 'income',
+      title: 'Arun paid back',
+      amount: 300,
+      category: 'settlement',
+      settledWith: 'Arun',
+    });
+    const lines = toCsv([dinner, back], names).split('\r\n');
+    expect(lines[1]).toBe(
+      '2026-12-01,expense,Dinner,1200.00,Food & drinks,Kotak,,,,,,600.00,Arun 300.00; Priya 300.00',
+    );
+    expect(lines[2]).toBe('2026-12-01,income,Arun paid back,300.00,settlement,Kotak,,,,,,,Arun');
   });
 });
 

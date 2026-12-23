@@ -10,7 +10,7 @@ Effective 23 December 2026. KaasuPlan ("the app") is a personal finance tracker 
 
 **Account data.** When you create an account you give an email address and a display name, and you choose a password. You may add a profile photo; it is optional, and it is stored as a small image inside your own record. The app sends a verification email to confirm the address belongs to you.
 
-**Financial records you enter.** Transactions (amount, date, title, category, note, the account they touched), accounts and their opening balances, budgets, recurring rules, loans, savings goals and custom categories. The app never reads your bank, SMS or other apps; everything is typed in or imported from text you paste.
+**Financial records you enter.** Transactions (amount, date, title, category, note, the account they touched), accounts and their opening balances, budgets, recurring rules, loans, savings goals and custom categories. If you split a bill, the names you type for the other people and their shares are stored with that transaction; they are only labels you choose, the app does not contact those people, and they are deleted with the transaction or your account. The app never reads your bank, SMS or other apps; everything is typed in or imported from text you paste.
 
 **Household sharing.** If you add someone to your household by their email, they can read and write your financial records as long as they are a member, and their email and name are stored in your household record so you can see who has access. You can remove a member at any time, and a member can leave at any time. The app also keeps a lookup of verified email addresses (email to user id) so that an invite can find the right person; it can be read one address at a time and never listed.
 

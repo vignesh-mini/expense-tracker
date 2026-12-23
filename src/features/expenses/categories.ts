@@ -79,3 +79,6 @@ export const INCOME_META: Record<IncomeCategory, CategoryMeta> = {
 
 /** Money moved between two of your own accounts: neither spent nor earned. */
 export const TRANSFER_META: CategoryMeta = tinted('Transfer', 'swap-horizontal-outline', 'lavender');
+
+/** Lesson 38: a friend paying back a split bill. Never in a picker, like Transfer. */
+export const SETTLEMENT_META: CategoryMeta = tinted('Paid back', 'people-outline', 'mint');

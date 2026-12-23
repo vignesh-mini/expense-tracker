@@ -27,6 +27,8 @@ import type { Loan } from '@/features/loans/types';
 import { selectRecurringById } from '@/features/recurring/selectors';
 import type { RecurringRule } from '@/features/recurring/types';
 import type { RootStackParamList } from '@/navigation/types';
+import { SplitEditor } from '@/features/splits/components/SplitEditor';
+import { resolveShares, shareProblem, type ShareDraft } from '@/features/splits/split';
 import { useUnsavedDraft } from '@/navigation/useUnsavedGuard';
 import { round2 } from '@/utils/money';
 import { colors, radius, shadow, spacing, type, typography } from '@/theme';
@@ -47,6 +49,7 @@ import {
   SET_ASIDE_CATEGORIES,
   TRANSFER_CATEGORY,
   type ExpenseCategory,
+  type SplitShare,
   type Transaction,
   type TransactionInput,
   type TransactionKind,
@@ -55,7 +58,7 @@ import { useT, type Strings } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditExpense'>;
 
-type FieldErrors = Partial<Record<'title' | 'amount' | 'date' | 'account' | 'toAccount', string>>;
+type FieldErrors = Partial<Record<'title' | 'amount' | 'date' | 'account' | 'toAccount' | 'split', string>>;
 
 /** Icons per kind; the labels come from the dictionary (lesson 35). */
 const KIND_ICONS = {
@@ -187,6 +190,14 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const [note, setNote] = useState(seed?.note ?? '');
   // Lesson 21: which goal this money is for; only meaningful for set-aside entries and transfers.
   const [goalId, setGoalId] = useState<string | null>(seed?.goalId ?? presetGoalId);
+  // Lesson 38: the other people's parts of this bill, as typed. An existing split opens with its
+  // saved amounts (custom); "Split a bill" from the Splits screen opens with one empty row.
+  const [splitDrafts, setSplitDrafts] = useState<ShareDraft[]>(
+    () =>
+      existing?.split?.map((share) => ({ name: share.name, amount: String(share.amount) })) ??
+      (!expenseId && route.params?.split ? [{ name: '', amount: '' }] : []),
+  );
+  const [splitCustom, setSplitCustom] = useState(Boolean(existing?.split?.length));
   const [errors, setErrors] = useState<FieldErrors>({});
 
   // Every string that differs between the three kinds, from the dictionary (lesson 35).
@@ -209,12 +220,27 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const categoryMeta =
     pickerOptions.find((option) => option.id === category)?.meta ?? getCategoryMeta(metaMap, category);
   const isSetAside = (kind === 'expense' && SET_ASIDE_CATEGORIES.has(expenseCategory)) || kind === 'transfer';
+  // Only spending can be split: not income, a transfer, money set aside, or a loan payment.
+  const canSplit = kind === 'expense' && !isSetAside && !loan;
 
   // What the form opened with versus what it holds now: any difference makes it "dirty" and Back
   // asks first. The WHOLE draft is compared (release audit M13); the first version only watched the
   // typed fields, so a changed category, date, account or goal was lost by a stray Back.
   const releaseGuard = useUnsavedDraft(
-    { kind, amount, title, note, category, date, accountId, toAccountId, goalId },
+    {
+      kind,
+      amount,
+      title,
+      note,
+      category,
+      date,
+      accountId,
+      toAccountId,
+      goalId,
+      splitCustom,
+      // The guard compares plain values, so the share rows go in as one string.
+      splitDrafts: JSON.stringify(splitDrafts),
+    },
     kind,
   );
 
@@ -240,6 +266,14 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       else if (accountId === toAccountId) next.toAccount = t.form.errors.same;
     }
 
+    let split: SplitShare[] | null = null;
+    if (canSplit && splitDrafts.length > 0) {
+      const shares = resolveShares(parsedAmount || 0, splitDrafts, splitCustom);
+      const problem = shareProblem(parsedAmount || 0, shares);
+      if (problem) next.split = t.splits.errors[problem];
+      else split = shares;
+    }
+
     setErrors(next);
     if (Object.keys(next).length > 0) return null;
 
@@ -258,6 +292,9 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       loanId: existing?.loanId ?? loan?.id ?? rule?.loanId ?? null,
       // The tag only makes sense on money set aside; switching to a plain expense drops it.
       goalId: isSetAside ? goalId : null,
+      // Lesson 38: null clears a split that was removed; a settle-up keeps whose it was when edited.
+      split,
+      settledWith: kind === 'income' ? (existing?.settledWith ?? null) : null,
     };
   }
 
@@ -433,6 +470,19 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       ) : null}
       {/* Lesson 21: savings, investments and transfers can count towards a goal. */}
       {isSetAside ? <GoalPicker value={goalId} onChange={setGoalId} /> : null}
+      {/* Lesson 38: who else this bill was for. Removing the last person closes the card. */}
+      {canSplit && splitDrafts.length > 0 ? (
+        <SplitEditor
+          total={Number(amount) || 0}
+          drafts={splitDrafts}
+          custom={splitCustom}
+          onChange={(drafts, custom) => {
+            setSplitDrafts(drafts);
+            setSplitCustom(drafts.length > 0 && custom);
+          }}
+          error={errors.split}
+        />
+      ) : null}
 
       {/* marginTop: 'auto' pushes the buttons to the bottom on tall screens
           and lets them scroll naturally on short ones. */}
@@ -446,6 +496,16 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
         />
         {/* Secondary actions share one wrapping row of small buttons instead of a full-width button each. */}
         <View style={styles.extras}>
+          {canSplit && splitDrafts.length === 0 ? (
+            <Button
+              title={t.splits.splitBill}
+              size="sm"
+              variant="ghost"
+              icon="people-outline"
+              iconPosition="left"
+              onPress={() => setSplitDrafts([{ name: '', amount: '' }])}
+            />
+          ) : null}
           {/* A new expense only: one date and account, many lines. */}
           {!expenseId && kind === 'expense' ? (
             <Button

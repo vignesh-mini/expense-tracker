@@ -6,7 +6,8 @@ import { IconTile } from '@/components/IconTile';
 import { getAccountName, selectAccountNameMap } from '@/features/accounts/selectors';
 import { displayTitle, getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
 import { colors, radius, shadow, spacing, type } from '@/theme';
-import { formatDateShort, formatSignedCurrency } from '@/utils/format';
+import { formatCurrency, formatDateShort, formatSignedCurrency } from '@/utils/format';
+import { othersShare, ownAmount } from '@/features/splits/split';
 import { categoryFill } from '../categories';
 import { selectPendingExpenseIds } from '../expensesSlice';
 import type { Transaction } from '../types';
@@ -74,6 +75,8 @@ export const ExpenseItem = memo(function ExpenseItem({
         : expense.accountId
           ? getAccountName(accountNames, expense.accountId)
           : null,
+    // Lesson 38: the row shows the whole bill; the caption says what part of it was yours.
+    othersShare(expense) > 0 ? t.splits.rowCaption(formatCurrency(ownAmount(expense))) : null,
     showDate ? formatDateShort(expense.date) : null,
   ]
     .filter(Boolean)

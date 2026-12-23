@@ -4,6 +4,7 @@
  * "Credit card". The account's type only decides the chip's icon and colour. Pure, so it is
  * testable without Redux.
  */
+import { ownAmount } from '@/features/splits/split';
 import type { AccountType } from '@/features/accounts/types';
 import type { Transaction } from './types';
 
@@ -57,7 +58,7 @@ export function summarizeByMethod(
     if (item.kind !== 'expense') continue;
     const key = methodOf(item, accounts);
     const bucket = buckets.get(key) ?? { key, total: 0, count: 0 };
-    bucket.total += item.amount;
+    bucket.total += ownAmount(item); // your share of a split bill (lesson 38)
     bucket.count += 1;
     buckets.set(key, bucket);
   }

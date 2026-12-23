@@ -10,8 +10,12 @@
  *   - ids resolved to names (account, loan, goal), because the file is for a
  *     human, not for re-import
  *   - amounts always positive with a `kind` column, like the app's own model
+ *   - lesson 38: `amount` is the whole bill; `your_share` says what part was
+ *     yours, so a spreadsheet summing spending uses that column for split bills;
+ *     `split_with` lists the others (or, on a settle-up, who paid you back)
  */
 import type { Transaction } from '@/features/expenses/types';
+import { othersShare, ownAmount } from '@/features/splits/split';
 
 export const CSV_COLUMNS = [
   'date',
@@ -25,6 +29,8 @@ export const CSV_COLUMNS = [
   'recurring',
   'loan',
   'goal',
+  'your_share',
+  'split_with',
 ] as const;
 
 export interface CsvNames {
@@ -58,6 +64,10 @@ export function toCsv(transactions: Transaction[], names: CsvNames): string {
         item.recurringId ? 'yes' : '',
         name(names.loans, item.loanId),
         name(names.goals, item.goalId),
+        othersShare(item) > 0 ? ownAmount(item).toFixed(2) : '',
+        item.split?.length
+          ? item.split.map((share) => `${share.name} ${share.amount.toFixed(2)}`).join('; ')
+          : (item.settledWith ?? ''),
       ]
         .map(csvEscape)
         .join(','),

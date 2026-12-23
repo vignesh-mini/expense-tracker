@@ -25,6 +25,7 @@ KaasuPlan ("kaasu" is Tamil for money) is a calm, private expense tracker and pl
 - Recurring entries for rent, salary, SIPs and EMIs, with reminders before they are due.
 - Savings goals with progress rings; savings and investments are kept apart from spending.
 - Track money you have borrowed or lent, with the balance updated by each payment.
+- Split a bill with friends: only your share counts as spending, and you see who still owes you.
 - Insights by day, month and year, category breakdowns, and CSV export.
 - Share one ledger with your household, each person on their own phone.
 - Works offline, syncs when you are back.
@@ -51,7 +52,7 @@ Wording note: the app TRACKS loans you have taken or given; it does not offer, b
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Does the app collect or share data                     | Collects: yes. Shares with third parties: no (Google Firebase is a processor, not a third party).                                                                                                                                      |
 | Personal info                                          | Email address (required; account management, app functionality). Name (required; app functionality). Photo (optional; app functionality).                                                                                              |
-| Financial info                                         | "Other financial info": user-entered transactions, balances, budgets, loans, goals, notes. Required; app functionality.                                                                                                                |
+| Financial info                                         | "Other financial info": user-entered transactions, balances, budgets, loans, goals, notes, and the names typed for people a bill is split with. Required; app functionality.                                                           |
 | Device or other IDs                                    | Collected: a random installation ID that the app sends to Expo's update service (EAS Update) when it checks for a new version. App functionality; not linked to the account; not shared. Matches the policy's "App updates" paragraph. |
 | Messages, contacts, location, app activity, crash logs | Not collected.                                                                                                                                                                                                                         |
 | Visible to other users                                 | Financial records are visible to household members the user adds; the user can remove them. Say so in the "shared" question's notes and in the policy (done).                                                                          |
@@ -100,6 +101,7 @@ Full description:
 > - வாடகை, சம்பளம், SIP, EMI-க்குத் தொடர் பதிவுகள்; கட்டும் முன்பே நினைவூட்டல்.
 > - சேமிப்பு இலக்குகள்; சேமிப்பும் முதலீடும் செலவிலிருந்து தனியாக.
 > - நீங்கள் வாங்கிய, கொடுத்த கடன்களைக் கண்காணியுங்கள்; ஒவ்வொரு கட்டணத்திலும் பாக்கி மாறும்.
+> - நண்பர்களுடன் bill-ஐப் பகிருங்கள்: உங்கள் பங்கு மட்டும் செலவாகும், யார் இன்னும் தர வேண்டும் என்று தெரியும்.
 > - நாள், மாதம், ஆண்டு வாரியான பகுப்பாய்வு, வகைவாரிப் பிரிவு, CSV export.
 > - குடும்பத்துடன் ஒரே கணக்கைப் பகிருங்கள், ஒவ்வொருவரும் தங்கள் phone-ல்.
 > - Offline-லும் இயங்கும், இணைப்பு வந்ததும் sync ஆகும்.

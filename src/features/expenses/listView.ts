@@ -7,6 +7,7 @@
  * here ("a filtered group's total is the total of the rows you can SEE") had
  * no test. It lives here now, with `sumMoney` so paise stay paise (audit M4).
  */
+import { incomeAmount, spentAmount } from '@/features/splits/split';
 import { sumMoney } from '@/utils/money';
 import type { Transaction } from './types';
 
@@ -40,8 +41,9 @@ export function filterSections<S extends { data: Transaction[] }>(
     kept.push({
       ...section,
       data,
-      total: sumMoney(data.filter((item) => item.kind === 'expense').map((item) => item.amount)),
-      income: sumMoney(data.filter((item) => item.kind === 'income').map((item) => item.amount)),
+      // Your share of split bills, and no settle-ups as income (lesson 38).
+      total: sumMoney(data.map(spentAmount)),
+      income: sumMoney(data.map(incomeAmount)),
       count: data.length,
     });
   }
