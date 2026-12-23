@@ -22,14 +22,11 @@ import { MINUS, currentMonthKey, formatCurrencyShort, formatMonth, formatMonthSh
 import { csvFileName, toCsv } from '../csv';
 import { shareTextFile } from '../exportService';
 import { selectCategoryTrends, selectCsvNames, selectMonthlyFlows } from '../selectors';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Reports'>;
 
-const RANGE_OPTIONS = [
-  { key: '6', label: '6 months' },
-  { key: '12', label: '12 months' },
-] as const;
-type RangeKey = (typeof RANGE_OPTIONS)[number]['key'];
+type RangeKey = '6' | '12';
 
 /**
  * The longer view (lesson 22): how each month went, which categories are
@@ -38,6 +35,11 @@ type RangeKey = (typeof RANGE_OPTIONS)[number]['key'];
  * them out and kicks off the share sheet.
  */
 export function ReportsScreen(_props: Props) {
+  const t = useT();
+  const rangeOptions = [
+    { key: '6', label: t.reports.months(6) },
+    { key: '12', label: t.reports.months(12) },
+  ] as const;
   const dialog = useDialog();
   const month = currentMonthKey();
   const [range, setRange] = useState<RangeKey>('6');
@@ -64,17 +66,17 @@ export function ReportsScreen(_props: Props) {
   async function share(scope: 'month' | 'all') {
     const items = scope === 'month' ? thisMonth : everything;
     if (items.length === 0) {
-      await dialog.alert('Nothing to export', 'There are no transactions in that range yet.', { tone: 'info' });
+      await dialog.alert(t.reports.nothingTitle, t.reports.nothingMessage, { tone: 'info' });
       return;
     }
     setSharing(scope);
     try {
       const outcome = await shareTextFile(csvFileName(scope === 'month' ? month : 'all'), toCsv(items, csvNames));
       if (outcome === 'unavailable') {
-        await dialog.alert('Sharing not available', 'This device cannot open a share sheet.', { tone: 'warning' });
+        await dialog.alert(t.reports.unavailableTitle, t.reports.unavailableMessage, { tone: 'warning' });
       }
     } catch (error) {
-      await dialog.alert('Export failed', toErrorMessage(error), { tone: 'danger' });
+      await dialog.alert(t.reports.failed, toErrorMessage(error), { tone: 'danger' });
     } finally {
       setSharing(null);
     }
@@ -93,21 +95,24 @@ export function ReportsScreen(_props: Props) {
   return (
     <Screen scroll edges={['bottom']}>
       <View style={styles.centered}>
-        <Segmented options={RANGE_OPTIONS} value={range} onChange={setRange} />
+        <Segmented options={rangeOptions} value={range} onChange={setRange} />
       </View>
 
-      <Card title="Cash flow by month">
+      <Card title={t.reports.cashFlow}>
         <FlowChart data={chartData} highlightKey={month} />
         {monthRows.length === 0 ? (
-          <Text style={styles.hint}>Nothing recorded in this range yet.</Text>
+          <Text style={styles.hint}>{t.reports.nothingInRange}</Text>
         ) : (
           monthRows.map((flow) => (
             <View key={flow.month} style={styles.row}>
               <View style={styles.rowText}>
                 <Text style={styles.rowTitle}>{formatMonth(flow.month)}</Text>
                 <Text style={styles.rowHint} numberOfLines={1}>
-                  in {formatCurrencyShort(flow.income)} · spent {formatCurrencyShort(flow.spent)} · set aside{' '}
-                  {formatCurrencyShort(flow.setAside)}
+                  {t.reports.flowLine(
+                    formatCurrencyShort(flow.income),
+                    formatCurrencyShort(flow.spent),
+                    formatCurrencyShort(flow.setAside),
+                  )}
                 </Text>
               </View>
               <View style={styles.rowRight}>
@@ -116,18 +121,18 @@ export function ReportsScreen(_props: Props) {
                   {formatCurrencyShort(Math.abs(flow.left))}
                 </Text>
                 <Text style={styles.rowHint}>
-                  {flow.savingsRate !== null ? `${flow.savingsRate}% kept` : 'no income'}
+                  {flow.savingsRate !== null ? t.reports.kept(flow.savingsRate) : t.reports.noIncome}
                 </Text>
               </View>
             </View>
           ))
         )}
-        <Text style={styles.footnote}>Left = in − spent − set aside. Kept = (in − spent) ÷ in.</Text>
+        <Text style={styles.footnote}>{t.reports.flowFootnote}</Text>
       </Card>
 
-      <Card title={`${formatMonthShort(month)} vs the 3 months before`}>
+      <Card title={t.reports.versus(formatMonthShort(month))}>
         {trends.length === 0 ? (
-          <Text style={styles.hint}>No living expenses recorded yet.</Text>
+          <Text style={styles.hint}>{t.reports.noLiving}</Text>
         ) : (
           trends.map((trend) => {
             const meta = getCategoryMeta(metaMap, trend.category);
@@ -139,8 +144,8 @@ export function ReportsScreen(_props: Props) {
                   <Text style={styles.rowTitle}>{meta.label}</Text>
                   <Text style={styles.rowHint}>
                     {trend.average > 0
-                      ? `avg ${formatCurrencyShort(trend.average)} a month`
-                      : 'nothing in earlier months'}
+                      ? t.reports.avgMonth(formatCurrencyShort(trend.average))
+                      : t.reports.nothingEarlier}
                   </Text>
                 </View>
                 <View style={styles.rowRight}>
@@ -156,26 +161,21 @@ export function ReportsScreen(_props: Props) {
             );
           })
         )}
-        {!hasHistory && trends.length > 0 ? (
-          <Text style={styles.footnote}>Comparisons appear once an earlier month has spending to compare against.</Text>
-        ) : null}
+        {!hasHistory && trends.length > 0 ? <Text style={styles.footnote}>{t.reports.comparisonsNote}</Text> : null}
       </Card>
 
-      <Card title="Export">
-        <Text style={styles.hint}>
-          A CSV opens in Excel, Google Sheets or Numbers. Share it to Drive, WhatsApp or email from the sheet that
-          appears.
-        </Text>
+      <Card title={t.reports.export}>
+        <Text style={styles.hint}>{t.reports.exportHint}</Text>
         <View style={styles.buttons}>
           <Button
-            title={`Share ${formatMonth(month)} as CSV`}
+            title={t.reports.shareMonth(formatMonth(month))}
             icon="share-outline"
             onPress={() => share('month')}
             loading={sharing === 'month'}
             disabled={sharing !== null}
           />
           <Button
-            title="Share everything as CSV"
+            title={t.reports.shareAll}
             variant="secondary"
             icon="share-outline"
             onPress={() => share('all')}

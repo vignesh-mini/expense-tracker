@@ -20,7 +20,8 @@ import { sanitizeAmountInput, todayISO } from '@/utils/format';
 import { addDays } from '@/features/recurring/schedule';
 import { addGoal, deleteGoal, selectGoalsSaving, updateGoal } from '../goalsSlice';
 import { selectGoalById } from '../selectors';
-import { GOAL_COLOR_CHOICES, GOAL_COLOR_NAMES, GOAL_ICON_CHOICES, type GoalInput, type IoniconName } from '../types';
+import { GOAL_COLOR_CHOICES, GOAL_ICON_CHOICES, type GoalInput, type IoniconName } from '../types';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditGoal'>;
 
@@ -28,6 +29,7 @@ type FieldErrors = Partial<Record<'title' | 'target', string>>;
 
 /** A goal's target: name, amount, optional date, what is already saved, a look. */
 export function AddEditGoalScreen({ route, navigation }: Props) {
+  const t = useT();
   const goalId = route.params?.goalId;
   const existing = useAppSelector((state) => (goalId ? selectGoalById(state, goalId) : undefined));
   const saving = useAppSelector(selectGoalsSaving);
@@ -59,8 +61,8 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
   function validate(): GoalInput | null {
     const next: FieldErrors = {};
     const parsedTarget = Number(target);
-    if (!title.trim()) next.title = 'Name the goal, e.g. Emergency fund';
-    if (!target.trim() || Number.isNaN(parsedTarget) || parsedTarget <= 0) next.target = 'Enter the target amount';
+    if (!title.trim()) next.title = t.goalsScreen.errors.title;
+    if (!target.trim() || Number.isNaN(parsedTarget) || parsedTarget <= 0) next.target = t.goalsScreen.errors.target;
     setErrors(next);
     if (Object.keys(next).length > 0) return null;
     return {
@@ -83,19 +85,19 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
       else await dispatch(addGoal(input)).unwrap();
       releaseGuard(); // saved: this exit must not ask
       // "That worked", quietly (lesson 32): the form closes and the toast confirms it over the list.
-      toast.show({ title: 'Saved', detail: input.title });
+      toast.show({ title: t.common.saved, detail: input.title });
       navigation.goBack();
     } catch (error) {
-      void dialog.alert('Could not save', String(error), { tone: 'danger' });
+      void dialog.alert(t.common.couldNotSave, String(error), { tone: 'danger' });
     }
   }
 
   async function onDelete() {
     if (!goalId) return;
     const confirmed = await dialog.confirm({
-      title: 'Delete this goal?',
-      message: 'Entries tagged with it stay as ordinary savings.',
-      confirmLabel: 'Delete',
+      title: t.goalsScreen.deleteTitle,
+      message: t.goalsScreen.deleteMessage,
+      confirmLabel: t.common.delete,
       destructive: true,
       icon: 'trash-outline',
     });
@@ -103,22 +105,22 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
     try {
       await dispatch(deleteGoal(goalId)).unwrap();
       releaseGuard();
-      toast.show({ title: 'Deleted', detail: existing?.title, icon: 'trash-outline', tint: 'peach' });
+      toast.show({ title: t.common.deleted, detail: existing?.title, icon: 'trash-outline', tint: 'peach' });
       navigation.goBack();
     } catch (error) {
-      void dialog.alert('Could not delete', String(error), { tone: 'danger' });
+      void dialog.alert(t.common.couldNotDelete, String(error), { tone: 'danger' });
     }
   }
 
   return (
     <Screen scroll edges={['bottom']}>
       <TextField
-        label="Goal"
+        label={t.goalsScreen.goal}
         labelIcon="flag-outline"
         value={title}
         onChangeText={setTitle}
         error={errors.title}
-        placeholder="Emergency fund"
+        placeholder={t.goalsScreen.goalPlaceholder}
         autoFocus={!goalId}
         returnKeyType="next"
         // "submit" keeps the keyboard up between fields; the default would dismiss it.
@@ -127,7 +129,7 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
       />
       <TextField
         ref={targetRef}
-        label="Target (₹)"
+        label={t.goalsScreen.target}
         labelIcon="trophy-outline"
         value={target}
         onChangeText={(text) => setTarget(sanitizeAmountInput(text))}
@@ -141,7 +143,7 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
       />
       <TextField
         ref={startingRef}
-        label="Already saved (₹)"
+        label={t.goalsScreen.alreadySaved}
         labelIcon="cash-outline"
         value={starting}
         onChangeText={(text) => setStarting(sanitizeAmountInput(text))}
@@ -149,16 +151,16 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
         placeholder="0"
         returnKeyType="done"
       />
-      <Text style={styles.hint}>
-        Counted once, now. From here on, tag savings entries with this goal and they add up.
-      </Text>
+      <Text style={styles.hint}>{t.goalsScreen.alreadySavedHint}</Text>
 
       <View style={styles.checkRow}>
-        <Checkbox checked={hasDate} onChange={setHasDate} label="By a date" />
+        <Checkbox checked={hasDate} onChange={setHasDate} label={t.goalsScreen.byDate} />
       </View>
-      {hasDate ? <DateField label="Target date" value={targetDate} onChange={setTargetDate} allowFuture /> : null}
+      {hasDate ? (
+        <DateField label={t.goalsScreen.targetDate} value={targetDate} onChange={setTargetDate} allowFuture />
+      ) : null}
 
-      <Text style={styles.label}>Icon</Text>
+      <Text style={styles.label}>{t.goalsScreen.icon}</Text>
       {/* A horizontal ScrollView defaults to flexGrow: 1 and would swallow the spare height of the form. */}
       <ScrollView
         horizontal
@@ -178,7 +180,7 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
         ))}
       </ScrollView>
 
-      <Text style={styles.label}>Colour</Text>
+      <Text style={styles.label}>{t.goalsScreen.colour}</Text>
       {/* The selected swatch gets an INK ring and a white check (release audit H11): the old white ring
           vanished on the pale page, and the check is the one mark that reads on every hue. */}
       <View style={styles.swatches}>
@@ -193,7 +195,7 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
               hitSlop={4}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              accessibilityLabel={`${GOAL_COLOR_NAMES[choice]} colour`}
+              accessibilityLabel={t.goalsScreen.colourLabel(t.goalsScreen.colourNames[choice])}
             >
               <View style={[styles.swatchDisc, { backgroundColor: choice }]}>
                 {selected ? <Ionicons name="checkmark" size={18} color={colors.white} /> : null}
@@ -205,21 +207,21 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
 
       {goalId ? (
         <View style={styles.checkRow}>
-          <Checkbox checked={closed} onChange={setClosed} label="Closed (reached or dropped)" />
+          <Checkbox checked={closed} onChange={setClosed} label={t.goalsScreen.closed} />
         </View>
       ) : null}
 
       <TextField
         labelIcon="document-text-outline"
-        label="Note (optional)"
+        label={t.common.noteOptional}
         value={note}
         onChangeText={setNote}
-        placeholder="Why this matters"
+        placeholder={t.goalsScreen.notePlaceholder}
       />
 
       <View style={styles.footer}>
         <Button
-          title={goalId ? 'Save changes' : 'Add goal'}
+          title={goalId ? t.common.saveChanges : t.goalsScreen.addGoal}
           icon={goalId ? 'checkmark' : 'add'}
           iconPosition="left"
           onPress={onSave}
@@ -229,7 +231,7 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
         {goalId ? (
           <View style={styles.extras}>
             <Button
-              title="Delete"
+              title={t.common.delete}
               size="sm"
               variant="danger"
               icon="trash-outline"

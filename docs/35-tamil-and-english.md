@@ -40,7 +40,11 @@ Round 2, after the first device check: Insights (period switch, cash-flow card, 
 
 Batch B: every stack header title (`RootNavigator` reads `t.nav`, including the screens of later batches), Accounts, Set balances, Add/Edit account, Categories, Budget (form, progress rows, and `'Living expenses'`, which is built INSIDE `selectBudgetLines`, so that selector now takes `selectLanguage` as an input), category drill-down, the category grid, the goal picker, Add many and Import from notes. Two lint warnings were real bugs: a `useLayoutEffect` that sets a header button with `t.common.add` must list `t` in its dependencies, or the button keeps the old language after a switch.
 
-Still English (next batches): Recurring, Loans, Goals, Reports, Backup and Data tools, Household, Profile and Delete account, Login and Sign up; the notes parser's warnings; and notification texts already stored in the tray (they were written in English when raised).
+Batch C: Recurring (list and form), Loans (list, detail, form), Goals (list and form) and Reports. Four constants that carried English labels are gone: `FREQUENCY_LABEL`, `PERIOD_WORD` and `DIRECTION_LABEL` became `t.rules.frequency`, `t.recurring.period` and `t.loans.direction`, `LOAN_TYPE_META` keeps only icon and colour (names in `t.loans.types`), and the goal swatch names moved to `t.goalsScreen.colourNames`, keyed by the same hex. Deleting the label instead of leaving it beside the dictionary means a screen that still reads it fails to COMPILE. Fixed lists of options (`KIND_OPTIONS`, `RANGE_OPTIONS`) moved inside their components, since a module constant is built once, before any language is known.
+
+**Stored text, once.** `emiRuleFor` builds a rule's title ("EMI: Gold loan") and note, which are SAVED; it reads `currentStrings()`, so a rule made in Tamil is stored in Tamil and stays so, like anything the user types. Writing that test found an old slip: a lent loan's repayment rule said "To Suresh"; it now says "From Suresh" (`ruleNote[direction]`). The CSV export stays English on purpose: its columns are for spreadsheets, not for reading in the app.
+
+Still English (next batch): Backup and Data tools, Household, Profile and Delete account, Login and Sign up; the notes parser's warnings; and notification texts already stored in the tray (they were written in English when raised).
 
 ## Testing
 

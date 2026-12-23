@@ -9,12 +9,6 @@ import type { ExpenseCategory, TransactionKind } from '@/features/expenses/types
 export const RECURRENCE_FREQUENCIES = ['weekly', 'monthly', 'yearly'] as const;
 export type RecurrenceFrequency = (typeof RECURRENCE_FREQUENCIES)[number];
 
-export const FREQUENCY_LABEL: Record<RecurrenceFrequency, string> = {
-  weekly: 'Weekly',
-  monthly: 'Monthly',
-  yearly: 'Yearly',
-};
-
 /**
  * How a rule turns into transactions (lesson 21 addendum):
  *   auto    the app enters the transaction on every due date (rent, salary, SIP)
@@ -23,13 +17,6 @@ export const FREQUENCY_LABEL: Record<RecurrenceFrequency, string> = {
  */
 export const RULE_MODES = ['auto', 'manual'] as const;
 export type RuleMode = (typeof RULE_MODES)[number];
-
-/** "this month" and friends, for remind-only rows on Home. */
-export const PERIOD_WORD: Record<RecurrenceFrequency, string> = {
-  weekly: 'this week',
-  monthly: 'this month',
-  yearly: 'this year',
-};
 
 /** Days before the due date to remind; 0 = on the day. */
 export const REMIND_OPTIONS = [0, 1, 2, 3, 7] as const;

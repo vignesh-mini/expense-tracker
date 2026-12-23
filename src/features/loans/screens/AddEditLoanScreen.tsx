@@ -24,7 +24,6 @@ import { emiRuleFor } from '../emiRule';
 import { addLoan, deleteLoan, selectLoansSaving, updateLoan } from '../loansSlice';
 import { selectLoanById } from '../selectors';
 import {
-  DIRECTION_LABEL,
   LOAN_DIRECTIONS,
   LOAN_TYPE_META,
   LOAN_TYPES,
@@ -32,15 +31,16 @@ import {
   type LoanInput,
   type LoanType,
 } from '../types';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditLoan'>;
 
 type FieldErrors = Partial<Record<'title' | 'principal' | 'dueDay', string>>;
 
-const DIRECTION_OPTIONS = LOAN_DIRECTIONS.map((key) => ({ key, label: DIRECTION_LABEL[key] }));
-
 /** The terms of one loan. Payments are recorded elsewhere, as transactions tagged with the loan. */
 export function AddEditLoanScreen({ route, navigation }: Props) {
+  const t = useT();
+  const directionOptions = LOAN_DIRECTIONS.map((key) => ({ key, label: t.loans.direction[key] }));
   const loanId = route.params?.loanId;
   const existing = useAppSelector((state) => (loanId ? selectLoanById(state, loanId) : undefined));
   const saving = useAppSelector(selectLoansSaving);
@@ -97,16 +97,16 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
     'loan',
   );
 
-  const owed = direction === 'owed';
   const numberOrNull = (text: string) => (text.trim() === '' ? null : Number(text));
 
   function validate(): LoanInput | null {
     const next: FieldErrors = {};
     const parsedPrincipal = Number(principal);
     const parsedDueDay = numberOrNull(dueDay);
-    if (!title.trim()) next.title = owed ? 'Name the loan, e.g. Gold loan' : 'Name it, e.g. Lent to Suresh';
-    if (!principal.trim() || Number.isNaN(parsedPrincipal) || parsedPrincipal <= 0) next.principal = 'Enter the amount';
-    if (parsedDueDay !== null && (parsedDueDay < 1 || parsedDueDay > 28)) next.dueDay = 'Use a day from 1 to 28';
+    if (!title.trim()) next.title = t.loans.errors.title[direction];
+    if (!principal.trim() || Number.isNaN(parsedPrincipal) || parsedPrincipal <= 0)
+      next.principal = t.loans.errors.principal;
+    if (parsedDueDay !== null && (parsedDueDay < 1 || parsedDueDay > 28)) next.dueDay = t.loans.errors.dueDay;
     setErrors(next);
     if (Object.keys(next).length > 0) return null;
 
@@ -142,10 +142,10 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
       }
       releaseGuard(); // saved: this exit must not ask
       // "That worked", quietly (lesson 32): the form closes and the toast confirms it over the list.
-      toast.show({ title: 'Saved', detail: input.title });
+      toast.show({ title: t.common.saved, detail: input.title });
       navigation.goBack();
     } catch (error) {
-      void dialog.alert('Could not save', String(error), { tone: 'danger' });
+      void dialog.alert(t.common.couldNotSave, String(error), { tone: 'danger' });
     }
   }
 
@@ -155,12 +155,9 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
   async function onDelete() {
     if (!loanId) return;
     const confirmed = await dialog.confirm({
-      title: 'Delete this loan?',
-      message:
-        linkedRules.length > 0
-          ? 'Payments already recorded stay in your history. Its EMI rule is deleted too, so no new EMI entries are added.'
-          : 'Payments already recorded stay in your history.',
-      confirmLabel: 'Delete',
+      title: t.loans.deleteTitle,
+      message: linkedRules.length > 0 ? t.loans.deleteMessageWithRule : t.loans.deleteMessage,
+      confirmLabel: t.common.delete,
       destructive: true,
       icon: 'trash-outline',
     });
@@ -170,20 +167,20 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
       for (const rule of linkedRules) await dispatch(deleteRecurring(rule.id)).unwrap();
       await dispatch(deleteLoan(loanId)).unwrap();
       releaseGuard();
-      toast.show({ title: 'Deleted', detail: existing?.title, icon: 'trash-outline', tint: 'peach' });
+      toast.show({ title: t.common.deleted, detail: existing?.title, icon: 'trash-outline', tint: 'peach' });
       navigation.popTo('Loans');
     } catch (error) {
-      void dialog.alert('Could not delete', String(error), { tone: 'danger' });
+      void dialog.alert(t.common.couldNotDelete, String(error), { tone: 'danger' });
     }
   }
 
   return (
     <Screen scroll edges={['bottom']}>
       <View style={styles.centered}>
-        <Segmented options={DIRECTION_OPTIONS} value={direction} onChange={setDirection} />
+        <Segmented options={directionOptions} value={direction} onChange={setDirection} />
       </View>
 
-      <Text style={styles.label}>Type</Text>
+      <Text style={styles.label}>{t.loans.type}</Text>
       <View style={styles.grid}>
         {LOAN_TYPES.map((key) => {
           const meta = LOAN_TYPE_META[key];
@@ -195,7 +192,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
               style={styles.tile}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              accessibilityLabel={meta.label}
+              accessibilityLabel={t.loans.types[key]}
             >
               <IconTile icon={meta.icon} active={selected} color={meta.color} size={50} iconSize={24} />
               <Text
@@ -203,7 +200,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
                 numberOfLines={1}
                 adjustsFontSizeToFit
               >
-                {meta.label}
+                {t.loans.types[key]}
               </Text>
             </Pressable>
           );
@@ -211,12 +208,12 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
       </View>
 
       <TextField
-        label="Title"
+        label={t.common.titleLabel}
         labelIcon="pricetag-outline"
         value={title}
         onChangeText={setTitle}
         error={errors.title}
-        placeholder={owed ? 'Gold loan' : 'Lent to Suresh'}
+        placeholder={t.loans.titlePlaceholder[direction]}
         // A new loan opens with the keyboard on the first typed field, like the other forms.
         autoFocus={!loanId}
         returnKeyType="next"
@@ -226,18 +223,18 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
       />
       <TextField
         ref={partyRef}
-        label={owed ? 'Lender (bank, shop, person)' : 'Borrower'}
+        label={t.loans.party[direction]}
         labelIcon="business-outline"
         value={party}
         onChangeText={setParty}
-        placeholder={owed ? 'Muthoot' : 'Suresh'}
+        placeholder={t.loans.partyPlaceholder[direction]}
         returnKeyType="next"
         submitBehavior="submit"
         onSubmitEditing={() => principalRef.current?.focus()}
       />
       <TextField
         ref={principalRef}
-        label={owed ? 'Amount borrowed (₹)' : 'Amount lent (₹)'}
+        label={t.loans.principal[direction]}
         labelIcon="cash-outline"
         value={principal}
         onChangeText={(text) => setPrincipal(sanitizeAmountInput(text))}
@@ -252,7 +249,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
         <View style={styles.half}>
           <TextField
             ref={interestRef}
-            label="Interest % / year"
+            label={t.loans.interestLabel}
             labelIcon="trending-up-outline"
             value={interestRate}
             onChangeText={(text) => setInterestRate(sanitizeAmountInput(text))}
@@ -266,12 +263,12 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
         <View style={styles.half}>
           <TextField
             ref={emiRef}
-            label={owed ? 'EMI (₹)' : 'Instalment (₹)'}
+            label={t.loans.emiLabel[direction]}
             labelIcon="calendar-number-outline"
             value={emi}
             onChangeText={(text) => setEmi(sanitizeAmountInput(text))}
             keyboardType="decimal-pad"
-            placeholder="optional"
+            placeholder={t.common.optional}
             returnKeyType="next"
             submitBehavior="submit"
             onSubmitEditing={() => dueDayRef.current?.focus()}
@@ -282,7 +279,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
         <View style={styles.half}>
           <TextField
             ref={dueDayRef}
-            label="Due day of month"
+            label={t.loans.dueDay}
             labelIcon="calendar-outline"
             value={dueDay}
             onChangeText={(text) => setDueDay(text.replace(/[^0-9]/g, '').slice(0, 2))}
@@ -297,48 +294,42 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
         <View style={styles.half}>
           <TextField
             ref={tenureRef}
-            label="Tenure (months)"
+            label={t.loans.tenureLabel}
             labelIcon="time-outline"
             value={tenure}
             onChangeText={(text) => setTenure(text.replace(/[^0-9]/g, '').slice(0, 3))}
             keyboardType="number-pad"
-            placeholder="optional"
+            placeholder={t.common.optional}
             returnKeyType="done"
           />
         </View>
       </View>
 
-      <DateField label="Started on" value={startDate} onChange={setStartDate} />
-      <AccountPicker label={owed ? 'Pay from' : 'Repaid into'} value={accountId} onChange={setAccountId} />
+      <DateField label={t.loans.startedOn} value={startDate} onChange={setStartDate} />
+      <AccountPicker label={t.loans.account[direction]} value={accountId} onChange={setAccountId} />
 
       {!loanId ? (
         <View style={styles.checkRow}>
-          <Checkbox
-            checked={createRule}
-            onChange={setCreateRule}
-            label={owed ? 'Create a monthly EMI rule (auto-entry + reminder)' : 'Create a monthly repayment rule'}
-          />
-          <Text style={styles.hint}>
-            Needs an EMI amount and a due day. You can edit the rule later under Recurring.
-          </Text>
+          <Checkbox checked={createRule} onChange={setCreateRule} label={t.loans.createRule[direction]} />
+          <Text style={styles.hint}>{t.loans.createRuleHint}</Text>
         </View>
       ) : (
         <View style={styles.checkRow}>
-          <Checkbox checked={closed} onChange={setClosed} label="Closed (fully settled)" />
+          <Checkbox checked={closed} onChange={setClosed} label={t.loans.closed} />
         </View>
       )}
 
       <TextField
-        label="Note (optional)"
+        label={t.common.noteOptional}
         labelIcon="document-text-outline"
         value={note}
         onChangeText={setNote}
-        placeholder="Pledged 20 g, receipt no. 1234"
+        placeholder={t.loans.notePlaceholder}
       />
 
       <View style={styles.footer}>
         <Button
-          title={loanId ? 'Save changes' : 'Add loan'}
+          title={loanId ? t.common.saveChanges : t.loans.addLoan}
           icon={loanId ? 'checkmark' : 'add'}
           iconPosition="left"
           onPress={onSave}
@@ -348,7 +339,7 @@ export function AddEditLoanScreen({ route, navigation }: Props) {
         {loanId ? (
           <View style={styles.extras}>
             <Button
-              title="Delete"
+              title={t.common.delete}
               size="sm"
               variant="danger"
               icon="trash-outline"

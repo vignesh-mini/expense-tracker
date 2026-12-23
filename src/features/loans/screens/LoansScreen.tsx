@@ -16,11 +16,13 @@ import { formatCurrency, formatDate, todayISO } from '@/utils/format';
 import type { LoanSummary } from '../math';
 import { selectDebtTotals, selectLoanSummaries } from '../selectors';
 import { LOAN_TYPE_META } from '../types';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Loans'>;
 
 /** Two cards, "I owe" and "Owed to me", each with its total; settled loans in a third at the bottom. */
 export function LoansScreen({ navigation }: Props) {
+  const t = useT();
   const today = todayISO();
   const summaries = useAppSelector((state) => selectLoanSummaries(state, today));
   const totals = useAppSelector((state) => selectDebtTotals(state, today));
@@ -39,16 +41,16 @@ export function LoansScreen({ navigation }: Props) {
     navigation.setOptions({
       headerRight: () => (
         <Button
-          title="Add"
+          title={t.common.add}
           icon="add"
           iconPosition="left"
           size="xs"
-          accessibilityLabel="Add loan"
+          accessibilityLabel={t.loans.addLoan}
           onPress={() => navigation.navigate('AddEditLoan')}
         />
       ),
     });
-  }, [navigation]);
+  }, [navigation, t]);
 
   // First load (lesson 26): the same layout in grey, so nothing jumps when the data lands.
   if (loading) {
@@ -63,24 +65,27 @@ export function LoansScreen({ navigation }: Props) {
     <Screen scroll edges={['bottom']}>
       <View style={styles.totals}>
         {/* Home's tile recipe (spec 8.3): peach for money going out, mint for money coming in. */}
-        <TotalTile label="I owe" value={totals.owed} tint="peach" />
-        <TotalTile label="Owed to me" value={totals.lent} tint="mint" />
+        <TotalTile label={t.loans.direction.owed} value={totals.owed} tint="peach" />
+        <TotalTile label={t.loans.direction.lent} value={totals.lent} tint="mint" />
       </View>
 
       {summaries.length === 0 ? (
         <>
-          <EmptyState
-            icon="calculator-outline"
-            title="No loans yet"
-            message="Track what you owe (gold loan, EMIs, hand loans) and what others owe you."
+          <EmptyState icon="calculator-outline" title={t.loans.emptyTitle} message={t.loans.emptyMessage} />
+          <Button
+            title={t.loans.addLoan}
+            icon="add"
+            iconPosition="left"
+            size="sm"
+            onPress={add}
+            style={styles.emptyAdd}
           />
-          <Button title="Add loan" icon="add" iconPosition="left" size="sm" onPress={add} style={styles.emptyAdd} />
         </>
       ) : (
         <>
-          <Section title="I owe" rows={owed} onPress={openDetail} empty="Nothing owed. Good." />
-          <Section title="Owed to me" rows={lent} onPress={openDetail} empty="Nobody owes you anything." />
-          {settled.length > 0 ? <Section title="Settled" rows={settled} onPress={openDetail} dim /> : null}
+          <Section title={t.loans.direction.owed} rows={owed} onPress={openDetail} empty={t.loans.nothingOwed} />
+          <Section title={t.loans.direction.lent} rows={lent} onPress={openDetail} empty={t.loans.nobodyOwes} />
+          {settled.length > 0 ? <Section title={t.loans.settled} rows={settled} onPress={openDetail} dim /> : null}
         </>
       )}
     </Screen>
@@ -142,17 +147,18 @@ function LoanRow({
   dim?: boolean;
   onPress: () => void;
 }) {
+  const t = useT();
   const { loan } = summary;
   const meta = LOAN_TYPE_META[loan.type];
   const settled = loan.closed || summary.remaining === 0;
   // The caption is built from parts so a loan with no party or no due date simply says less.
   const caption = [
     loan.party,
-    `${summary.percentPaid}% paid`,
+    t.loans.percentPaid(summary.percentPaid),
     summary.nextDueDate
-      ? `next ${formatDate(summary.nextDueDate)}${summary.monthsLeft ? ` · ${summary.monthsLeft} left` : ''}`
+      ? t.loans.nextDue(formatDate(summary.nextDueDate), summary.monthsLeft)
       : settled
-        ? 'settled'
+        ? t.loans.settledCaption
         : null,
   ]
     .filter(Boolean)
@@ -166,11 +172,11 @@ function LoanRow({
       caption={caption}
       progress={{ percent: summary.percentPaid, color: meta.color }}
       value={formatCurrency(summary.remaining)}
-      valueNote={`of ${formatCurrency(loan.principal)}`}
+      valueNote={t.loans.ofAmount(formatCurrency(loan.principal))}
       first={first}
       dim={dim}
       onPress={onPress}
-      accessibilityLabel={`${loan.title}, ${formatCurrency(summary.remaining)} remaining`}
+      accessibilityLabel={t.loans.remainingLabel(loan.title, formatCurrency(summary.remaining))}
     />
   );
 }

@@ -57,19 +57,3 @@ export const GOAL_COLOR_CHOICES = [
 ] as const;
 
 export type GoalColor = (typeof GOAL_COLOR_CHOICES)[number];
-
-/**
- * A human name per swatch, for the colour picker's accessibility labels (release audit H11): a
- * screen reader saying "Colour #B83A6B" tells nobody anything, "Raspberry" does. The hex stays the
- * stored value, so the names can change without touching a single goal document.
- */
-export const GOAL_COLOR_NAMES: Record<GoalColor, string> = {
-  '#0B8A5F': 'Emerald',
-  '#2E78B7': 'Blue',
-  '#B83A6B': 'Raspberry',
-  '#B7861A': 'Mustard',
-  '#5A5FC7': 'Indigo',
-  '#14857E': 'Teal',
-  '#C2622D': 'Rust',
-  '#1F8FB0': 'Sea blue',
-};

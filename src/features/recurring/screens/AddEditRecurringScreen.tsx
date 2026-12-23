@@ -34,7 +34,6 @@ import { addRecurring, deleteRecurring, selectRecurringSaving, updateRecurring }
 import { addDays, lastDueOnOrBefore } from '../schedule';
 import { selectRecurringById } from '../selectors';
 import {
-  FREQUENCY_LABEL,
   RECURRENCE_FREQUENCIES,
   REMIND_OPTIONS,
   ruleFromPrefill,
@@ -42,18 +41,11 @@ import {
   type RecurringInput,
   type RuleMode,
 } from '../types';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditRecurring'>;
 
 type FieldErrors = Partial<Record<'title' | 'amount' | 'account' | 'toAccount' | 'endDate', string>>;
-
-const KIND_OPTIONS = [
-  { key: 'expense', label: 'Expense' },
-  { key: 'income', label: 'Income' },
-  { key: 'transfer', label: 'Transfer' },
-] as const;
-
-const FREQUENCY_OPTIONS = RECURRENCE_FREQUENCIES.map((key) => ({ key, label: FREQUENCY_LABEL[key] }));
 
 /**
  * The rule form: the same template fields as a transaction (kind, amount,
@@ -62,6 +54,13 @@ const FREQUENCY_OPTIONS = RECURRENCE_FREQUENCIES.map((key) => ({ key, label: FRE
  * the whole screen, because a rule has no single date and no "today".
  */
 export function AddEditRecurringScreen({ route, navigation }: Props) {
+  const t = useT();
+  const kindOptions = [
+    { key: 'expense', label: t.kinds.expense },
+    { key: 'income', label: t.kinds.income },
+    { key: 'transfer', label: t.kinds.transfer },
+  ] as const;
+  const frequencyOptions = RECURRENCE_FREQUENCIES.map((key) => ({ key, label: t.rules.frequency[key] }));
   const ruleId = route.params?.ruleId;
   const existing = useAppSelector((state) => (ruleId ? selectRecurringById(state, ruleId) : undefined));
   // Opened from a loan (lesson 19): the rule starts pre-filled as that loan's EMI.
@@ -132,15 +131,14 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
   function validate(): RecurringInput | null {
     const next: FieldErrors = {};
     const parsedAmount = Number(amount);
-    if (!title.trim()) next.title = 'Name the rule, e.g. Rent';
-    if (!amount.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0)
-      next.amount = 'Enter an amount greater than 0';
+    if (!title.trim()) next.title = t.rules.errors.title;
+    if (!amount.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0) next.amount = t.form.errors.amount;
     if (kind === 'transfer') {
-      if (!accountId) next.account = 'Pick the account the money leaves';
-      if (!toAccountId) next.toAccount = 'Pick the account the money enters';
-      else if (accountId === toAccountId) next.toAccount = 'Choose two different accounts';
+      if (!accountId) next.account = t.form.errors.from;
+      if (!toAccountId) next.toAccount = t.form.errors.to;
+      else if (accountId === toAccountId) next.toAccount = t.form.errors.same;
     }
-    if (hasEnd && endDate < startDate) next.endDate = 'The end date is before the start date';
+    if (hasEnd && endDate < startDate) next.endDate = t.rules.errors.endDate;
     setErrors(next);
     if (Object.keys(next).length > 0) return null;
 
@@ -189,29 +187,28 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
         // Saved, but the phone will not show the reminder. `show` instead of `alert` so the second
         // button can jump straight to the phone's Settings; "Not now" (or tapping outside) just leaves.
         const choice = await dialog.show({
-          title: 'Reminders are off',
-          message:
-            'Allow notifications for Kanaku Vazhaku in your phone settings, or this rule will only show on Home.',
+          title: t.rules.remindersOffTitle,
+          message: t.rules.remindersOffMessage,
           tone: 'warning',
           icon: 'notifications-off-outline',
-          actions: [{ label: 'Not now', variant: 'ghost' }, { label: 'Open settings' }],
+          actions: [{ label: t.common.notNow, variant: 'ghost' }, { label: t.common.openSettings }],
         });
         if (choice === 1) void openNotificationSettings();
       }
       // "That worked", quietly (lesson 32): the form closes and the toast confirms it over the list.
-      toast.show({ title: 'Saved', detail: input.title });
+      toast.show({ title: t.common.saved, detail: input.title });
       navigation.goBack();
     } catch (error) {
-      void dialog.alert('Could not save', String(error), { tone: 'danger' });
+      void dialog.alert(t.common.couldNotSave, String(error), { tone: 'danger' });
     }
   }
 
   async function onDelete() {
     if (!ruleId) return;
     const confirmed = await dialog.confirm({
-      title: 'Delete this rule?',
-      message: 'Transactions it already created stay in your history.',
-      confirmLabel: 'Delete',
+      title: t.rules.deleteTitle,
+      message: t.rules.deleteMessage,
+      confirmLabel: t.common.delete,
       destructive: true,
       icon: 'trash-outline',
     });
@@ -219,26 +216,26 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
     try {
       await dispatch(deleteRecurring(ruleId)).unwrap();
       releaseGuard();
-      toast.show({ title: 'Deleted', detail: existing?.title, icon: 'trash-outline', tint: 'peach' });
+      toast.show({ title: t.common.deleted, detail: existing?.title, icon: 'trash-outline', tint: 'peach' });
       navigation.goBack();
     } catch (error) {
-      void dialog.alert('Could not delete', String(error), { tone: 'danger' });
+      void dialog.alert(t.common.couldNotDelete, String(error), { tone: 'danger' });
     }
   }
 
   return (
     <Screen scroll edges={['bottom']}>
       <View style={styles.centered}>
-        <Segmented options={KIND_OPTIONS} value={kind} onChange={setKind} />
+        <Segmented options={kindOptions} value={kind} onChange={setKind} />
       </View>
 
       <TextField
-        label="Title"
+        label={t.common.titleLabel}
         labelIcon="pricetag-outline"
         value={title}
         onChangeText={setTitle}
         error={errors.title}
-        placeholder={kind === 'income' ? 'Salary' : kind === 'transfer' ? 'Monthly SIP' : 'Rent'}
+        placeholder={t.rules.titlePlaceholder[kind]}
         autoFocus={!ruleId}
         returnKeyType="next"
         // "submit" keeps the keyboard up; the default would dismiss it between the two fields.
@@ -247,7 +244,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
       />
       <TextField
         ref={amountRef}
-        label="Amount (₹)"
+        label={t.common.amountRupees}
         labelIcon="cash-outline"
         value={amount}
         onChangeText={(text) => setAmount(sanitizeAmountInput(text))}
@@ -258,18 +255,23 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
 
       {kind === 'expense' ? (
         <CategoryGrid
-          label="Category"
+          label={t.common.category}
           options={categoryOptions}
           value={expenseCategory}
           onChange={setExpenseCategory}
         />
       ) : null}
       {kind === 'income' ? (
-        <CategoryGrid label="Source" options={incomeOptions} value={incomeCategory} onChange={setIncomeCategory} />
+        <CategoryGrid
+          label={t.common.source}
+          options={incomeOptions}
+          value={incomeCategory}
+          onChange={setIncomeCategory}
+        />
       ) : null}
 
       <AccountPicker
-        label={kind === 'income' ? 'Received into' : kind === 'transfer' ? 'From' : 'Paid from'}
+        label={t.form.account[kind]}
         value={accountId}
         onChange={setAccountId}
         allowNone={kind !== 'transfer'}
@@ -279,7 +281,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
       />
       {kind === 'transfer' ? (
         <AccountPicker
-          label="To"
+          label={t.form.to}
           value={toAccountId}
           onChange={setToAccountId}
           allowNone={false}
@@ -290,44 +292,36 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
       {isSetAside ? <GoalPicker value={goalId} onChange={setGoalId} /> : null}
 
       {/* ----- the schedule ----- */}
-      <Text style={styles.label}>Repeats</Text>
+      <Text style={styles.label}>{t.rules.repeats}</Text>
       <View style={styles.centeredLeft}>
-        <Segmented options={FREQUENCY_OPTIONS} value={frequency} onChange={setFrequency} />
+        <Segmented options={frequencyOptions} value={frequency} onChange={setFrequency} />
       </View>
 
       <View style={styles.checkRow}>
         <Checkbox
           checked={mode === 'manual'}
           onChange={(on) => setMode(on ? 'manual' : 'auto')}
-          label="Remind only: I enter it myself"
+          label={t.rules.remindOnlyLabel}
         />
       </View>
-      <Text style={styles.hint}>
-        {mode === 'manual'
-          ? 'For payments whose date varies (a chit, a hand loan). Nothing is entered for you: the app reminds you, and Home shows an Add button until you enter it.'
-          : 'The app enters the transaction for you on every due date.'}
-      </Text>
+      <Text style={styles.hint}>{mode === 'manual' ? t.rules.manualHint : t.rules.autoHint}</Text>
 
       <DateField
-        label={mode === 'manual' ? 'Due day (for the reminder)' : 'First due date'}
+        label={mode === 'manual' ? t.rules.dueDay : t.rules.firstDue}
         value={startDate}
         onChange={setStartDate}
         allowFuture
       />
-      <Text style={styles.hint}>
-        {mode === 'manual'
-          ? 'Only sets which day the reminder goes. No entries are created, past or future.'
-          : 'The first entry is created on this date. A date in the past is backfilled: every due date up to today is added when you save.'}
-      </Text>
+      <Text style={styles.hint}>{mode === 'manual' ? t.rules.manualDateHint : t.rules.autoDateHint}</Text>
 
       <View style={styles.checkRow}>
-        <Checkbox checked={hasEnd} onChange={setHasEnd} label="Stops on a date" />
+        <Checkbox checked={hasEnd} onChange={setHasEnd} label={t.rules.stops} />
       </View>
       {hasEnd ? (
-        <DateField label="Last due date" value={endDate} onChange={setEndDate} error={errors.endDate} allowFuture />
+        <DateField label={t.rules.lastDue} value={endDate} onChange={setEndDate} error={errors.endDate} allowFuture />
       ) : null}
 
-      <Text style={styles.label}>Remind me</Text>
+      <Text style={styles.label}>{t.rules.remindMe}</Text>
       <View style={styles.chips}>
         {REMIND_OPTIONS.map((days) => {
           const selected = days === remindDaysBefore;
@@ -341,9 +335,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
               accessibilityRole="button"
               accessibilityState={{ selected }}
             >
-              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                {days === 0 ? 'On the day' : days === 1 ? '1 day before' : `${days} days before`}
-              </Text>
+              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{t.rules.remind(days)}</Text>
             </Pressable>
           );
         })}
@@ -351,21 +343,21 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
 
       {ruleId ? (
         <View style={styles.checkRow}>
-          <Checkbox checked={paused} onChange={setPaused} label="Paused (no entries, no reminders)" />
+          <Checkbox checked={paused} onChange={setPaused} label={t.rules.pausedLabel} />
         </View>
       ) : null}
 
       <TextField
         labelIcon="document-text-outline"
-        label="Note (optional)"
+        label={t.common.noteOptional}
         value={note}
         onChangeText={setNote}
-        placeholder="Added to every entry"
+        placeholder={t.rules.notePlaceholder}
       />
 
       <View style={styles.footer}>
         <Button
-          title={ruleId ? 'Save changes' : 'Add rule'}
+          title={ruleId ? t.common.saveChanges : t.rules.addRule}
           icon={ruleId ? 'checkmark' : 'add'}
           iconPosition="left"
           onPress={onSave}
@@ -375,7 +367,7 @@ export function AddEditRecurringScreen({ route, navigation }: Props) {
         {ruleId ? (
           <View style={styles.extras}>
             <Button
-              title="Delete"
+              title={t.common.delete}
               size="sm"
               variant="danger"
               icon="trash-outline"

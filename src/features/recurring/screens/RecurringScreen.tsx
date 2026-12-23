@@ -24,12 +24,14 @@ import { colors, radius, spacing, tints, typography } from '@/theme';
 import { formatDate, formatSignedCurrency, todayISO } from '@/utils/format';
 import { selectRecurringRules } from '../recurringSlice';
 import { nextDueOnOrAfter } from '../schedule';
-import { FREQUENCY_LABEL, type RecurringRule } from '../types';
+import type { RecurringRule } from '../types';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Recurring'>;
 
 /** Every rule in one card, soonest due first; paused and ended rules sink to the bottom. */
 export function RecurringScreen({ navigation }: Props) {
+  const t = useT();
   const rules = useAppSelector(selectRecurringRules);
   const metaMap = useAppSelector(selectCategoryMetaMap);
   const loading = useAppSelector(selectRecurringLoading);
@@ -48,16 +50,16 @@ export function RecurringScreen({ navigation }: Props) {
     navigation.setOptions({
       headerRight: () => (
         <Button
-          title="Add"
+          title={t.common.add}
           icon="add"
           iconPosition="left"
           size="xs"
-          accessibilityLabel="Add rule"
+          accessibilityLabel={t.rules.addRule}
           onPress={() => navigation.navigate('AddEditRecurring')}
         />
       ),
     });
-  }, [navigation]);
+  }, [navigation, t]);
 
   // Audit H4: the notification permission is the PHONE's state, not ours, so it lives in local
   // state rather than Redux, and it changes behind the app's back in Settings. Re-read it every
@@ -90,15 +92,13 @@ export function RecurringScreen({ navigation }: Props) {
 
   return (
     <Screen scroll edges={['bottom']}>
-      <Text style={styles.intro}>
-        A rule adds its transaction on every due date and reminds you a few days before. Paused rules do neither.
-      </Text>
+      <Text style={styles.intro}>{t.rules.intro}</Text>
 
       {remindersOff ? (
         // The sand tint, like every "needs your attention but nothing is broken" note in the app.
         <View style={styles.notice} accessibilityRole="alert">
           <Ionicons name="notifications-off-outline" size={20} color={tints.sand.text} />
-          <Text style={styles.noticeText}>Notifications are off, reminders will not show</Text>
+          <Text style={styles.noticeText}>{t.rules.notificationsOff}</Text>
           <Pressable
             onPress={() => void openNotificationSettings()}
             style={styles.noticeLink}
@@ -106,19 +106,22 @@ export function RecurringScreen({ navigation }: Props) {
             hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
             accessibilityRole="link"
           >
-            <Text style={styles.noticeLinkText}>Open settings</Text>
+            <Text style={styles.noticeLinkText}>{t.common.openSettings}</Text>
           </Pressable>
         </View>
       ) : null}
 
       {sorted.length === 0 ? (
         <>
-          <EmptyState
-            icon="repeat-outline"
-            title="No recurring rules"
-            message="Rent, salary, EMIs, subscriptions: add them once and the app enters them for you."
+          <EmptyState icon="repeat-outline" title={t.rules.emptyTitle} message={t.rules.emptyMessage} />
+          <Button
+            title={t.rules.addRule}
+            icon="add"
+            iconPosition="left"
+            size="sm"
+            onPress={add}
+            style={styles.emptyAdd}
           />
-          <Button title="Add rule" icon="add" iconPosition="left" size="sm" onPress={add} style={styles.emptyAdd} />
         </>
       ) : (
         // One white card, rows divided by hairlines (audit M15).
@@ -152,19 +155,20 @@ function RuleRow({
   first: boolean;
   onPress: () => void;
 }) {
+  const t = useT();
   const meta = getCategoryMeta(metaMap, rule.category);
   const next = rule.paused ? null : nextDueOnOrAfter(rule, today);
-  const status = rule.paused ? 'Paused' : next ? `next ${formatDate(next)}` : 'Ended';
+  const status = rule.paused ? t.rules.paused : next ? t.rules.next(formatDate(next)) : t.rules.ended;
   // A state that needs a glance gets the badge (sand = attention, neutral = over); the next date stays in the caption.
   const badge = rule.paused
-    ? ({ label: 'Paused', tint: 'sand' } as const)
+    ? ({ label: t.rules.paused, tint: 'sand' } as const)
     : !next
-      ? ({ label: 'Ended', tint: 'neutral' } as const)
+      ? ({ label: t.rules.ended, tint: 'neutral' } as const)
       : undefined;
   const caption = [
-    FREQUENCY_LABEL[rule.frequency],
-    rule.mode === 'manual' ? 'remind only' : null,
-    next ? `next ${formatDate(next)}` : null,
+    t.rules.frequency[rule.frequency],
+    rule.mode === 'manual' ? t.rules.remindOnly : null,
+    next ? t.rules.next(formatDate(next)) : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -186,7 +190,7 @@ function RuleRow({
       first={first}
       dim={rule.paused}
       onPress={onPress}
-      accessibilityLabel={`${rule.title}, ${FREQUENCY_LABEL[rule.frequency]}, ${status}`}
+      accessibilityLabel={`${rule.title}, ${t.rules.frequency[rule.frequency]}, ${status}`}
     />
   );
 }

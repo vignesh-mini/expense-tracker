@@ -15,21 +15,20 @@ type IoniconName = ComponentProps<typeof Ionicons>['name'];
 export const LOAN_DIRECTIONS = ['owed', 'lent'] as const;
 export type LoanDirection = (typeof LOAN_DIRECTIONS)[number];
 
-export const DIRECTION_LABEL: Record<LoanDirection, string> = { owed: 'I owe', lent: 'Owed to me' };
-
 export const LOAN_TYPES = ['personal', 'gold', 'vehicle', 'home', 'education', 'credit_card', 'hand', 'other'] as const;
 export type LoanType = (typeof LOAN_TYPES)[number];
 
-export const LOAN_TYPE_META: Record<LoanType, { label: string; icon: IoniconName; color: string }> = {
-  personal: { label: 'Personal', icon: 'person-outline', color: '#1F5C8A' },
-  gold: { label: 'Gold loan', icon: 'diamond-outline', color: '#7A5410' },
-  vehicle: { label: 'Vehicle', icon: 'car-sport-outline', color: '#1D5A41' },
-  home: { label: 'Home', icon: 'home-outline', color: '#8A1F4E' },
-  education: { label: 'Education', icon: 'school-outline', color: '#3A3F8F' },
-  credit_card: { label: 'Credit card', icon: 'card-outline', color: '#8A2F1F' },
+/** Icon and colour per type; the NAMES are in the dictionary (`t.loans.types`, lesson 35). */
+export const LOAN_TYPE_META: Record<LoanType, { icon: IoniconName; color: string }> = {
+  personal: { icon: 'person-outline', color: '#1F5C8A' },
+  gold: { icon: 'diamond-outline', color: '#7A5410' },
+  vehicle: { icon: 'car-sport-outline', color: '#1D5A41' },
+  home: { icon: 'home-outline', color: '#8A1F4E' },
+  education: { icon: 'school-outline', color: '#3A3F8F' },
+  credit_card: { icon: 'card-outline', color: '#8A2F1F' },
   // "kai kadan": an informal loan between people, usually interest-free
-  hand: { label: 'Hand loan', icon: 'people-outline', color: '#145E5A' },
-  other: { label: 'Other', icon: 'ellipsis-horizontal-circle-outline', color: '#5B6B63' },
+  hand: { icon: 'people-outline', color: '#145E5A' },
+  other: { icon: 'ellipsis-horizontal-circle-outline', color: '#5B6B63' },
 };
 
 export interface LoanInput {

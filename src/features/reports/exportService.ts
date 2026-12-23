@@ -10,6 +10,7 @@
  */
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { currentStrings } from '@/i18n/locale';
 
 export type ShareOutcome = 'shared' | 'unavailable';
 
@@ -32,7 +33,11 @@ export async function shareTextFile(
   file.create({ overwrite: true });
   await file.write(text);
   try {
-    await Sharing.shareAsync(file.uri, { mimeType: options.mimeType, dialogTitle: 'Share export', UTI: options.uti });
+    await Sharing.shareAsync(file.uri, {
+      mimeType: options.mimeType,
+      dialogTitle: currentStrings().reports.dialogTitle,
+      UTI: options.uti,
+    });
   } finally {
     // Audit L15: an export is the whole ledger in plain text and must not linger in the cache.
     // `shareAsync` settles once the share sheet hands control back, by which time the receiving

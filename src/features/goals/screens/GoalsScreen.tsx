@@ -16,11 +16,13 @@ import { formatCurrencyShort, todayISO } from '@/utils/format';
 import { describePace } from '../describe';
 import type { GoalSummary } from '../math';
 import { selectGoalSummaries } from '../selectors';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Goals'>;
 
 /** Every goal with its progress, open ones in one card; reached or closed ones in a second at the bottom. */
 export function GoalsScreen({ navigation }: Props) {
+  const t = useT();
   const summaries = useAppSelector((state) => selectGoalSummaries(state, todayISO()));
   const loading = useAppSelector(selectGoalsLoading);
   const open = summaries.filter((summary) => !summary.done);
@@ -35,16 +37,16 @@ export function GoalsScreen({ navigation }: Props) {
     navigation.setOptions({
       headerRight: () => (
         <Button
-          title="Add"
+          title={t.common.add}
           icon="add"
           iconPosition="left"
           size="xs"
-          accessibilityLabel="Add goal"
+          accessibilityLabel={t.goalsScreen.addGoal}
           onPress={() => navigation.navigate('AddEditGoal')}
         />
       ),
     });
-  }, [navigation]);
+  }, [navigation, t]);
 
   // First load (lesson 26): the same layout in grey, so nothing jumps when the data lands.
   if (loading) {
@@ -57,25 +59,25 @@ export function GoalsScreen({ navigation }: Props) {
 
   return (
     <Screen scroll edges={['bottom']}>
-      <Text style={styles.intro}>
-        Give savings a purpose. Tap Add next to a goal (or tag any savings or investment entry with it) and the bar
-        moves; add a date and the app tells you how much a month gets you there.
-      </Text>
+      <Text style={styles.intro}>{t.goalsScreen.intro}</Text>
 
       {summaries.length === 0 ? (
         <>
-          <EmptyState
-            icon="flag-outline"
-            title="No goals yet"
-            message="An emergency fund, a trip, a bike: pick one and a date."
+          <EmptyState icon="flag-outline" title={t.goalsScreen.emptyTitle} message={t.goalsScreen.emptyMessage} />
+          <Button
+            title={t.goalsScreen.addGoal}
+            icon="add"
+            iconPosition="left"
+            size="sm"
+            onPress={add}
+            style={styles.emptyAdd}
           />
-          <Button title="Add goal" icon="add" iconPosition="left" size="sm" onPress={add} style={styles.emptyAdd} />
         </>
       ) : (
         // One white card per group, rows divided by hairlines (audit M15).
         <>
           {open.length > 0 ? (
-            <Card title="Saving for">
+            <Card title={t.goalsScreen.savingFor}>
               {open.map((summary, index) => (
                 <GoalRow
                   key={summary.goal.id}
@@ -88,7 +90,7 @@ export function GoalsScreen({ navigation }: Props) {
             </Card>
           ) : null}
           {done.length > 0 ? (
-            <Card title="Reached or closed">
+            <Card title={t.goalsScreen.reachedOrClosed}>
               {done.map((summary, index) => (
                 <GoalRow
                   key={summary.goal.id}
@@ -120,25 +122,26 @@ function GoalRow({
   onPress: () => void;
   onAddMoney?: () => void;
 }) {
+  const t = useT();
   const { goal } = summary;
   return (
     <ListRow
       icon={goal.icon}
       color={goal.color}
       title={goal.title}
-      caption={`${formatCurrencyShort(summary.saved)} of ${formatCurrencyShort(goal.targetAmount)} · ${summary.percent}% · ${describePace(summary)}`}
+      caption={`${t.goals.of(formatCurrencyShort(summary.saved), formatCurrencyShort(goal.targetAmount))} · ${summary.percent}% · ${describePace(summary)}`}
       // The pace line ("₹5,000/month to reach it by 12 Jun 2027") earns a second line.
       captionLines={2}
       progress={{ percent: summary.percent, color: goal.color }}
       right={
         onAddMoney ? (
           <Button
-            title="Add"
+            title={t.common.add}
             icon="add"
             iconPosition="left"
             size="xs"
             variant="secondary"
-            accessibilityLabel={`Add money to ${goal.title}`}
+            accessibilityLabel={t.goalsScreen.addMoneyTo(goal.title)}
             onPress={onAddMoney}
           />
         ) : undefined
@@ -146,7 +149,7 @@ function GoalRow({
       first={first}
       dim={dim}
       onPress={onPress}
-      accessibilityLabel={`${goal.title}, ${summary.percent} percent`}
+      accessibilityLabel={t.goals.percentSaved(goal.title, summary.percent)}
     />
   );
 }
