@@ -26,8 +26,10 @@
   },
   "submit": {
     "production": {
-      "serviceAccountKeyPath": "./play-service-account.json",
-      "track": "internal"
+      "android": {
+        "serviceAccountKeyPath": "./play-service-account.json",
+        "track": "internal"
+      }
     }
   }
 }
