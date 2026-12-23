@@ -254,9 +254,7 @@ export function DashboardScreen() {
             budgetLines.map((line) => <BudgetProgressRow key={line.key} line={line} />)
           ) : (
             <>
-              <Text style={styles.budgetIntro}>
-                Set a monthly cap, or caps per category, and the app warns you before you overspend.
-              </Text>
+              <Text style={styles.budgetIntro}>{t.insights.budgetIntro}</Text>
               <Button title={t.insights.setBudget} variant="secondary" onPress={openBudget} />
             </>
           )}

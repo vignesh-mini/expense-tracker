@@ -35,6 +35,7 @@ import type { Membership } from '@/features/household/types';
 import { getDb, getFirebaseAuth } from '@/services/firebase';
 import { deleteInBatches } from '@/services/firestoreBatch';
 import { planAccountDeletion } from './deletionPlan';
+import { currentStrings } from '@/i18n/locale';
 
 export interface DeleteAccountInput {
   user: AuthUser;
@@ -51,8 +52,8 @@ export async function deleteAccountEverywhere({
   householdMembers,
 }: DeleteAccountInput): Promise<void> {
   const current = getFirebaseAuth().currentUser;
-  if (!current || current.uid !== user.uid) throw new Error('You are not signed in any more. Sign in and try again.');
-  if (!current.email) throw new Error('This account has no email address to confirm with.');
+  if (!current || current.uid !== user.uid) throw new Error(currentStrings().deleteAccount.notSignedIn);
+  if (!current.email) throw new Error(currentStrings().deleteAccount.noEmail);
 
   // a. Prove it is you. Firebase answers auth/invalid-credential for a wrong password.
   await reauthenticateWithCredential(current, EmailAuthProvider.credential(current.email, password));

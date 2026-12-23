@@ -15,6 +15,7 @@ import { AuthBackground } from '../components/AuthBackground';
 import { AuthCard, DividerLink } from '../components/AuthCard';
 import { AuthFooter } from '../components/AuthFooter';
 import { AuthHeader } from '../components/AuthHeader';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SignUp'>;
 
@@ -29,6 +30,7 @@ const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 const MIN_PASSWORD_LENGTH = 6; // Firebase's own minimum
 
 export function SignUpScreen({ navigation }: Props) {
+  const t = useT();
   const dispatch = useAppDispatch();
   const loading = useAppSelector(selectAuthLoading);
   const serverError = useAppSelector(selectAuthError);
@@ -45,11 +47,11 @@ export function SignUpScreen({ navigation }: Props) {
 
   function validate(): boolean {
     const next: FieldErrors = {};
-    if (!displayName.trim()) next.displayName = 'Tell us your name';
-    if (!email.trim()) next.email = 'Email is required';
-    else if (!EMAIL_PATTERN.test(email.trim())) next.email = 'Enter a valid email address';
-    if (password.length < MIN_PASSWORD_LENGTH) next.password = `Use at least ${MIN_PASSWORD_LENGTH} characters`;
-    if (confirm !== password) next.confirm = 'Passwords do not match';
+    if (!displayName.trim()) next.displayName = t.auth.errors.name;
+    if (!email.trim()) next.email = t.auth.errors.emailRequired;
+    else if (!EMAIL_PATTERN.test(email.trim())) next.email = t.auth.errors.emailInvalid;
+    if (password.length < MIN_PASSWORD_LENGTH) next.password = t.auth.errors.passwordShort(MIN_PASSWORD_LENGTH);
+    if (confirm !== password) next.confirm = t.auth.errors.mismatch;
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -70,13 +72,13 @@ export function SignUpScreen({ navigation }: Props) {
       <View style={styles.content}>
         <AuthHeader />
 
-        <AuthCard title="Create account" subtitle="Your expenses are private to your account.">
+        <AuthCard title={t.auth.createTitle} subtitle={t.auth.createSub}>
           <TextField
             leftIcon="person-outline"
             value={displayName}
             onChangeText={setDisplayName}
             error={errors.displayName}
-            placeholder="Name"
+            placeholder={t.auth.name}
             autoComplete="name"
             textContentType="name"
             returnKeyType="next"
@@ -91,7 +93,7 @@ export function SignUpScreen({ navigation }: Props) {
             value={email}
             onChangeText={setEmail}
             error={errors.email}
-            placeholder="Email"
+            placeholder={t.auth.email}
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
@@ -107,7 +109,7 @@ export function SignUpScreen({ navigation }: Props) {
             value={password}
             onChangeText={setPassword}
             error={errors.password}
-            placeholder={`Password (at least ${MIN_PASSWORD_LENGTH} characters)`}
+            placeholder={t.auth.passwordMin(MIN_PASSWORD_LENGTH)}
             autoComplete="new-password"
             textContentType="newPassword"
             returnKeyType="next"
@@ -121,7 +123,7 @@ export function SignUpScreen({ navigation }: Props) {
             value={confirm}
             onChangeText={setConfirm}
             error={errors.confirm}
-            placeholder="Confirm password"
+            placeholder={t.auth.confirmPassword}
             autoComplete="new-password"
             textContentType="newPassword"
             returnKeyType="go"
@@ -132,14 +134,14 @@ export function SignUpScreen({ navigation }: Props) {
           {serverError ? <Text style={styles.serverError}>{serverError}</Text> : null}
 
           <Button
-            title="Create account"
+            title={t.auth.createTitle}
             icon="arrow-forward"
             onPress={onSubmit}
             loading={loading}
             style={styles.button}
           />
 
-          <DividerLink text="Already have an account?" linkText="Sign in" onPress={goBack} />
+          <DividerLink text={t.auth.haveAccount} linkText={t.auth.signIn} onPress={goBack} />
         </AuthCard>
 
         <AuthFooter />

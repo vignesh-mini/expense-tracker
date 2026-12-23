@@ -4,6 +4,8 @@ import { selectAuthUser } from '@/features/auth/authSlice';
 import { selectActiveLedgerUid, selectMemberships, selectMembershipsStatus } from './householdSlice';
 import { resolveLedgerUid } from './ledger';
 import type { LedgerScope } from './types';
+import { selectLanguage } from '@/i18n/languageSlice';
+import { stringsFor } from '@/i18n/locale';
 
 const selectOwnUid = (state: RootState) => state.auth.user?.uid ?? null;
 
@@ -14,21 +16,29 @@ export const selectLedgerUid = createSelector(
 );
 
 export const selectLedgerScope = createSelector(
-  [selectOwnUid, selectLedgerUid, selectMemberships],
-  (ownUid, ledgerUid, memberships): LedgerScope | null => {
+  [selectOwnUid, selectLedgerUid, selectMemberships, selectLanguage],
+  (ownUid, ledgerUid, memberships, language): LedgerScope | null => {
     if (!ledgerUid) return null;
-    if (ledgerUid === ownUid) return { uid: ledgerUid, own: true, label: 'My ledger' };
+    // The labels are words, so the language is an input (lesson 35): a switch recomputes them.
+    const t = stringsFor(language).household;
+    if (ledgerUid === ownUid) return { uid: ledgerUid, own: true, label: t.myLedger };
     const membership = memberships.find((m) => m.ownerUid === ledgerUid);
-    return { uid: ledgerUid, own: false, label: membership?.householdName ?? 'Shared ledger' };
+    return { uid: ledgerUid, own: false, label: membership?.householdName ?? t.sharedLedger };
   },
 );
 
 /** Every ledger this user can open: their own first, then each household shared with them. */
-export const selectLedgerOptions = createSelector([selectAuthUser, selectMemberships], (user, memberships) => [
-  { uid: user?.uid ?? '', label: 'My ledger', hint: user?.email ?? '' },
-  ...memberships.map((m) => ({
-    uid: m.ownerUid,
-    label: m.householdName,
-    hint: `shared by ${m.ownerName || 'someone'}`,
-  })),
-]);
+export const selectLedgerOptions = createSelector(
+  [selectAuthUser, selectMemberships, selectLanguage],
+  (user, memberships, language) => {
+    const t = stringsFor(language).household;
+    return [
+      { uid: user?.uid ?? '', label: t.myLedger, hint: user?.email ?? '' },
+      ...memberships.map((m) => ({
+        uid: m.ownerUid,
+        label: m.householdName,
+        hint: t.sharedBy(m.ownerName || t.someone),
+      })),
+    ];
+  },
+);

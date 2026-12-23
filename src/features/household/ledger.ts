@@ -2,6 +2,7 @@
  * The pure rules of ledger selection (lesson 25), tested in ledger.test.ts.
  */
 import type { Membership } from './types';
+import { currentStrings } from '@/i18n/locale';
 
 type LoadStatus = 'idle' | 'loading' | 'cached' | 'succeeded' | 'failed';
 
@@ -31,5 +32,7 @@ export function normalizeEmail(email: string): string {
 /** "Vignesh's household", or "My household" when the account has no display name. */
 export function defaultHouseholdName(displayName: string | null): string {
   const first = (displayName ?? '').trim().split(' ')[0];
-  return first ? `${first}'s household` : 'My household';
+  // Stored as the household's name when the first member is added, so it is written in the current language.
+  const t = currentStrings().household;
+  return first ? t.defaultName(first) : t.myHousehold;
 }

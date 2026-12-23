@@ -27,6 +27,7 @@ import { ProfileAvatar } from '../components/ProfileAvatar';
 import { pickProfilePhoto, type PhotoSource } from '../profilePhoto';
 import { saveProfilePhoto, selectProfilePhoto, selectProfileSaving } from '../profileSlice';
 import { selectProfileStats } from '../selectors';
+import { useT } from '@/i18n';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -48,6 +49,7 @@ const MAX_NAME = 40;
  * reset are auth thunks the screen awaits with `.unwrap()`.
  */
 export function ProfileScreen() {
+  const t = useT();
   const navigation = useNavigation();
   const dispatch = useAppDispatch();
   const dialog = useDialog();
@@ -66,14 +68,14 @@ export function ProfileScreen() {
   const [nameError, setNameError] = useState<string | undefined>();
   const dirty = name.trim() !== savedName.trim();
 
-  const displayName = capitalizeWords(savedName) || 'Your name';
+  const displayName = capitalizeWords(savedName) || t.profile.yourName;
   const initial = (savedName || user?.email || '?').trim().charAt(0).toUpperCase();
   const memberSince = user?.createdAt ? formatMonth(user.createdAt.slice(0, 7)) : null;
 
   async function saveName() {
     const next = name.trim();
     if (!next) {
-      setNameError('Enter a name');
+      setNameError(t.profile.enterName);
       return;
     }
     setNameError(undefined);
@@ -81,9 +83,9 @@ export function ProfileScreen() {
     try {
       await dispatch(updateDisplayName(next)).unwrap();
       // Lesson 32: the new name is already on screen; a toast confirms without demanding a tap.
-      toast.show({ title: 'Name updated', detail: `You are ${capitalizeWords(next)} everywhere now` });
+      toast.show({ title: t.profile.nameUpdated, detail: t.profile.nameEverywhere(capitalizeWords(next)) });
     } catch (error) {
-      void dialog.alert('Could not update your name', String(error), { tone: 'danger' });
+      void dialog.alert(t.profile.couldNotName, String(error), { tone: 'danger' });
     } finally {
       setSavingName(false);
     }
@@ -94,7 +96,7 @@ export function ProfileScreen() {
     try {
       const result = await pickProfilePhoto(source);
       if (result.status === 'denied') {
-        void dialog.alert('Camera access is off', 'Allow camera access in your phone settings to take a photo.', {
+        void dialog.alert(t.profile.cameraOffTitle, t.profile.cameraOffMessage, {
           tone: 'warning',
         });
         return;
@@ -102,45 +104,46 @@ export function ProfileScreen() {
       if (result.status === 'cancelled') return;
       await dispatch(saveProfilePhoto(result.base64)).unwrap();
     } catch (error) {
-      void dialog.alert('Could not update your photo', String(error), { tone: 'danger' });
+      void dialog.alert(t.profile.couldNotPhoto, String(error), { tone: 'danger' });
     }
   }
 
   async function removePhoto() {
     const confirmed = await dialog.confirm({
-      title: 'Remove your photo?',
-      message: 'Your initial will show instead.',
+      title: t.profile.removeTitle,
+      message: t.profile.removeMessage,
       icon: 'trash-outline',
-      confirmLabel: 'Remove',
-      cancelLabel: 'Keep',
+      confirmLabel: t.profile.remove,
+      cancelLabel: t.profile.keep,
       destructive: true,
     });
     if (!confirmed) return;
     try {
       await dispatch(saveProfilePhoto(null)).unwrap();
     } catch (error) {
-      void dialog.alert('Could not remove your photo', String(error), { tone: 'danger' });
+      void dialog.alert(t.profile.couldNotRemove, String(error), { tone: 'danger' });
     }
   }
 
   /** One sheet for the three photo actions; "Remove" only when there is a photo to remove. */
   async function editPhoto() {
+    // Each action carries an id: the label is display text and changes with the language (lesson 35).
     const actions = [
-      { label: 'Choose from gallery', variant: 'primary' as const },
-      { label: 'Take a photo', variant: 'secondary' as const },
-      ...(photo ? [{ label: 'Remove photo', variant: 'danger' as const }] : []),
-      { label: 'Cancel', variant: 'ghost' as const },
+      { id: 'library', label: t.profile.gallery, variant: 'primary' as const },
+      { id: 'camera', label: t.profile.camera, variant: 'secondary' as const },
+      ...(photo ? [{ id: 'remove', label: t.profile.removePhoto, variant: 'danger' as const }] : []),
+      { id: 'cancel', label: t.common.cancel, variant: 'ghost' as const },
     ];
     const index = await dialog.show({
-      title: 'Profile picture',
-      message: 'Shown on Home, in Settings and here.',
+      title: t.profile.pictureTitle,
+      message: t.profile.pictureMessage,
       icon: 'camera-outline',
       actions,
     });
-    const picked = actions[index]?.label;
-    if (picked === 'Choose from gallery') await choosePhoto('library');
-    else if (picked === 'Take a photo') await choosePhoto('camera');
-    else if (picked === 'Remove photo') await removePhoto();
+    const picked = actions[index]?.id;
+    if (picked === 'library') await choosePhoto('library');
+    else if (picked === 'camera') await choosePhoto('camera');
+    else if (picked === 'remove') await removePhoto();
   }
 
   // Lesson 30: the invite lookup lists VERIFIED emails only, so an unverified account cannot be
@@ -148,37 +151,37 @@ export function ProfileScreen() {
   // is why there is an "I've verified" choice that re-reads the account.
   async function verifyEmail() {
     const actions = [
-      { label: 'Send link', variant: 'primary' as const },
-      { label: "I've verified", variant: 'secondary' as const },
-      { label: 'Cancel', variant: 'ghost' as const },
+      { id: 'send', label: t.profile.sendLink, variant: 'primary' as const },
+      { id: 'check', label: t.profile.verified, variant: 'secondary' as const },
+      { id: 'cancel', label: t.common.cancel, variant: 'ghost' as const },
     ];
     const index = await dialog.show({
-      title: 'Verify your email',
-      message: `We send a link to ${user?.email ?? 'your email'}. Tap it, come back here, then choose "I've verified".`,
+      title: t.profile.verifyTitle,
+      message: t.profile.verifyMessage(user?.email ?? t.profile.yourEmail),
       icon: 'mail-unread-outline',
       actions,
     });
-    const picked = actions[index]?.label;
-    if (!picked || picked === 'Cancel') return;
+    const picked = actions[index]?.id;
+    if (!picked || picked === 'cancel') return;
     setVerifying(true);
     try {
-      if (picked === 'Send link') {
+      if (picked === 'send') {
         await dispatch(resendVerification()).unwrap();
-        void dialog.alert('Check your inbox', 'The link is on its way. It can take a minute.', {
+        void dialog.alert(t.auth.inboxTitle, t.profile.linkSent, {
           icon: 'mail-open-outline',
         });
       } else {
         const fresh = await dispatch(refreshVerification()).unwrap();
         if (fresh.emailVerified) {
-          void dialog.alert('Verified', 'Others can add you to their household now.', { tone: 'success' });
+          void dialog.alert(t.profile.verifiedTitle, t.profile.verifiedMessage, { tone: 'success' });
         } else {
-          void dialog.alert('Not yet', 'Firebase has not seen the link being tapped. Open the email and try again.', {
+          void dialog.alert(t.profile.notYet, t.profile.notYetMessage, {
             tone: 'warning',
           });
         }
       }
     } catch (error) {
-      void dialog.alert('Could not do that', String(error), { tone: 'danger' });
+      void dialog.alert(t.profile.couldNotDo, String(error), { tone: 'danger' });
     } finally {
       setVerifying(false);
     }
@@ -188,28 +191,28 @@ export function ProfileScreen() {
     const email = user?.email;
     if (!email) return;
     const confirmed = await dialog.confirm({
-      title: 'Change your password?',
-      message: `We will email a password reset link to ${email}.`,
+      title: t.profile.changeTitle,
+      message: t.auth.resetMessage(email),
       icon: 'key-outline',
-      confirmLabel: 'Yes, send',
-      cancelLabel: 'No',
+      confirmLabel: t.auth.yesSend,
+      cancelLabel: t.auth.no,
     });
     if (!confirmed) return;
     try {
       await dispatch(requestPasswordReset(email)).unwrap();
-      void dialog.alert('Check your inbox', `A reset link is on its way to ${email}.`, { icon: 'mail-open-outline' });
+      void dialog.alert(t.auth.inboxTitle, t.profile.resetSentTo(email), { icon: 'mail-open-outline' });
     } catch (error) {
-      void dialog.alert('Could not send the email', String(error), { tone: 'danger' });
+      void dialog.alert(t.auth.couldNotSend, String(error), { tone: 'danger' });
     }
   }
 
   async function signOut() {
     const confirmed = await dialog.confirm({
-      title: 'Sign out?',
-      message: 'You will need your email and password to sign back in.',
+      title: t.profile.signOutTitle,
+      message: t.profile.signOutMessage,
       icon: 'log-out-outline',
-      confirmLabel: 'Sign out',
-      cancelLabel: 'Stay',
+      confirmLabel: t.profile.signOut,
+      cancelLabel: t.profile.stay,
       destructive: true,
     });
     if (confirmed) dispatch(signOutUser());
@@ -233,7 +236,7 @@ export function ProfileScreen() {
           disabled={savingPhoto}
           style={({ pressed }) => pressed && styles.avatarPressed}
           accessibilityRole="button"
-          accessibilityLabel={photo ? 'Change or remove profile picture' : 'Add a profile picture'}
+          accessibilityLabel={photo ? t.profile.changePhoto : t.profile.addPhoto}
         >
           <ProfileAvatar initial={initial} size={84} style={styles.avatar} />
           {savingPhoto ? (
@@ -254,18 +257,18 @@ export function ProfileScreen() {
         {memberSince ? (
           <View style={styles.sincePill}>
             <Ionicons name="calendar-outline" size={12} color={colors.white} />
-            <Text style={styles.sinceText}>Member since {memberSince}</Text>
+            <Text style={styles.sinceText}>{t.profile.memberSince(memberSince)}</Text>
           </View>
         ) : null}
       </View>
 
       {/* ----- rename ----- */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Your name</Text>
-        <Text style={styles.cardHint}>Shown on Home and to the people you share your ledger with.</Text>
+        <Text style={styles.cardTitle}>{t.profile.yourName}</Text>
+        <Text style={styles.cardHint}>{t.profile.nameHint}</Text>
         <TextField
           labelIcon="person-outline"
-          label="Display name"
+          label={t.profile.displayName}
           value={name}
           onChangeText={setName}
           error={nameError}
@@ -277,7 +280,7 @@ export function ProfileScreen() {
         {/* Only once there is something to save: a disabled button just looked broken. */}
         {dirty || savingName ? (
           <Button
-            title="Save name"
+            title={t.profile.saveName}
             size="sm"
             icon="checkmark"
             iconPosition="left"
@@ -289,15 +292,15 @@ export function ProfileScreen() {
       </View>
 
       {/* ----- snapshot: the Home tile recipe, four tints ----- */}
-      <Text style={styles.sectionLabel}>Your Kanaku so far</Text>
+      <Text style={styles.sectionLabel}>{t.profile.soFar}</Text>
       <View style={styles.grid}>
-        <StatTile label="Transactions" value={String(stats.transactions)} tint="mint" />
-        <StatTile label="Accounts" value={String(stats.accounts)} tint="lavender" />
+        <StatTile label={t.profile.transactions} value={String(stats.transactions)} tint="mint" />
+        <StatTile label={t.profile.accounts} value={String(stats.accounts)} tint="lavender" />
       </View>
       <View style={[styles.grid, styles.gridLast]}>
-        <StatTile label="Active goals" value={String(stats.activeGoals)} tint="sand" />
+        <StatTile label={t.profile.activeGoals} value={String(stats.activeGoals)} tint="sand" />
         <StatTile
-          label="Tracking since"
+          label={t.profile.trackingSince}
           value={stats.trackingSince ? formatMonth(stats.trackingSince) : '—'}
           tint="peach"
         />
@@ -308,8 +311,8 @@ export function ProfileScreen() {
         <Row
           icon="home-outline"
           tint="sand"
-          title="Ledger"
-          subtitle={scope && !scope.own ? `Viewing ${scope.label}` : 'Your own ledger'}
+          title={t.profile.ledger}
+          subtitle={scope && !scope.own ? t.profile.viewing(scope.label) : t.profile.ownLedger}
           onPress={() => navigation.navigate('Household')}
           first
         />
@@ -317,8 +320,8 @@ export function ProfileScreen() {
           <Row
             icon="mail-unread-outline"
             tint="sand"
-            title="Verify your email"
-            subtitle="Needed before anyone can add you to their household"
+            title={t.profile.verifyTitle}
+            subtitle={t.profile.verifyHint}
             onPress={verifyEmail}
             busy={verifying}
           />
@@ -326,15 +329,15 @@ export function ProfileScreen() {
         <Row
           icon="key-outline"
           tint="lavender"
-          title="Change password"
-          subtitle="We email you a reset link"
+          title={t.profile.changePassword}
+          subtitle={t.profile.changePasswordHint}
           onPress={resetPassword}
         />
         <Row
           icon="log-out-outline"
           tint="peach"
-          title="Sign out"
-          subtitle="See you soon"
+          title={t.profile.signOut}
+          subtitle={t.profile.seeYou}
           onPress={signOut}
           busy={signingOut}
           danger
@@ -343,8 +346,8 @@ export function ProfileScreen() {
         <Row
           icon="trash-outline"
           tint="peach"
-          title="Delete account"
-          subtitle="Erase everything, permanently"
+          title={t.profile.deleteAccount}
+          subtitle={t.profile.deleteHint}
           onPress={() => navigation.navigate('DeleteAccount')}
           danger
         />

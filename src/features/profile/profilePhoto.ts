@@ -15,6 +15,7 @@
  */
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { currentStrings } from '@/i18n/locale';
 
 export type PhotoSource = 'library' | 'camera';
 
@@ -47,6 +48,6 @@ export async function pickProfilePhoto(source: PhotoSource): Promise<PickResult>
   context.resize({ width: SIZE, height: null });
   const rendered = await context.renderAsync();
   const saved = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
-  if (!saved.base64) throw new Error('Could not read the photo.');
+  if (!saved.base64) throw new Error(currentStrings().profile.photoRead);
   return { status: 'picked', base64: saved.base64 };
 }

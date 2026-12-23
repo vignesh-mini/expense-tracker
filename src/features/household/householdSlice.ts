@@ -14,6 +14,7 @@ import { toErrorMessage } from '@/services/firebaseErrors';
 import * as householdService from './householdService';
 import { defaultHouseholdName } from './ledger';
 import { EMPTY_HOUSEHOLD, type Household, type Membership } from './types';
+import { currentStrings } from '@/i18n/locale';
 
 type LoadStatus = 'idle' | 'loading' | 'cached' | 'succeeded' | 'failed';
 
@@ -59,12 +60,10 @@ export const addMemberByEmail = createAsyncThunk<void, string, ThunkConfig>(
       const uid = requireUid(state);
       const owner = state.auth.user!;
       const member = await householdService.findProfileByEmail(email);
-      if (!member)
-        return rejectWithValue(
-          'No verified account with that email yet. Ask them to open Profile in the app and verify their email first.',
-        );
-      if (member.uid === uid) return rejectWithValue('That is your own account.');
-      if (state.household.household.members.includes(member.uid)) return rejectWithValue('Already a member.');
+      if (!member) return rejectWithValue(currentStrings().household.errors.notVerified);
+      if (member.uid === uid) return rejectWithValue(currentStrings().household.errors.ownAccount);
+      if (state.household.household.members.includes(member.uid))
+        return rejectWithValue(currentStrings().household.errors.already);
       await householdService.addMember({
         owner,
         household: state.household.household,
@@ -161,7 +160,7 @@ const householdSlice = createSlice({
       })
       .addMatcher(isRejected(addMemberByEmail, removeMember, renameHousehold), (state, action) => {
         state.saving = false;
-        state.error = action.payload ?? 'Could not update the household.';
+        state.error = action.payload ?? currentStrings().household.errors.update;
       });
   },
   selectors: {

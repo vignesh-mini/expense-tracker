@@ -19,6 +19,7 @@ import {
 } from 'firebase/auth';
 import { getFirebaseAuth } from '@/services/firebase';
 import type { AuthUser, Credentials, SignUpInput } from './types';
+import { currentStrings } from '@/i18n/locale';
 
 /** Firebase User (class with methods) -> plain serializable object. */
 export function toAuthUser(user: User): AuthUser {
@@ -62,7 +63,7 @@ export async function sendPasswordReset(email: string): Promise<void> {
  */
 export async function updateDisplayName(name: string): Promise<AuthUser> {
   const user = getFirebaseAuth().currentUser;
-  if (!user) throw new Error('Not signed in.');
+  if (!user) throw new Error(currentStrings().errors.notSignedIn);
   await updateProfile(user, { displayName: name.trim() });
   return { ...toAuthUser(user), displayName: name.trim() };
 }
@@ -70,7 +71,7 @@ export async function updateDisplayName(name: string): Promise<AuthUser> {
 /** Lesson 30: a fresh verification email for the signed-in user (Profile's "Send link"). */
 export async function sendVerificationEmail(): Promise<void> {
   const user = getFirebaseAuth().currentUser;
-  if (!user) throw new Error('Not signed in.');
+  if (!user) throw new Error(currentStrings().errors.notSignedIn);
   await sendEmailVerification(user);
 }
 
@@ -81,7 +82,7 @@ export async function sendVerificationEmail(): Promise<void> {
  */
 export async function refreshUser(): Promise<AuthUser> {
   const user = getFirebaseAuth().currentUser;
-  if (!user) throw new Error('Not signed in.');
+  if (!user) throw new Error(currentStrings().errors.notSignedIn);
   await user.reload();
   await user.getIdToken(true);
   return toAuthUser(user);

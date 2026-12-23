@@ -13,7 +13,7 @@ The version lives in `app.json` (`expo.version`); the Android `versionCode` is m
 - Entries saved offline show "Not synced" until the server confirms them.
 - Backups include the categories you removed.
 - Over-the-air updates: Settings › Check for updates.
-- தமிழ்: Settings › App › Language. Follows the phone's language until you choose. Home, Expenses, Add expense, Settings and category names first; the other screens follow.
+- தமிழ்: Settings › App › Language. Follows the phone's language until you choose. Every screen, from sign-in to Delete account, plus error messages and backup checks.
 
 ### 1.0.0
 

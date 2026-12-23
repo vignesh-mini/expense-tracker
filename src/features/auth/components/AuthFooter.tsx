@@ -4,14 +4,15 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { PrivacyLink } from '@/components/PrivacyLink';
 import { colors, radius, tints, type TintName } from '@/theme';
+import { useT } from '@/i18n';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 /** What the app does, in three words: the same tint pairs Home uses for the same ideas. */
-const FEATURES: readonly { icon: IoniconName; label: string; tint: TintName }[] = [
-  { icon: 'stats-chart-outline', label: 'Track', tint: 'mint' },
-  { icon: 'flag-outline', label: 'Goals', tint: 'lavender' },
-  { icon: 'people-outline', label: 'Share', tint: 'peach' },
+const FEATURES: readonly { id: 'track' | 'goals' | 'share'; icon: IoniconName; tint: TintName }[] = [
+  { id: 'track', icon: 'stats-chart-outline', tint: 'mint' },
+  { id: 'goals', icon: 'flag-outline', tint: 'lavender' },
+  { id: 'share', icon: 'people-outline', tint: 'peach' },
 ];
 
 /**
@@ -26,20 +27,21 @@ const FEATURES: readonly { icon: IoniconName; label: string; tint: TintName }[] 
  * is no space left over and they simply follow the card; the page scrolls.
  */
 export function AuthFooter() {
+  const t = useT();
   return (
     <View style={styles.wrapper}>
-      <View style={styles.pills} accessible accessibilityLabel="Track spending, set goals, share with family">
+      <View style={styles.pills} accessible accessibilityLabel={t.auth.featuresLabel}>
         {FEATURES.map((feature) => (
-          <View key={feature.label} style={[styles.pill, { backgroundColor: tints[feature.tint].fill }]}>
+          <View key={feature.id} style={[styles.pill, { backgroundColor: tints[feature.tint].fill }]}>
             <Ionicons name={feature.icon} size={13} color={tints[feature.tint].text} />
-            <Text style={[styles.pillText, { color: tints[feature.tint].text }]}>{feature.label}</Text>
+            <Text style={[styles.pillText, { color: tints[feature.tint].text }]}>{t.auth.features[feature.id]}</Text>
           </View>
         ))}
       </View>
 
       <View style={styles.privacy}>
         <Ionicons name="lock-closed-outline" size={12} color={colors.textMuted} />
-        <Text style={styles.privacyText}>Synced securely · works offline</Text>
+        <Text style={styles.privacyText}>{t.auth.secure}</Text>
       </View>
       {/* Lesson 31: Play wants the policy reachable before sign-up, not only after. */}
       <PrivacyLink />

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { fonts, colors, radius, spacing, typography } from '@/theme';
 import { Button } from './Button';
+import { currentStrings } from '@/i18n/locale';
 
 interface Props {
   children: ReactNode;
@@ -44,16 +45,15 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render(): ReactNode {
     if (!this.state.error) return this.props.children;
+    // A class component cannot call useT; it reads the language at render time instead (lesson 35).
+    const t = currentStrings().errors;
 
     return (
       <View style={styles.wrapper}>
-        <Text style={styles.title}>Something went wrong</Text>
-        <Text style={styles.message}>
-          The screen hit an error it could not recover from. Your data is safe; it lives in Firestore, not on this
-          screen.
-        </Text>
+        <Text style={styles.title}>{t.crashTitle}</Text>
+        <Text style={styles.message}>{t.crashMessage}</Text>
         {__DEV__ ? <Text style={styles.detail}>{String(this.state.error.message)}</Text> : null}
-        <Button title="Try again" onPress={this.reset} style={styles.button} />
+        <Button title={t.tryAgain} onPress={this.reset} style={styles.button} />
       </View>
     );
   }

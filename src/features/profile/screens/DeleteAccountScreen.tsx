@@ -15,6 +15,7 @@ import { deleteAccount, selectAuthDeleting, selectAuthUser } from '@/features/au
 import { selectHousehold, selectMemberships } from '@/features/household/householdSlice';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, tints, typography, type TintName } from '@/theme';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DeleteAccount'>;
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -29,6 +30,7 @@ type IoniconName = ComponentProps<typeof Ionicons>['name'];
  * confirms, shows the busy state and reports.
  */
 export function DeleteAccountScreen({ navigation }: Props) {
+  const t = useT();
   const dispatch = useAppDispatch();
   const dialog = useDialog();
   const user = useAppSelector(selectAuthUser);
@@ -38,23 +40,23 @@ export function DeleteAccountScreen({ navigation }: Props) {
   const [password, setPassword] = useState('');
   const [passwordError, setPasswordError] = useState<string | undefined>();
 
-  const email = user?.email ?? 'this account';
+  const email = user?.email ?? t.deleteAccount.thisAccount;
   const members = household.members.length;
   const shared = memberships.length;
 
   async function onDelete() {
     if (!password) {
-      setPasswordError('Enter your password to confirm');
+      setPasswordError(t.deleteAccount.enterPassword);
       return;
     }
     setPasswordError(undefined);
     const confirmed = await dialog.confirm({
-      title: 'Delete your account?',
-      message: `Everything Kanaku Vazhaku holds for ${email} is erased now. There is no undo.`,
+      title: t.deleteAccount.confirmTitle,
+      message: t.deleteAccount.confirmMessage(email),
       tone: 'danger',
       icon: 'trash-outline',
-      confirmLabel: 'Delete everything',
-      cancelLabel: 'Keep my account',
+      confirmLabel: t.deleteAccount.deleteEverything,
+      cancelLabel: t.deleteAccount.keepAccount,
       destructive: true,
     });
     if (!confirmed) return;
@@ -62,66 +64,35 @@ export function DeleteAccountScreen({ navigation }: Props) {
       await dispatch(deleteAccount(password)).unwrap();
       // By now the auth listener has signed the app out and this screen is gone; the dialog
       // lives above the navigator (App.tsx), so a last word still shows.
-      void dialog.alert('Your account is deleted.', 'Thank you for keeping your kanaku with us.', { tone: 'success' });
+      void dialog.alert(t.deleteAccount.doneTitle, t.deleteAccount.doneMessage, { tone: 'success' });
     } catch (error) {
-      void dialog.alert(
-        'Could not delete your account',
-        `${String(error)}\n\nIt is safe to try again: the deletion carries on from where it stopped.`,
-        { tone: 'danger' },
-      );
+      void dialog.alert(t.deleteAccount.failedTitle, t.deleteAccount.failedMessage(String(error)), { tone: 'danger' });
     }
   }
 
   return (
     <Screen scroll edges={['bottom']}>
-      <Text style={styles.intro}>
-        This removes your sign-in and everything the app holds for {email}. Read what goes and what stays, then confirm
-        with your password.
-      </Text>
+      <Text style={styles.intro}>{t.deleteAccount.intro(email)}</Text>
 
-      <Card title="What is deleted" tone="danger">
-        <Bullet icon="person-remove-outline" tint="peach" text={`Your sign-in (${email}), your name and your photo`} />
-        <Bullet icon="receipt-outline" tint="peach" text="Every transaction, account, recurring rule, loan and goal" />
-        <Bullet icon="pie-chart-outline" tint="peach" text="Your monthly budget and custom categories" />
-        <Bullet
-          icon="people-outline"
-          tint="peach"
-          text={
-            members > 0
-              ? `Your household: ${members} ${members === 1 ? 'member loses' : 'members lose'} access to your ledger`
-              : 'Your household, if you ever shared your ledger'
-          }
-        />
-        {shared > 0 ? (
-          <Bullet
-            icon="exit-outline"
-            tint="peach"
-            text={`You leave the ${shared} ${shared === 1 ? 'ledger' : 'ledgers'} shared with you`}
-          />
-        ) : null}
+      <Card title={t.deleteAccount.deleted} tone="danger">
+        <Bullet icon="person-remove-outline" tint="peach" text={t.deleteAccount.signIn(email)} />
+        <Bullet icon="receipt-outline" tint="peach" text={t.deleteAccount.records} />
+        <Bullet icon="pie-chart-outline" tint="peach" text={t.deleteAccount.budget} />
+        <Bullet icon="people-outline" tint="peach" text={t.deleteAccount.household(members)} />
+        {shared > 0 ? <Bullet icon="exit-outline" tint="peach" text={t.deleteAccount.leave(shared)} /> : null}
       </Card>
 
-      <Card title="What stays">
-        <Bullet
-          icon="cloud-download-outline"
-          tint="mint"
-          text="Backup and CSV files you exported: they are on your phone"
-        />
-        <Bullet
-          icon="home-outline"
-          tint="mint"
-          text="Ledgers other people own, including the entries you added there"
-        />
+      <Card title={t.deleteAccount.stays}>
+        <Bullet icon="cloud-download-outline" tint="mint" text={t.deleteAccount.files} />
+        <Bullet icon="home-outline" tint="mint" text={t.deleteAccount.others} />
       </Card>
 
       <View style={styles.warning}>
         <Ionicons name="alert-circle" size={20} color={tints.peach.text} />
-        <Text style={styles.warningText}>
-          This cannot be undone. If you might want your records back one day, export a backup first.
-        </Text>
+        <Text style={styles.warningText}>{t.deleteAccount.warning}</Text>
       </View>
       <Button
-        title="Back up first"
+        title={t.deleteAccount.backupFirst}
         size="sm"
         variant="ghost"
         icon="cloud-upload-outline"
@@ -131,9 +102,9 @@ export function DeleteAccountScreen({ navigation }: Props) {
       />
 
       <PasswordField
-        label="Your password"
+        label={t.deleteAccount.yourPassword}
         labelIcon="lock-closed-outline"
-        placeholder="Confirm with your password"
+        placeholder={t.deleteAccount.confirmPlaceholder}
         value={password}
         onChangeText={(text) => {
           setPassword(text);
@@ -147,7 +118,7 @@ export function DeleteAccountScreen({ navigation }: Props) {
         editable={!deleting}
       />
       <Button
-        title="Delete my account"
+        title={t.deleteAccount.deleteMine}
         variant="danger"
         icon="trash-outline"
         onPress={onDelete}

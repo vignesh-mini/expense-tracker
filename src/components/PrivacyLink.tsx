@@ -1,6 +1,7 @@
 import { Linking, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { colors, spacing } from '@/theme';
+import { useT } from '@/i18n';
 
 /**
  * Where the privacy policy lives (lesson 31). It is a page in this repo's
@@ -11,7 +12,9 @@ import { colors, spacing } from '@/theme';
 export const PRIVACY_POLICY_URL = 'https://vignesh-mini.github.io/expense-tracker/privacy-policy.html';
 
 /** A quiet text link that opens the policy in the phone's browser. */
-export function PrivacyLink({ label = 'Privacy policy' }: { label?: string }) {
+export function PrivacyLink({ label: override }: { label?: string }) {
+  const t = useT();
+  const label = override ?? t.auth.privacy;
   return (
     <Pressable
       onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => undefined)}

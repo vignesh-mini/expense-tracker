@@ -15,6 +15,7 @@ import type { Transaction } from '@/features/expenses/types';
 import type { Goal } from '@/features/goals/types';
 import type { Loan } from '@/features/loans/types';
 import type { RecurringRule } from '@/features/recurring/types';
+import { currentStrings } from '@/i18n/locale';
 
 export const BACKUP_APP = 'kanaku-vazhaku';
 export const BACKUP_VERSION = 1;
@@ -43,13 +44,14 @@ export interface Backup {
 
 export type BackupCollection = Exclude<keyof BackupData, 'budget' | 'hiddenCategories'>;
 
-export const BACKUP_COLLECTIONS: { key: BackupCollection; label: string }[] = [
-  { key: 'transactions', label: 'Transactions' },
-  { key: 'accounts', label: 'Accounts' },
-  { key: 'recurring', label: 'Recurring rules' },
-  { key: 'loans', label: 'Loans' },
-  { key: 'goals', label: 'Goals' },
-  { key: 'categories', label: 'Custom categories' },
+/** The lists in a backup, in display order; their names are in the dictionary (`t.backup.collections`). */
+export const BACKUP_COLLECTIONS: { key: BackupCollection }[] = [
+  { key: 'transactions' },
+  { key: 'accounts' },
+  { key: 'recurring' },
+  { key: 'loans' },
+  { key: 'goals' },
+  { key: 'categories' },
 ];
 
 export function buildBackup(data: BackupData, exportedAt: string): Backup {
@@ -92,32 +94,30 @@ const RECORD_CHECKS: Record<BackupCollection, (item: Dict & { id: string }) => b
  */
 export function parseBackup(text: string): ParseOutcome {
   let parsed: unknown;
+  // The reasons and warnings are shown to the user, so they are read in the current language.
+  const t = currentStrings().backup;
   try {
     parsed = JSON.parse(text);
   } catch {
-    return { ok: false, reason: 'This is not a JSON file.' };
+    return { ok: false, reason: t.reasons.notJson };
   }
-  if (!isRecord(parsed) || parsed.app !== BACKUP_APP)
-    return { ok: false, reason: 'This is not a Kanaku Vazhaku backup.' };
+  if (!isRecord(parsed) || parsed.app !== BACKUP_APP) return { ok: false, reason: t.reasons.notBackup };
   if (typeof parsed.version !== 'number' || parsed.version > BACKUP_VERSION) {
-    return { ok: false, reason: 'This backup was made by a newer version of the app. Update the app first.' };
+    return { ok: false, reason: t.reasons.newer };
   }
   const data = parsed.data;
-  if (!isRecord(data)) return { ok: false, reason: 'The backup has no data section.' };
+  if (!isRecord(data)) return { ok: false, reason: t.reasons.noData };
   if (!isRecord(data.budget) || !isRecord(data.budget.categoryLimits)) {
-    return { ok: false, reason: 'The backup has no readable budget.' };
+    return { ok: false, reason: t.reasons.noBudget };
   }
 
   const warnings: string[] = [];
   const lists = {} as { [K in BackupCollection]: BackupData[K] };
-  for (const { key, label } of BACKUP_COLLECTIONS) {
+  for (const { key } of BACKUP_COLLECTIONS) {
     const raw = data[key];
-    if (!Array.isArray(raw)) return { ok: false, reason: `The backup has no ${label.toLowerCase()} list.` };
+    if (!Array.isArray(raw)) return { ok: false, reason: t.reasons.noList(t.collections[key]) };
     const kept = raw.filter((item): item is Dict & { id: string } => hasId(item) && RECORD_CHECKS[key](item));
-    if (kept.length < raw.length)
-      warnings.push(
-        `${raw.length - kept.length} of ${raw.length} ${label.toLowerCase()} could not be read and will be skipped.`,
-      );
+    if (kept.length < raw.length) warnings.push(t.skipped(raw.length - kept.length, raw.length, t.collections[key]));
     (lists as { [K in BackupCollection]: unknown })[key] = kept;
   }
 
@@ -139,7 +139,6 @@ export function parseBackup(text: string): ParseOutcome {
 
 export interface RestoreLine {
   key: BackupCollection;
-  label: string;
   /** records whose id is not in the account yet */
   add: number;
   /** records that overwrite an existing id */
@@ -154,11 +153,11 @@ export interface RestorePlan {
 
 /** What a restore would do against the ids already in the account. Same-id = replace; new id = add. */
 export function planRestore(backup: Backup, existingIds: { [K in BackupCollection]: string[] }): RestorePlan {
-  const lines = BACKUP_COLLECTIONS.map(({ key, label }) => {
+  const lines = BACKUP_COLLECTIONS.map(({ key }) => {
     const known = new Set(existingIds[key]);
     const items = backup.data[key] as { id: string }[];
     const replace = items.filter((item) => known.has(item.id)).length;
-    return { key, label, add: items.length - replace, replace };
+    return { key, add: items.length - replace, replace };
   });
   return { lines, total: lines.reduce((sum, line) => sum + line.add + line.replace, 0) + 1 };
 }

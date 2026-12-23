@@ -44,7 +44,16 @@ Batch C: Recurring (list and form), Loans (list, detail, form), Goals (list and 
 
 **Stored text, once.** `emiRuleFor` builds a rule's title ("EMI: Gold loan") and note, which are SAVED; it reads `currentStrings()`, so a rule made in Tamil is stored in Tamil and stays so, like anything the user types. Writing that test found an old slip: a lent loan's repayment rule said "To Suresh"; it now says "From Suresh" (`ruleNote[direction]`). The CSV export stays English on purpose: its columns are for spreadsheets, not for reading in the app.
 
-Still English (next batch): Backup and Data tools, Household, Profile and Delete account, Login and Sign up; the notes parser's warnings; and notification texts already stored in the tray (they were written in English when raised).
+Batch D, the last: Login and Sign up (the footer pills and the privacy link too), Profile, Delete account, Household, Backup, Data tools, the crash screen and the Insights budget intro. Much of this batch's text is built OUTSIDE components, and each kind got the tool that fits it:
+
+- **Pure modules and services** (`firebaseErrors.toErrorMessage`, `backup.parseBackup` reasons and warnings, the notes parser's warnings, thrown errors in `authService`, `accountDeletion`, `profilePhoto`, the household thunks) call `currentStrings()` when they RUN, like `describeDue`. They stay pure and testable: in a test the language is English unless the test switches it. The Firebase code table moved into the dictionary (`errors.firebase`), keyed by code.
+- **Selectors that build words** (`selectLedgerScope`, `selectLedgerOptions`: "My ledger", "shared by …") take `selectLanguage` as an input, like `selectBudgetLines`, so a switch recomputes them.
+- **A class component** (`ErrorBoundary`) cannot call `useT`, so it reads `currentStrings()` in `render`.
+- **Stored text** (`defaultHouseholdName`, written as the household's name when the first member is added) is written once in the language in use, like the EMI rule title.
+
+`BACKUP_COLLECTIONS` lost its `label` (names in `t.backup.collections`), and one more "compare data, not text" fix: Profile's photo and verify sheets decided what to do by comparing the picked button's LABEL (`picked === 'Take a photo'`), which a translation silently breaks. Each action now carries an `id` and the code compares that.
+
+**Still English, on purpose:** the brand tagline under the logo (Learn • Calculate • Grow), the CSV export's columns, the setup screen a developer sees when `.env` is missing, and notification texts already stored in the tray (written in English when they were raised).
 
 ## Testing
 

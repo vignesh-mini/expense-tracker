@@ -27,6 +27,7 @@ import {
 import { pickBackupText } from '../backupFiles';
 import { restoreBackup } from '../backupService';
 import { selectBackupData, selectExistingIds } from '../selectors';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Backup'>;
 
@@ -43,6 +44,7 @@ interface PickedBackup {
  * a live subscription (lesson 23), so the screens update by themselves.
  */
 export function BackupScreen(_props: Props) {
+  const t = useT();
   const dialog = useDialog();
   const toast = useToast();
   // Lesson 25: a backup is of the ledger being viewed, and restores into it.
@@ -57,7 +59,9 @@ export function BackupScreen(_props: Props) {
   const [picked, setPicked] = useState<PickedBackup | null>(null);
   const [busy, setBusy] = useState<'share' | 'pick' | 'restore' | null>(null);
 
-  const counts = BACKUP_COLLECTIONS.map(({ key, label }) => `${data[key].length} ${label.toLowerCase()}`).join(', ');
+  const counts = BACKUP_COLLECTIONS.map(({ key }) => t.backup.count(data[key].length, t.backup.collections[key])).join(
+    ', ',
+  );
   const plan = picked ? planRestore(picked.backup, existingIds) : null;
 
   async function onShare() {
@@ -69,10 +73,10 @@ export function BackupScreen(_props: Props) {
         uti: 'public.json',
       });
       if (outcome === 'unavailable') {
-        await dialog.alert('Sharing not available', 'This device cannot open a share sheet.', { tone: 'warning' });
+        await dialog.alert(t.reports.unavailableTitle, t.reports.unavailableMessage, { tone: 'warning' });
       }
     } catch (error) {
-      await dialog.alert('Backup failed', toErrorMessage(error), { tone: 'danger' });
+      await dialog.alert(t.backup.failed, toErrorMessage(error), { tone: 'danger' });
     } finally {
       setBusy(null);
     }
@@ -85,12 +89,12 @@ export function BackupScreen(_props: Props) {
       if (!file) return; // cancelled
       const outcome = parseBackup(file.text);
       if (!outcome.ok) {
-        await dialog.alert('Cannot use this file', outcome.reason, { tone: 'warning' });
+        await dialog.alert(t.backup.cannotUse, outcome.reason, { tone: 'warning' });
         return;
       }
       setPicked({ fileName: file.name, backup: outcome.backup, warnings: outcome.warnings });
     } catch (error) {
-      await dialog.alert('Could not read the file', toErrorMessage(error), { tone: 'danger' });
+      await dialog.alert(t.backup.couldNotRead, toErrorMessage(error), { tone: 'danger' });
     } finally {
       setBusy(null);
     }
@@ -99,9 +103,9 @@ export function BackupScreen(_props: Props) {
   async function onRestore() {
     if (!picked || !plan || !uid) return;
     const confirmed = await dialog.confirm({
-      title: 'Restore this backup?',
-      message: `${plan.total} records will be written. Existing records with the same id are replaced and nothing is deleted. Your monthly budget is replaced by the one in the file.`,
-      confirmLabel: 'Restore',
+      title: t.backup.restoreTitle,
+      message: t.backup.restoreMessage(plan.total),
+      confirmLabel: t.backup.restore,
       icon: 'cloud-download-outline',
     });
     if (!confirmed) return;
@@ -111,9 +115,9 @@ export function BackupScreen(_props: Props) {
       const result = await restoreBackup(uid, picked.backup, data.categories);
       setPicked(null);
       // Lesson 32: a success is a toast, not a dialog; the lists on screen already show the result.
-      toast.show({ title: 'Restored', detail: `${result.written} records written`, icon: 'cloud-done-outline' });
+      toast.show({ title: t.backup.restored, detail: t.backup.written(result.written), icon: 'cloud-done-outline' });
     } catch (error) {
-      await dialog.alert('Restore failed', toErrorMessage(error), { tone: 'danger' });
+      await dialog.alert(t.backup.restoreFailed, toErrorMessage(error), { tone: 'danger' });
     } finally {
       setBusy(null);
     }
@@ -121,13 +125,10 @@ export function BackupScreen(_props: Props) {
 
   return (
     <Screen scroll edges={['bottom']}>
-      <Card title="Back up">
-        <Text style={styles.hint}>
-          One JSON file with everything in your account: {counts} and your budget. Save it to Drive, email it to
-          yourself, or keep it on the phone.
-        </Text>
+      <Card title={t.backup.backUp}>
+        <Text style={styles.hint}>{t.backup.backUpHint(counts)}</Text>
         <Button
-          title="Share backup file"
+          title={t.backup.share}
           icon="cloud-upload-outline"
           onPress={onShare}
           loading={busy === 'share'}
@@ -135,14 +136,10 @@ export function BackupScreen(_props: Props) {
         />
       </Card>
 
-      <Card title="Restore">
-        <Text style={styles.hint}>
-          Pick a backup file. Records are matched by id: ones already here are replaced, the rest are added, nothing is
-          deleted. Only the monthly budget is swapped for the one in the file. For an exact copy, wipe first in Data
-          tools.
-        </Text>
+      <Card title={t.backup.restore}>
+        <Text style={styles.hint}>{t.backup.restoreHint}</Text>
         <Button
-          title={picked ? 'Choose another file' : 'Choose a backup file'}
+          title={picked ? t.backup.chooseAnother : t.backup.choose}
           variant="secondary"
           icon="folder-open-outline"
           onPress={onPick}
@@ -154,19 +151,19 @@ export function BackupScreen(_props: Props) {
           <View style={styles.preview}>
             <Text style={styles.previewTitle}>{picked.fileName}</Text>
             {picked.backup.exportedAt ? (
-              <Text style={styles.previewMeta}>exported {formatDateLong(picked.backup.exportedAt.slice(0, 10))}</Text>
+              <Text style={styles.previewMeta}>
+                {t.backup.exported(formatDateLong(picked.backup.exportedAt.slice(0, 10)))}
+              </Text>
             ) : null}
             {plan.lines.map((line) => (
               <View key={line.key} style={styles.row}>
-                <Text style={styles.rowLabel}>{line.label}</Text>
-                <Text style={styles.rowValue}>
-                  {line.add} new · {line.replace} replaced
-                </Text>
+                <Text style={styles.rowLabel}>{t.backup.collections[line.key]}</Text>
+                <Text style={styles.rowValue}>{t.backup.lineCounts(line.add, line.replace)}</Text>
               </View>
             ))}
             <View style={styles.row}>
-              <Text style={styles.rowLabel}>Budget</Text>
-              <Text style={styles.rowValue}>replaced</Text>
+              <Text style={styles.rowLabel}>{t.backup.budget}</Text>
+              <Text style={styles.rowValue}>{t.backup.replaced}</Text>
             </View>
             {picked.warnings.map((warning) => (
               <Text key={warning} style={styles.warning}>
@@ -174,7 +171,7 @@ export function BackupScreen(_props: Props) {
               </Text>
             ))}
             <Button
-              title={`Restore ${plan.total} records`}
+              title={t.backup.restoreN(plan.total)}
               icon="cloud-download-outline"
               onPress={onRestore}
               loading={busy === 'restore'}

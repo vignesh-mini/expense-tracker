@@ -23,6 +23,7 @@ import {
   deleteAllRecurring,
   deleteTransactionsOfKinds,
 } from '../dataTools';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DataTools'>;
 
@@ -31,6 +32,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'DataTools'>;
  * default tick because they are the data people least expect to lose.
  */
 export function DataToolsScreen({ navigation }: Props) {
+  const t = useT();
   const dispatch = useAppDispatch();
   const dialog = useDialog();
   const transactions = useAppSelector(selectExpenseItems);
@@ -60,21 +62,22 @@ export function DataToolsScreen({ navigation }: Props) {
   const [busy, setBusy] = useState(false);
 
   const selected = [
-    wipeIncome && `${counts.incomeTransfers} income & transfer entries`,
-    wipeAccounts && `${counts.accounts} accounts`,
-    wipeRules && `${counts.rules} recurring rules`,
-    wipeLoans && `${counts.loans} loans`,
-    wipeGoals && `${counts.goals} goals`,
-    wipeExpenses && `${counts.expenses} expenses`,
+    wipeIncome && t.dataTools.groups.income(counts.incomeTransfers),
+    wipeAccounts && t.dataTools.groups.accounts(counts.accounts),
+    wipeRules && t.dataTools.groups.rules(counts.rules),
+    wipeLoans && t.dataTools.groups.loans(counts.loans),
+    wipeGoals && t.dataTools.groups.goals(counts.goals),
+    wipeExpenses && t.dataTools.groups.expenses(counts.expenses),
   ].filter((item): item is string => Boolean(item));
 
   async function onDelete() {
     const confirmed = await dialog.confirm({
-      title: 'Delete this data?',
-      message: `This removes ${selected.join(', ')} from ${
-        shared ? `the shared ledger "${scope?.label}", for everyone in it` : 'your account'
-      }. It cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: t.dataTools.confirmTitle,
+      message: t.dataTools.confirmMessage(
+        selected.join(', '),
+        shared ? t.dataTools.sharedWhere(scope?.label ?? '') : t.dataTools.yourAccount,
+      ),
+      confirmLabel: t.common.delete,
       destructive: true,
       icon: 'trash-outline',
     });
@@ -92,13 +95,13 @@ export function DataToolsScreen({ navigation }: Props) {
       ];
       if (kinds.length > 0) await dispatch(deleteTransactionsOfKinds([...kinds])).unwrap();
       if (wipeAccounts) await dispatch(deleteAllAccounts()).unwrap();
-      await dialog.alert('Done', 'The selected data has been removed.', {
+      await dialog.alert(t.dataTools.doneTitle, t.dataTools.doneMessage, {
         tone: 'success',
         icon: 'checkmark-circle-outline',
       });
       navigation.goBack();
     } catch (error) {
-      void dialog.alert('Could not delete everything', String(error), { tone: 'danger' });
+      void dialog.alert(t.dataTools.failed, String(error), { tone: 'danger' });
     } finally {
       setBusy(false);
     }
@@ -106,16 +109,10 @@ export function DataToolsScreen({ navigation }: Props) {
 
   return (
     <Screen scroll edges={['bottom']}>
-      <Text style={styles.intro}>
-        Start parts of your ledger over. Tick what to remove; everything else stays exactly as it is.
-      </Text>
-      {shared ? (
-        <Text style={styles.sharedWarning}>
-          You are viewing the shared ledger “{scope?.label}”. Anything removed here is removed for every member.
-        </Text>
-      ) : null}
+      <Text style={styles.intro}>{t.dataTools.intro}</Text>
+      {shared ? <Text style={styles.sharedWarning}>{t.dataTools.sharedWarning(scope?.label ?? '')}</Text> : null}
       <Button
-        title="Back up first"
+        title={t.deleteAccount.backupFirst}
         size="sm"
         variant="ghost"
         icon="cloud-upload-outline"
@@ -124,34 +121,38 @@ export function DataToolsScreen({ navigation }: Props) {
         style={styles.backupFirst}
       />
 
-      <Card title="Remove">
+      <Card title={t.dataTools.remove}>
         <View style={styles.rows}>
           <Checkbox
             checked={wipeIncome}
             onChange={setWipeIncome}
-            label={`Income & transfer entries (${counts.incomeTransfers})`}
+            label={t.dataTools.labels.income(counts.incomeTransfers)}
           />
-          <Checkbox checked={wipeAccounts} onChange={setWipeAccounts} label={`Accounts (${counts.accounts})`} />
-          <Checkbox checked={wipeRules} onChange={setWipeRules} label={`Recurring rules (${counts.rules})`} />
-          <Checkbox checked={wipeLoans} onChange={setWipeLoans} label={`Loans (${counts.loans})`} />
-          <Checkbox checked={wipeGoals} onChange={setWipeGoals} label={`Savings goals (${counts.goals})`} />
+          <Checkbox
+            checked={wipeAccounts}
+            onChange={setWipeAccounts}
+            label={t.dataTools.labels.accounts(counts.accounts)}
+          />
+          <Checkbox checked={wipeRules} onChange={setWipeRules} label={t.dataTools.labels.rules(counts.rules)} />
+          <Checkbox checked={wipeLoans} onChange={setWipeLoans} label={t.dataTools.labels.loans(counts.loans)} />
+          <Checkbox checked={wipeGoals} onChange={setWipeGoals} label={t.dataTools.labels.goals(counts.goals)} />
         </View>
-        <Text style={styles.hint}>
-          Entries that pointed at a removed account, loan or goal keep their amounts and dates.
-        </Text>
+        <Text style={styles.hint}>{t.dataTools.hint}</Text>
       </Card>
 
-      <Card title="Danger zone">
+      <Card title={t.dataTools.danger}>
         <View style={styles.rows}>
-          <Checkbox checked={wipeExpenses} onChange={setWipeExpenses} label={`Expenses (${counts.expenses})`} />
+          <Checkbox
+            checked={wipeExpenses}
+            onChange={setWipeExpenses}
+            label={t.dataTools.labels.expenses(counts.expenses)}
+          />
         </View>
-        <Text style={styles.hint}>Your spending history. Only tick this if you really want an empty ledger.</Text>
+        <Text style={styles.hint}>{t.dataTools.dangerHint}</Text>
       </Card>
 
       <Button
-        title={
-          selected.length > 0 ? `Delete ${selected.length} ${selected.length === 1 ? 'group' : 'groups'}` : 'Delete'
-        }
+        title={selected.length > 0 ? t.dataTools.deleteGroups(selected.length) : t.common.delete}
         variant="danger"
         icon="trash-outline"
         onPress={onDelete}

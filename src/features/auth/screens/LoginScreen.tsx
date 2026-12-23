@@ -18,6 +18,7 @@ import { AuthCard, DividerLink } from '../components/AuthCard';
 import { AuthFooter } from '../components/AuthFooter';
 import { AuthHeader } from '../components/AuthHeader';
 import { loadRememberMe, saveRememberMe } from '../rememberMe';
+import { useT } from '@/i18n';
 
 // Typed screen props: `navigation.navigate('SignUp')` is checked at compile
 // time, and `navigation.navigate('Signup')` (typo) is an error.
@@ -31,6 +32,7 @@ interface FieldErrors {
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
 export function LoginScreen({ navigation }: Props) {
+  const t = useT();
   const dispatch = useAppDispatch();
   const dialog = useDialog();
   // Server-side state (request in flight? last error?) lives in Redux...
@@ -59,9 +61,9 @@ export function LoginScreen({ navigation }: Props) {
 
   function validate(): boolean {
     const next: FieldErrors = {};
-    if (!email.trim()) next.email = 'Email is required';
-    else if (!EMAIL_PATTERN.test(email.trim())) next.email = 'Enter a valid email address';
-    if (!password) next.password = 'Password is required';
+    if (!email.trim()) next.email = t.auth.errors.emailRequired;
+    else if (!EMAIL_PATTERN.test(email.trim())) next.email = t.auth.errors.emailInvalid;
+    if (!password) next.password = t.auth.errors.passwordRequired;
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -78,26 +80,26 @@ export function LoginScreen({ navigation }: Props) {
   async function onForgotPassword() {
     const target = email.trim();
     if (!EMAIL_PATTERN.test(target)) {
-      setErrors({ email: 'Enter your email above, then tap Forgot password' });
+      setErrors({ email: t.auth.errors.forgotNeedsEmail });
       return;
     }
     // Ask first: a reset email is an outward action the user should not trigger by a stray tap.
     const confirmed = await dialog.confirm({
-      title: 'Reset your password?',
-      message: `We will email a password reset link to ${target}.`,
+      title: t.auth.resetTitle,
+      message: t.auth.resetMessage(target),
       icon: 'key-outline',
-      confirmLabel: 'Yes, send',
-      cancelLabel: 'No',
+      confirmLabel: t.auth.yesSend,
+      cancelLabel: t.auth.no,
     });
     if (!confirmed) return;
     try {
       await dispatch(requestPasswordReset(target)).unwrap();
       // Firebase answers the same for unknown emails, so the wording hedges.
-      void dialog.alert('Check your inbox', `If an account exists for ${target}, a reset link is on its way.`, {
+      void dialog.alert(t.auth.inboxTitle, t.auth.resetSent(target), {
         icon: 'mail-open-outline',
       });
     } catch (error) {
-      void dialog.alert('Could not send the email', String(error), { tone: 'danger' });
+      void dialog.alert(t.auth.couldNotSend, String(error), { tone: 'danger' });
     }
   }
 
@@ -113,13 +115,13 @@ export function LoginScreen({ navigation }: Props) {
       <View style={styles.content}>
         <AuthHeader />
 
-        <AuthCard title="Welcome back" subtitle="Sign in to keep tracking your spending.">
+        <AuthCard title={t.auth.welcome} subtitle={t.auth.welcomeSub}>
           <TextField
             leftIcon="mail-outline"
             value={email}
             onChangeText={setEmail}
             error={errors.email}
-            placeholder="Email"
+            placeholder={t.auth.email}
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
@@ -136,7 +138,7 @@ export function LoginScreen({ navigation }: Props) {
             value={password}
             onChangeText={setPassword}
             error={errors.password}
-            placeholder="Password"
+            placeholder={t.auth.password}
             autoComplete="password"
             textContentType="password"
             returnKeyType="go"
@@ -145,17 +147,23 @@ export function LoginScreen({ navigation }: Props) {
           />
 
           <View style={styles.optionsRow}>
-            <Checkbox checked={remember} onChange={setRemember} label="Remember me" />
+            <Checkbox checked={remember} onChange={setRemember} label={t.auth.rememberMe} />
             <Pressable onPress={onForgotPassword} hitSlop={6} accessibilityRole="button">
-              <Text style={styles.forgot}>Forgot password?</Text>
+              <Text style={styles.forgot}>{t.auth.forgot}</Text>
             </Pressable>
           </View>
 
           {serverError ? <Text style={styles.serverError}>{serverError}</Text> : null}
 
-          <Button title="Sign in" icon="arrow-forward" onPress={onSubmit} loading={loading} style={styles.button} />
+          <Button
+            title={t.auth.signIn}
+            icon="arrow-forward"
+            onPress={onSubmit}
+            loading={loading}
+            style={styles.button}
+          />
 
-          <DividerLink text="New here?" linkText="Create an account" onPress={goToSignUp} />
+          <DividerLink text={t.auth.newHere} linkText={t.auth.createAccount} onPress={goToSignUp} />
         </AuthCard>
 
         <AuthFooter />

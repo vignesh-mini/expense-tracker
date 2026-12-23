@@ -18,6 +18,7 @@ import { deleteAccountEverywhere } from '@/features/profile/accountDeletion';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import * as authService from './authService';
 import type { AuthStatus, AuthUser, Credentials, SignUpInput } from './types';
+import { currentStrings } from '@/i18n/locale';
 
 interface AuthState {
   user: AuthUser | null;
@@ -150,7 +151,7 @@ export const deleteAccount = createAsyncThunk<void, string, ThunkConfig & { stat
   async (password, { getState, rejectWithValue }) => {
     try {
       const { auth, household } = getState();
-      if (!auth.user) throw new Error('You must be signed in to do that.');
+      if (!auth.user) throw new Error(currentStrings().errors.mustSignIn);
       await deleteAccountEverywhere({
         user: auth.user,
         password,
@@ -222,7 +223,7 @@ const authSlice = createSlice({
       })
       .addMatcher(isRejected(signUp, signIn, signOutUser), (state, action) => {
         state.loading = false;
-        state.error = action.payload ?? action.error.message ?? 'Something went wrong.';
+        state.error = action.payload ?? action.error.message ?? currentStrings().errors.generic;
       });
   },
   // RTK 2.0: selectors co-located with the slice. They receive the ROOT state

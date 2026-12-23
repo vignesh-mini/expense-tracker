@@ -18,6 +18,7 @@
 import { isValidISODate, todayISO } from '@/utils/format';
 import { guessCategory, type CategoryHint } from './categorize';
 import type { Transaction, TransactionInput } from './types';
+import { currentStrings } from '@/i18n/locale';
 
 export interface ParseOptions {
   /** user-defined categories the classifier should recognise by name */
@@ -57,6 +58,8 @@ export function parseExpenseNotes(text: string, options: ParseOptions = {}): Par
   const today = options.today ?? todayISO();
   const items: TransactionInput[] = [];
   const warnings: string[] = [];
+  // Shown to the user under the preview, so read in the current language (lesson 35).
+  const w = currentStrings().importWarnings;
 
   let explicitYear: number | undefined;
   let currentDate: string | null = null;
@@ -79,14 +82,14 @@ export function parseExpenseNotes(text: string, options: ParseOptions = {}): Par
     if (dayMatch) {
       const idx = monthIndex(dayMatch[1] ?? '');
       if (idx === -1) {
-        warnings.push(`Line ${lineNo}: unknown month in "${line}"`);
+        warnings.push(w.unknownMonth(lineNo, line));
         currentDate = null;
         return;
       }
       const year = resolveYear(idx, explicitYear, today);
       const date = `${year}-${String(idx + 1).padStart(2, '0')}-${String(dayMatch[2]).padStart(2, '0')}`;
       if (!isValidISODate(date)) {
-        warnings.push(`Line ${lineNo}: "${line}" is not a real date`);
+        warnings.push(w.notDate(lineNo, line));
         currentDate = null;
         return;
       }
@@ -101,14 +104,14 @@ export function parseExpenseNotes(text: string, options: ParseOptions = {}): Par
       .map((segment) => segment.trim())
       .filter(Boolean);
     if (segments.length < 2) {
-      warnings.push(`Line ${lineNo}: could not read "${line}" (expected "title -- amount")`);
+      warnings.push(w.cannotRead(lineNo, line));
       return;
     }
 
     const amountText = segments[segments.length - 1] ?? '';
     const titleParts = segments.slice(0, -1);
     if (!AMOUNT_EXPR.test(amountText)) {
-      warnings.push(`Line ${lineNo}: "${amountText}" is not an amount`);
+      warnings.push(w.notAmount(lineNo, amountText));
       return;
     }
     const amount = amountText.split('+').reduce((sum, part) => sum + Number(part), 0);
@@ -116,13 +119,13 @@ export function parseExpenseNotes(text: string, options: ParseOptions = {}): Par
     if ((titleParts[0] ?? '').toLowerCase() === 'total') {
       // The note's own arithmetic, used as a free consistency check.
       if (currentDate && Math.abs(amount - dayTotal) > 0.009) {
-        warnings.push(`${currentDate}: items add up to ${dayTotal} but the note says Total ${amount}`);
+        warnings.push(w.totalMismatch(currentDate, dayTotal, amount));
       }
       return;
     }
 
     if (!currentDate) {
-      warnings.push(`Line ${lineNo}: "${line}" comes before any day header like "Dec --> 1"`);
+      warnings.push(w.beforeHeader(lineNo, line));
       return;
     }
 

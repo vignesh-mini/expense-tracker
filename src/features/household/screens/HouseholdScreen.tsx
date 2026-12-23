@@ -27,6 +27,7 @@ import {
 import { defaultHouseholdName } from '../ledger';
 import { selectLedgerOptions, selectLedgerUid } from '../selectors';
 import type { Household } from '../types';
+import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Household'>;
 
@@ -36,6 +37,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Household'>;
  * one action; every data slice resets and resubscribes (lesson 23 + 25).
  */
 export function HouseholdScreen(_props: Props) {
+  const t = useT();
   const dispatch = useAppDispatch();
   const dialog = useDialog();
   const user = useAppSelector(selectAuthUser);
@@ -57,27 +59,27 @@ export function HouseholdScreen(_props: Props) {
   async function onInvite() {
     const trimmed = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(trimmed)) {
-      setEmailError('Enter the email they sign in with');
+      setEmailError(t.household.enterEmail);
       return;
     }
     setEmailError(null);
     // A typo here hands a stranger every transaction, so the address is read back first.
     const confirmed = await dialog.confirm({
-      title: `Add ${trimmed}?`,
-      message: 'They will be able to see, add, edit and delete everything in this ledger.',
-      confirmLabel: 'Add member',
+      title: t.household.addTitle(trimmed),
+      message: t.household.addMessage,
+      confirmLabel: t.household.addMember,
       icon: 'person-add-outline',
     });
     if (!confirmed) return;
     try {
       await dispatch(addMemberByEmail(trimmed)).unwrap();
       setEmail('');
-      await dialog.alert('Member added', `${trimmed} can now see and edit this ledger.`, {
+      await dialog.alert(t.household.addedTitle, t.household.addedMessage(trimmed), {
         tone: 'success',
         icon: 'people-outline',
       });
     } catch (error) {
-      void dialog.alert('Could not add', String(error), { tone: 'danger' });
+      void dialog.alert(t.household.couldNotAdd, String(error), { tone: 'danger' });
     }
   }
 
@@ -87,10 +89,9 @@ export function HouseholdScreen(_props: Props) {
     setBusy(ownerUid);
     try {
       const confirmed = await dialog.confirm({
-        title: `Leave ${label}?`,
-        message:
-          'You lose access to this ledger immediately. Nothing you added is deleted. The owner can add you again.',
-        confirmLabel: 'Leave',
+        title: t.household.leaveTitle(label),
+        message: t.household.leaveMessage,
+        confirmLabel: t.household.leave,
         destructive: true,
         icon: 'exit-outline',
       });
@@ -99,7 +100,7 @@ export function HouseholdScreen(_props: Props) {
       if (ledgerUid === ownerUid) dispatch(ledgerSwitched(null));
       await dispatch(leaveHousehold(ownerUid)).unwrap();
     } catch (error) {
-      void dialog.alert('Could not leave', String(error), { tone: 'danger' });
+      void dialog.alert(t.household.couldNotLeave, String(error), { tone: 'danger' });
     } finally {
       setBusy(null);
     }
@@ -110,16 +111,16 @@ export function HouseholdScreen(_props: Props) {
     setBusy(memberUid);
     try {
       const confirmed = await dialog.confirm({
-        title: `Remove ${label}?`,
-        message: 'They lose access to this ledger immediately. Nothing they added is deleted.',
-        confirmLabel: 'Remove',
+        title: t.household.removeTitle(label),
+        message: t.household.removeMessage,
+        confirmLabel: t.household.remove,
         destructive: true,
         icon: 'person-remove-outline',
       });
       if (!confirmed) return;
       await dispatch(removeMember(memberUid)).unwrap();
     } catch (error) {
-      void dialog.alert('Could not remove', String(error), { tone: 'danger' });
+      void dialog.alert(t.household.couldNotRemove, String(error), { tone: 'danger' });
     } finally {
       setBusy(null);
     }
@@ -138,11 +139,8 @@ export function HouseholdScreen(_props: Props) {
 
   return (
     <Screen scroll edges={['bottom']}>
-      <Card title="Which ledger">
-        <Text style={styles.hint}>
-          Switch to see and edit that household&apos;s money. Home, reports, reminders and alerts all follow the ledger
-          you are on.
-        </Text>
+      <Card title={t.household.whichLedger}>
+        <Text style={styles.hint}>{t.household.whichHint}</Text>
         {options.map((option) => {
           const selected = option.uid === ledgerUid;
           return (
@@ -167,17 +165,15 @@ export function HouseholdScreen(_props: Props) {
         })}
       </Card>
 
-      <Card title="My household">
-        <Text style={styles.hint}>
-          People you add see and edit everything in your own ledger. They must have signed in to Kanaku Vazhaku once.
-        </Text>
+      <Card title={t.household.myHousehold}>
+        <Text style={styles.hint}>{t.household.myHouseholdHint}</Text>
         {/* Mounted only once the document is here, so the form seeds from the real name (audit H10).
             After a failed subscription there is nothing trustworthy to seed from, so no form. */}
         {householdStatus === 'succeeded' ? (
           <HouseholdNameForm household={household} fallback={defaultHouseholdName(user?.displayName ?? null)} />
         ) : null}
         {household.members.length === 0 ? (
-          <Text style={styles.empty}>No members yet.</Text>
+          <Text style={styles.empty}>{t.household.noMembers}</Text>
         ) : (
           household.members.map((uid) => {
             const detail = household.memberDetails[uid];
@@ -197,13 +193,13 @@ export function HouseholdScreen(_props: Props) {
                   // 36px chip + 4px slop each side = the 44px target (audit M17); the row pads 8.
                   hitSlop={{ top: 4, bottom: 4 }}
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove ${label}`}
+                  accessibilityLabel={t.household.removeLabel(label)}
                   accessibilityState={{ disabled: busy !== null, busy: removing }}
                 >
                   {removing ? (
                     <ActivityIndicator size="small" color={colors.danger} />
                   ) : (
-                    <Text style={styles.removeText}>Remove</Text>
+                    <Text style={styles.removeText}>{t.household.remove}</Text>
                   )}
                 </Pressable>
               </View>
@@ -211,7 +207,7 @@ export function HouseholdScreen(_props: Props) {
           })
         )}
         <TextField
-          label="Add a member by email"
+          label={t.household.addByEmail}
           value={email}
           onChangeText={setEmail}
           error={emailError ?? undefined}
@@ -220,22 +216,22 @@ export function HouseholdScreen(_props: Props) {
           autoCapitalize="none"
           autoCorrect={false}
         />
-        <Button title="Add member" icon="person-add-outline" onPress={onInvite} loading={saving} />
+        <Button title={t.household.addMember} icon="person-add-outline" onPress={onInvite} loading={saving} />
       </Card>
 
-      <Card title="Shared with me">
+      <Card title={t.household.sharedWithMe}>
         {memberships.length === 0 ? (
-          <Text style={styles.hint}>Nobody has shared a ledger with you yet. Ask them to add your sign-in email.</Text>
+          <Text style={styles.hint}>{t.household.nobodyShared}</Text>
         ) : (
           memberships.map((m) => (
             <View key={m.ownerUid} style={styles.member}>
               <Ionicons name="home-outline" size={24} color={colors.textMuted} />
               <View style={styles.optionText}>
                 <Text style={styles.optionLabel}>{m.householdName}</Text>
-                <Text style={styles.optionHint}>shared by {m.ownerName || 'someone'}</Text>
+                <Text style={styles.optionHint}>{t.household.sharedBy(m.ownerName || t.household.someone)}</Text>
               </View>
               <Button
-                title="Leave"
+                title={t.household.leave}
                 size="sm"
                 variant="ghost"
                 icon="exit-outline"
@@ -263,6 +259,7 @@ export function HouseholdScreen(_props: Props) {
  * field until the next keystroke; no timer, so nothing to cancel (lesson 26).
  */
 function HouseholdNameForm({ household, fallback }: { household: Household; fallback: string }) {
+  const t = useT();
   const dispatch = useAppDispatch();
   const dialog = useDialog();
   const [name, setName] = useState(household.name);
@@ -278,7 +275,7 @@ function HouseholdNameForm({ household, fallback }: { household: Household; fall
       await dispatch(renameHousehold(trimmed)).unwrap();
       setSaved(true);
     } catch (error) {
-      void dialog.alert('Could not rename', String(error), { tone: 'danger' });
+      void dialog.alert(t.household.couldNotRename, String(error), { tone: 'danger' });
     } finally {
       setBusy(false);
     }
@@ -287,7 +284,7 @@ function HouseholdNameForm({ household, fallback }: { household: Household; fall
   return (
     <>
       <TextField
-        label="Household name"
+        label={t.household.householdName}
         value={name}
         onChangeText={(text) => {
           setName(text);
@@ -300,7 +297,7 @@ function HouseholdNameForm({ household, fallback }: { household: Household; fall
       />
       {/* Always rendered (empty at rest) so "Saving…" and "Saved" never shift the members below. */}
       <Text style={styles.status} accessibilityLiveRegion="polite">
-        {busy ? 'Saving…' : saved ? 'Saved' : ''}
+        {busy ? t.household.saving : saved ? t.household.saved : ''}
       </Text>
     </>
   );

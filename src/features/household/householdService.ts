@@ -30,6 +30,7 @@ import type { AuthUser } from '@/features/auth/types';
 import { getDb } from '@/services/firebase';
 import { normalizeEmail } from './ledger';
 import { EMPTY_HOUSEHOLD, type Household, type MemberDetails, type Membership, type Profile } from './types';
+import { currentStrings } from '@/i18n/locale';
 
 type Unsubscribe = () => void;
 
@@ -82,7 +83,7 @@ export function subscribeMemberships(
           return {
             ownerUid: d.id,
             ownerName: text(data.ownerName),
-            householdName: text(data.householdName, 'Shared ledger'),
+            householdName: text(data.householdName, currentStrings().household.sharedLedger),
             addedAt: text(data.addedAt),
           };
         }),

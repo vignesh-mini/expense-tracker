@@ -4,8 +4,12 @@
  * must change together when the language does.
  */
 import { act, screen } from '@testing-library/react-native';
+import { FirebaseError } from 'firebase/app';
+import { parseBackup } from '@/features/backup/backup';
 import { selectCategoryMetaMap } from '@/features/categories/selectors';
+import { selectLedgerScope } from '@/features/household/selectors';
 import { ExpenseItem } from '@/features/expenses/components/ExpenseItem';
+import { toErrorMessage } from '@/services/firebaseErrors';
 import { renderWithProviders, seedStore, transaction } from '@/test-utils/render';
 import { formatDayHeading, todayISO } from '@/utils/format';
 import { applyLanguage } from '../languageSlice';
@@ -46,5 +50,14 @@ describe('switching to Tamil', () => {
     // The title becomes மற்றவை, so the caption stops repeating the category.
     expect(screen.getAllByText(/மற்றவை/)).toHaveLength(1);
     expect(screen.queryByText('Other')).toBeNull();
+  });
+
+  it('reads messages built outside React (errors, backup reasons, ledger labels) in Tamil', () => {
+    const store = seedStore();
+    applyLanguage(store.dispatch, 'ta');
+    expect(toErrorMessage(new FirebaseError('auth/invalid-credential', 'raw'))).toBe('Email அல்லது password தவறு.');
+    expect(parseBackup('{')).toMatchObject({ ok: false, reason: 'இது JSON கோப்பு இல்லை.' });
+    // A selector that builds words takes the language as an input, so a switch recomputes it.
+    expect(selectLedgerScope(store.getState())?.label).toBe('என் கணக்கு');
   });
 });
