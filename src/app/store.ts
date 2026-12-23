@@ -13,6 +13,7 @@
  */
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import accountsReducer from '@/features/accounts/accountsSlice';
+import appLockReducer from '@/features/appLock/appLockSlice';
 import authReducer from '@/features/auth/authSlice';
 import budgetReducer from '@/features/budgets/budgetSlice';
 import categoriesReducer from '@/features/categories/categoriesSlice';
@@ -53,6 +54,8 @@ export const rootReducer = combineReducers({
   profile: profileReducer,
   //   state.language -> the UI language (lesson 35, device-local, survives sign-out)
   language: languageReducer,
+  //   state.appLock -> App lock on/off and locked now (lesson 36, device-local, survives sign-out)
+  appLock: appLockReducer,
 });
 
 /**

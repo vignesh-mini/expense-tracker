@@ -30,4 +30,5 @@ First release on Google Play. The items that were under Unreleased during develo
 - Entries saved offline show "Not synced" until the server confirms them.
 - Backups include the categories you removed.
 - Over-the-air updates: Settings › Check for updates.
+- App lock (Settings › App): fingerprint, face or the phone's PIN after 30 seconds away; "Sign out instead" if the sensor fails.
 - தமிழ்: Settings › App › Language. Follows the phone's language until you choose. Every screen, from sign-in to Delete account, plus error messages and backup checks.

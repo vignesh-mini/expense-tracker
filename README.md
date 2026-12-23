@@ -84,7 +84,8 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 33. [Component tests](docs/33-component-tests.md): React Native Testing Library, a real store per test, mocking only the service call
 34. [Over-the-air updates](docs/34-over-the-air-updates.md): expo-updates, channels, a fingerprint runtime version, what an update can and cannot change
 35. [Tamil and English](docs/35-tamil-and-english.md): a typed dictionary, the language in Redux so selectors translate, dates outside React
-36. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
+36. [App lock](docs/36-app-lock.md): the phone checks the fingerprint or PIN, a pure grace-period rule, a cover over the navigator
+37. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Release
 

@@ -28,6 +28,7 @@ KaasuPlan ("kaasu" is Tamil for money) is a calm, private expense tracker and pl
 - Share one ledger with your household, each person on their own phone.
 - Works offline, syncs when you are back.
 - In English and தமிழ் (Tamil): switch any time in Settings.
+- App lock: open the app with your fingerprint, face or phone PIN.
 - No ads, no trackers. Delete your account and every record from inside the app, any time.
 
 Wording note: the app TRACKS loans you have taken or given; it does not offer, broker or advertise loans. Keep "loan" out of the title and short description, and answer "Financial features: none" in App content.
@@ -56,6 +57,7 @@ Wording note: the app TRACKS loans you have taken or given; it does not offer, b
 | Encrypted in transit                                   | Yes.                                                                                                                                                                                                                                   |
 | Deletion                                               | Users can request deletion: yes. In-app: Profile → Delete account. Web/email: the policy page's "Deleting your account" section.                                                                                                       |
 | Stays on device only                                   | Offline cache, notification tray, remember-me email, last ledger choice (AsyncStorage) are not transmitted and not backed up (`allowBackup: false`).                                                                                   |
+| Biometrics (App lock)                                  | Not collected. The phone checks the fingerprint, face or PIN (USE_BIOMETRIC permission) and returns pass or fail; nothing reaches the app or a server. Matches the policy's "App lock" paragraph.                                      |
 
 ## Assets
 
@@ -72,11 +74,11 @@ Play allows 500 characters per language.
 
 en-IN:
 
-> First release. Expenses, income and transfers; cash, bank, UPI and card accounts with balances; budgets with alerts; recurring entries and reminders; savings goals; loans you owe or lent; insights and CSV export; backup and restore; household sharing; works offline; in English and Tamil; delete your account any time from Profile.
+> First release. Expenses, income and transfers; cash, bank, UPI and card accounts with balances; budgets with alerts; recurring entries and reminders; savings goals; loans you owe or lent; insights and CSV export; backup and restore; household sharing; works offline; app lock with fingerprint or PIN; in English and Tamil; delete your account any time from Profile.
 
 ta-IN:
 
-> முதல் வெளியீடு. செலவு, வரவு, பணமாற்றம்; ரொக்கம், Bank, UPI, Card கணக்குகளும் இருப்பும்; budget எச்சரிக்கை; தொடர் பதிவுகளும் நினைவூட்டலும்; சேமிப்பு இலக்குகள்; கடன்கள்; பகுப்பாய்வும் CSV export-உம்; backup; குடும்பத்துடன் பகிர்வு; offline-லும் இயங்கும்; தமிழ், English இரண்டிலும்; Profile-லிருந்து எப்போது வேண்டுமானாலும் கணக்கை நீக்கலாம்.
+> முதல் வெளியீடு. செலவு, வரவு, பணமாற்றம்; ரொக்கம், Bank, UPI, Card கணக்குகளும் இருப்பும்; budget எச்சரிக்கை; தொடர் பதிவுகளும் நினைவூட்டலும்; சேமிப்பு இலக்குகள்; கடன்கள்; பகுப்பாய்வும் CSV export-உம்; backup; குடும்பத்துடன் பகிர்வு; offline-லும் இயங்கும்; கைரேகை அல்லது PIN app lock; தமிழ், English இரண்டிலும்; Profile-லிருந்து எப்போது வேண்டுமானாலும் கணக்கை நீக்கலாம்.
 
 ## Tamil listing (ta-IN)
 
@@ -100,6 +102,7 @@ Full description:
 > - குடும்பத்துடன் ஒரே கணக்கைப் பகிருங்கள், ஒவ்வொருவரும் தங்கள் phone-ல்.
 > - Offline-லும் இயங்கும், இணைப்பு வந்ததும் sync ஆகும்.
 > - தமிழ், English இரண்டிலும்; Settings-ல் எப்போது வேண்டுமானாலும் மாற்றலாம்.
+> - App lock: கைரேகை, முகம் அல்லது phone PIN மூலம் app-ஐத் திறக்கலாம்.
 > - விளம்பரம் இல்லை, tracker இல்லை. App-லிருந்தே எப்போது வேண்டுமானாலும் கணக்கையும் எல்லாப் பதிவுகளையும் நீக்கலாம்.
 
 Same wording rule as English: the app tracks loans; "கடன்" stays out of the short description.

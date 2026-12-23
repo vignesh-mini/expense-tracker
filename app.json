@@ -57,7 +57,13 @@
           "microphonePermission": false
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "KaasuPlan uses Face ID to unlock the app when App lock is on."
+        }
+      ]
     ],
     "backgroundColor": "#F2F5F0",
     "extra": {

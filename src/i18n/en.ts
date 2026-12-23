@@ -17,6 +17,24 @@ export const en = {
     tamil: 'தமிழ் (Tamil)',
     followsPhone: 'Follows your phone until you choose',
   },
+  // Lesson 36: the App lock row in Settings and the lock screen.
+  appLock: {
+    title: 'App lock',
+    subtitle: 'Fingerprint, face or phone PIN',
+    lockedTitle: 'KaasuPlan is locked',
+    lockedBody: 'Unlock with your fingerprint, face or phone PIN.',
+    unlock: 'Unlock',
+    unlockPrompt: 'Unlock KaasuPlan',
+    confirmPrompt: 'Confirm it is you',
+    failed: 'Not recognised. Try again.',
+    signOut: 'Sign out instead',
+    noScreenLockTitle: 'Set a screen lock first',
+    noScreenLockMessage:
+      "App lock uses your phone's own fingerprint, face or PIN. Add one in your phone's Settings › Security, then turn this on.",
+    onToast: 'App lock is on',
+    onDetail: (seconds: number) => `Asks again after ${seconds} seconds away`,
+    offToast: 'App lock is off',
+  },
   common: {
     add: 'Add',
     save: 'Save',

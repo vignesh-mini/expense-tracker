@@ -7,10 +7,13 @@ import { Text } from '@/components/Text';
 import { PrivacyLink } from '@/components/PrivacyLink';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useDialog } from '@/components/dialog';
+import { useToast } from '@/components/toast';
 import { IconTile } from '@/components/IconTile';
 import { ProfileAvatar } from '@/features/profile/components/ProfileAvatar';
 import { Screen } from '@/components/Screen';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
+import { selectAppLockEnabled, setAppLock } from '@/features/appLock/appLockSlice';
+import { LOCK_AFTER_MS } from '@/features/appLock/lockPolicy';
 import { selectNetWorth } from '@/features/accounts/selectors';
 import { selectAuthLoading, selectAuthUser, signOutUser } from '@/features/auth/authSlice';
 import { selectHasBudget } from '@/features/budgets/selectors';
@@ -21,6 +24,7 @@ import { selectLedgerScope } from '@/features/household/selectors';
 import { selectLoans } from '@/features/loans/loansSlice';
 import { selectRecurringRules } from '@/features/recurring/recurringSlice';
 import { applyLanguage, useT } from '@/i18n';
+import { lockSupport, unlockWithDevice } from '@/services/biometrics';
 import { AppUpdates } from '../components/AppUpdates';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, layout, radius, shadow, spacing, tints, type, type TintName } from '@/theme';
@@ -73,6 +77,7 @@ export function SettingsScreen() {
   const navigation = useNavigation();
   const dispatch = useAppDispatch();
   const dialog = useDialog();
+  const toast = useToast();
   const user = useAppSelector(selectAuthUser);
   const loading = useAppSelector(selectAuthLoading);
   const hasBudget = useAppSelector(selectHasBudget);
@@ -84,6 +89,7 @@ export function SettingsScreen() {
   const categoryOptions = useAppSelector(selectCategoryOptions);
   const scope = useAppSelector(selectLedgerScope);
   const household = useAppSelector(selectHousehold);
+  const appLock = useAppSelector(selectAppLockEnabled);
   // Which sections are folded; everything starts open. Reset in the handler, never in an effect.
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -112,6 +118,23 @@ export function SettingsScreen() {
     });
     if (picked === 0) applyLanguage(dispatch, 'en');
     if (picked === 1) applyLanguage(dispatch, 'ta');
+  };
+
+  // Lesson 36: both directions ask the phone first. Turning it ON proves the prompt works on this
+  // phone before the app depends on it; turning it OFF must not be one tap for whoever picked it up.
+  const toggleAppLock = async () => {
+    if (!appLock && (await lockSupport()) === 'noScreenLock') {
+      await dialog.alert(t.appLock.noScreenLockTitle, t.appLock.noScreenLockMessage, { icon: 'lock-open-outline' });
+      return;
+    }
+    const result = await unlockWithDevice(t.appLock.confirmPrompt, t.common.cancel);
+    if (result !== 'unlocked') return;
+    setAppLock(dispatch, !appLock);
+    toast.show(
+      appLock
+        ? { title: t.appLock.offToast, icon: 'lock-open-outline' }
+        : { title: t.appLock.onToast, detail: t.appLock.onDetail(LOCK_AFTER_MS / 1000), icon: 'lock-closed-outline' },
+    );
   };
 
   const sections: SettingsSection[] = [
@@ -179,6 +202,14 @@ export function SettingsScreen() {
           subtitle: t.language.subtitle,
           value: t.language.name,
           onPress: chooseLanguage,
+        },
+        {
+          key: 'appLock',
+          icon: appLock ? 'lock-closed-outline' : 'lock-open-outline',
+          title: t.appLock.title,
+          subtitle: t.appLock.subtitle,
+          value: appLock ? t.common.on : t.common.off,
+          onPress: () => void toggleAppLock(),
         },
       ],
     },

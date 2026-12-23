@@ -5,6 +5,7 @@
  *   <SafeAreaProvider>     measures notches / home indicators for <SafeAreaView>
  *   <DialogProvider>       hosts the app's one dialog (our replacement for Alert.alert)
  *   <ToastProvider>        hosts the one-line "that worked" toast (lesson 32)
+ *   <AppLockGate>          covers everything with the lock screen when App lock asks (lesson 36)
  *   <NavigationContainer>  owns navigation state (one per app)
  *
  * Order matters in two places: RootNavigator uses Redux hooks, so it must be
@@ -30,6 +31,9 @@ import { applyLanguage, loadLanguage } from '@/i18n';
 import { Gradient } from '@/components/Gradient';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SetupRequiredScreen } from '@/components/SetupRequiredScreen';
+import { appLockLoaded } from '@/features/appLock/appLockSlice';
+import { loadAppLock } from '@/features/appLock/appLockService';
+import { AppLockGate } from '@/features/appLock/components/AppLockGate';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { isFirebaseConfigured } from '@/services/firebase';
 import { colors, fonts } from '@/theme';
@@ -83,11 +87,14 @@ export default function App() {
   // screen already speaks it instead of flashing English. Reading AsyncStorage takes milliseconds.
   const [languageReady, setLanguageReady] = useState(false);
 
+  // Lesson 36: the App lock switch is read in the same breath, so a locked app never shows a frame
+  // of the ledger before the lock screen covers it.
   useEffect(() => {
     let cancelled = false;
-    void loadLanguage().then((language) => {
+    void Promise.all([loadLanguage(), loadAppLock()]).then(([language, lockOn]) => {
       if (cancelled) return;
       applyLanguage(store.dispatch, language, { save: false });
+      store.dispatch(appLockLoaded(lockOn));
       setLanguageReady(true);
     });
     return () => {
@@ -121,9 +128,12 @@ export default function App() {
               every Screen paints the same gradient itself so pushed screens stay opaque. */}
             <Gradient tone="page" direction="vertical" style={{ flex: 1 }}>
               <ErrorBoundary>
-                <NavigationContainer theme={navigationTheme}>
-                  <RootNavigator />
-                </NavigationContainer>
+                {/* Lesson 36: the lock screen covers the navigator without unmounting it. */}
+                <AppLockGate>
+                  <NavigationContainer theme={navigationTheme}>
+                    <RootNavigator />
+                  </NavigationContainer>
+                </AppLockGate>
               </ErrorBoundary>
             </Gradient>
           </ToastProvider>

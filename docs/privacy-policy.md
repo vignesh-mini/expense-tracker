@@ -4,7 +4,7 @@ title: KaasuPlan privacy policy
 
 # KaasuPlan privacy policy
 
-Effective 18 December 2026. KaasuPlan ("the app") is a personal finance tracker for Android. This page explains what the app stores, where, why, who can see it, and how to delete it.
+Effective 23 December 2026. KaasuPlan ("the app") is a personal finance tracker for Android. This page explains what the app stores, where, why, who can see it, and how to delete it.
 
 ## What the app stores
 
@@ -15,6 +15,8 @@ Effective 18 December 2026. KaasuPlan ("the app") is a personal finance tracker 
 **Household sharing.** If you add someone to your household by their email, they can read and write your financial records as long as they are a member, and their email and name are stored in your household record so you can see who has access. You can remove a member at any time, and a member can leave at any time. The app also keeps a lookup of verified email addresses (email to user id) so that an invite can find the right person; it can be read one address at a time and never listed.
 
 **On your phone only.** A copy of your records for offline use, your in-app notification tray, your "remember me" choice and email, and which shared ledger you last viewed. These stay on the device and are not backed up to Google Drive.
+
+**App lock (optional).** If you turn on App lock, the app asks your phone to confirm it is you with the fingerprint, face or screen lock (PIN, pattern, password) already set up on the phone. The phone does the check and tells the app only whether it passed. The app never sees, stores or sends your fingerprint, face data or PIN; the on/off setting stays on the phone.
 
 ## What the app does not collect
 

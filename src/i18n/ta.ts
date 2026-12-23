@@ -17,6 +17,23 @@ export const ta: Strings = {
     tamil: 'தமிழ் (Tamil)',
     followsPhone: 'நீங்கள் தேர்வு செய்யும் வரை phone மொழியே',
   },
+  appLock: {
+    title: 'App lock',
+    subtitle: 'கைரேகை, முகம் அல்லது phone PIN',
+    lockedTitle: 'KaasuPlan பூட்டப்பட்டுள்ளது',
+    lockedBody: 'உங்கள் கைரேகை, முகம் அல்லது phone PIN மூலம் திறக்கவும்.',
+    unlock: 'திற',
+    unlockPrompt: 'KaasuPlan-ஐத் திற',
+    confirmPrompt: 'நீங்கள்தான் என்று உறுதிசெய்யுங்கள்',
+    failed: 'அடையாளம் தெரியவில்லை. மீண்டும் முயலுங்கள்.',
+    signOut: 'பதிலாக வெளியேறு',
+    noScreenLockTitle: 'முதலில் screen lock வையுங்கள்',
+    noScreenLockMessage:
+      'App lock உங்கள் phone-இன் கைரேகை, முகம் அல்லது PIN-ஐப் பயன்படுத்துகிறது. Phone Settings › Security-இல் ஒன்றைச் சேர்த்து, பிறகு இதை on செய்யுங்கள்.',
+    onToast: 'App lock on ஆனது',
+    onDetail: (seconds: number) => `${seconds} வினாடிக்கு மேல் வெளியே போனால் மீண்டும் கேட்கும்`,
+    offToast: 'App lock off ஆனது',
+  },
   common: {
     add: 'சேர்',
     save: 'சேமி',
