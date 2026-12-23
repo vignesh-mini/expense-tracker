@@ -3,3 +3,7 @@
 # them through Liquid, and JSX like style={{ width: 10 }} reads as a broken {{ tag }}.
 exclude:
   - "[0-9][0-9]-*.md"
+
+# The site title in the page header (the theme shows the repo name otherwise).
+title: KaasuPlan
+description: Privacy policy for the KaasuPlan app
