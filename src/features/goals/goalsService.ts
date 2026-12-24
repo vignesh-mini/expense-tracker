@@ -39,6 +39,7 @@ function toGoal(snapshot: QueryDocumentSnapshot<DocumentData>): Goal {
     color: typeof data.color === 'string' && /^#[0-9A-Fa-f]{6}$/.test(data.color) ? data.color : GOAL_COLOR_CHOICES[0],
     note: typeof data.note === 'string' ? data.note : '',
     closed: data.closed === true,
+    repeatYearly: data.repeatYearly === true,
     createdAt: typeof data.createdAt === 'string' ? data.createdAt : '',
     updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : '',
   };

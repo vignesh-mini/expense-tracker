@@ -21,6 +21,13 @@ export interface GoalInput {
   note: string;
   /** reached or abandoned: hidden from pickers and Home, kept for history */
   closed: boolean;
+  /**
+   * Lesson 44, a SINKING FUND: a yearly expense (insurance, school fees,
+   * Deepavali) saved for month by month. The target date is the next due date;
+   * once it passes, the fund starts again for the same date next year and only
+   * contributions after the last due date count. OPTIONAL and additive.
+   */
+  repeatYearly?: boolean;
 }
 
 export interface Goal extends GoalInput {

@@ -445,6 +445,9 @@ export const en = {
     of: (saved: string, target: string) => `${saved} of ${target}`,
     percentSaved: (title: string, percent: number) => `${title}, ${percent} percent saved`,
     towards: 'Towards a goal',
+    // Lesson 44: sinking funds.
+    fundPerMonth: (amount: string, date: string) => `${amount}/month for ${date}`,
+    fundReady: (date: string) => `Ready for ${date}`,
   },
   insights: {
     title: 'Insights',
@@ -882,6 +885,11 @@ export const en = {
     addGoal: 'Add goal',
     savingFor: 'Saving for',
     reachedOrClosed: 'Reached or closed',
+    repeatYearly: 'Repeats every year (a yearly expense)',
+    repeatHint: 'For insurance, school fees, festivals. After the date it starts again for the same date next year.',
+    yearly: 'Yearly expenses',
+    plan: (perMonth: string, still: string) => `Put aside ${perMonth} a month · ${still} still this month`,
+    planDone: (perMonth: string) => `Put aside ${perMonth} a month · this month is covered`,
     addMoneyTo: (title: string) => `Add money to ${title}`,
     goal: 'Goal',
     goalPlaceholder: 'Emergency fund',

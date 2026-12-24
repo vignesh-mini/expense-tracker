@@ -46,6 +46,8 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
   const [color, setColor] = useState<string>(existing?.color ?? GOAL_COLOR_CHOICES[0]);
   const [note, setNote] = useState(existing?.note ?? '');
   const [closed, setClosed] = useState(existing?.closed ?? false);
+  // Lesson 44: a yearly expense saved for month by month (needs the date).
+  const [repeatYearly, setRepeatYearly] = useState(existing?.repeatYearly ?? false);
   const [errors, setErrors] = useState<FieldErrors>({});
 
   // The next two typed fields, so each "Next" key moves the focus instead of closing the keyboard.
@@ -54,7 +56,7 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
 
   // Back asks "Discard changes?" while any field differs from what the form opened with (audit M13).
   const releaseGuard = useUnsavedDraft(
-    { title, target, hasDate, targetDate, starting, icon, color, note, closed },
+    { title, target, hasDate, targetDate, starting, icon, color, note, closed, repeatYearly },
     'goal',
   );
 
@@ -74,6 +76,7 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
       color,
       note: note.trim(),
       closed,
+      repeatYearly: hasDate && repeatYearly,
     };
   }
 
@@ -157,7 +160,13 @@ export function AddEditGoalScreen({ route, navigation }: Props) {
         <Checkbox checked={hasDate} onChange={setHasDate} label={t.goalsScreen.byDate} />
       </View>
       {hasDate ? (
-        <DateField label={t.goalsScreen.targetDate} value={targetDate} onChange={setTargetDate} allowFuture />
+        <>
+          <DateField label={t.goalsScreen.targetDate} value={targetDate} onChange={setTargetDate} allowFuture />
+          <View style={styles.checkRow}>
+            <Checkbox checked={repeatYearly} onChange={setRepeatYearly} label={t.goalsScreen.repeatYearly} />
+          </View>
+          {repeatYearly ? <Text style={styles.hint}>{t.goalsScreen.repeatHint}</Text> : null}
+        </>
       ) : null}
 
       <Text style={styles.label}>{t.goalsScreen.icon}</Text>

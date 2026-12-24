@@ -1,5 +1,5 @@
 import type { Transaction } from '@/features/expenses/types';
-import { monthsToContribute, summarizeGoal } from '../math';
+import { fundCycle, fundsPlan, monthsToContribute, summarizeGoal } from '../math';
 import type { Goal } from '../types';
 
 const goal: Goal = {
@@ -16,14 +16,14 @@ const goal: Goal = {
   updatedAt: '',
 };
 
-function contribution(amount: number): Transaction {
+function contribution(amount: number, date = '2026-12-05'): Transaction {
   return {
     id: `c-${amount}`,
     kind: 'expense',
     title: 'SIP',
     amount,
     category: 'investment',
-    date: '2026-12-05',
+    date,
     note: '',
     accountId: null,
     toAccountId: null,
@@ -68,7 +68,11 @@ describe('summarizeGoal', () => {
       [33.33, 33.33, 33.34],
       [0.02, 64.07, 35.91],
     ]) {
-      const summary = summarizeGoal(hundred, amounts.map(contribution), '2026-12-14');
+      const summary = summarizeGoal(
+        hundred,
+        amounts.map((amount) => contribution(amount)),
+        '2026-12-14',
+      );
       expect(summary.saved).toBe(100);
       expect(summary.remaining).toBe(0);
       expect(summary.percent).toBe(100);
@@ -90,5 +94,74 @@ describe('summarizeGoal, a chit', () => {
     const summary = summarizeGoal(chit, [], '2026-12-14');
     expect(summary.monthsLeft).toBe(10);
     expect(summary.neededPerMonth).toBe(5000);
+  });
+});
+
+describe('sinking funds (lesson 44)', () => {
+  // Car insurance: ₹12,000 every 15 March, saved month by month.
+  const insurance: Goal = {
+    ...goal,
+    id: 'ins',
+    title: 'Car insurance',
+    targetAmount: 12000,
+    targetDate: '2026-03-15',
+    startingAmount: 2000,
+    repeatYearly: true,
+  };
+
+  it('rolls the due date forward a year at a time, keeping pay day in the cycle', () => {
+    expect(fundCycle('2026-03-15', '2026-03-15')).toEqual({ dueDate: '2026-03-15', since: null });
+    expect(fundCycle('2026-03-15', '2026-03-16')).toEqual({ dueDate: '2027-03-15', since: '2026-03-15' });
+    expect(fundCycle('2026-03-15', '2028-01-01')).toEqual({ dueDate: '2028-03-15', since: '2027-03-15' });
+    expect(fundCycle('2024-02-29', '2027-06-01')).toEqual({ dueDate: '2028-02-29', since: '2027-02-28' });
+  });
+
+  it('counts only contributions after the last due date, without the starting amount', () => {
+    const summary = summarizeGoal(
+      insurance,
+      [
+        contribution(9000, '2026-02-10'),
+        contribution(1000, '2026-03-15'),
+        contribution(1000, '2026-11-05'),
+        contribution(1000, '2026-12-05'),
+      ],
+      '2026-12-14',
+    );
+    expect(summary).toMatchObject({
+      repeating: true,
+      dueDate: '2027-03-15',
+      saved: 2000,
+      remaining: 10000,
+      done: false,
+    });
+    expect(summary.monthsLeft).toBe(4); // Dec, Jan, Feb, Mar
+    expect(summary.thisMonth).toBe(1000);
+    expect(summary.monthlyShare).toBe(2750); // (10,000 + 1,000) / 4
+    expect(summary.stillThisMonth).toBe(1750);
+  });
+
+  it('counts the starting amount in the first cycle', () => {
+    const summary = summarizeGoal({ ...insurance, targetDate: '2027-03-15' }, [], '2026-12-14');
+    expect(summary.saved).toBe(2000);
+    expect(summary.stillThisMonth).toBe(2500); // 10,000 over Dec..Mar
+  });
+
+  it('is ready, not done, when full, and only closing ends it', () => {
+    const full = summarizeGoal(insurance, [contribution(12000, '2026-12-01')], '2026-12-14');
+    expect(full).toMatchObject({ remaining: 0, percent: 100, done: false, stillThisMonth: 0 });
+    expect(summarizeGoal({ ...insurance, closed: true }, [], '2026-12-14').done).toBe(true);
+  });
+
+  it('adds up what every open fund needs, leaving plain goals out', () => {
+    const fees: Goal = { ...insurance, id: 'fees', targetAmount: 24000, targetDate: '2027-06-01', startingAmount: 0 };
+    const summaries = [
+      summarizeGoal(insurance, [], '2026-12-14'), // 12,000 over 4 months
+      summarizeGoal({ ...fees, targetDate: '2026-06-01' }, [], '2026-12-14'), // due 1 Jun 2027: 24,000 over 7
+      summarizeGoal(goal, [], '2026-12-14'), // a plain goal
+    ];
+    const plan = fundsPlan(summaries);
+    expect(plan.funds.map((fund) => fund.goal.id)).toEqual(['ins', 'fees']);
+    expect(plan.perMonth).toBe(6428.57);
+    expect(plan.stillThisMonth).toBe(6428.57);
   });
 });

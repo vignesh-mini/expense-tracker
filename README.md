@@ -92,6 +92,7 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 41. [Credit card cycles](docs/41-card-cycles.md): statement and due days turn a card's balance into a bill, derived from the same transactions, with a card screen, Home strip and reminders
 42. [Month review](docs/42-month-review.md): last month next to the month before from the selectors that already exist (change, what went up and down, no-spend days, budget kept), offered on Home and by a notification on the 1st
 43. [Subscription detector](docs/43-subscription-detector.md): payments typed every month or year for a steady amount, found in the history and turned into a rule in one tap; "Not a repeat" is the one stored answer
+44. [Sinking funds](docs/44-sinking-funds.md): a goal that repeats every year for insurance, fees or festivals; the cycle rolls itself and Goals says what to put aside this month
 41. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Release

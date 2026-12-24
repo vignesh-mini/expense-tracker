@@ -3,7 +3,7 @@ import type { RootState } from '@/app/store';
 import { selectAllTransactions } from '@/features/expenses/selectors';
 import type { Transaction } from '@/features/expenses/types';
 import { selectGoals } from './goalsSlice';
-import { summarizeGoal, type GoalSummary } from './math';
+import { fundsPlan, summarizeGoal, type GoalSummary } from './math';
 import type { Goal } from './types';
 
 const selectTodayArg = (_state: RootState, today: string) => today;
@@ -41,3 +41,6 @@ export const selectGoalNameMap = createSelector([selectGoals], (goals): GoalName
   for (const goal of goals) map[goal.id] = goal.title;
   return map;
 });
+
+/** Lesson 44: every open sinking fund, and what they need this month together. */
+export const selectFundsPlan = createSelector([selectGoalSummaries], fundsPlan);
