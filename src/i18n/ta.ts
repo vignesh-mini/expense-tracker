@@ -400,6 +400,7 @@ export const ta: Strings = {
       smsImport: ['Bank SMS-இலிருந்து சேர்', 'SMS-ஐ paste செய்தால் பதிவு தயார்'],
       reports: ['அறிக்கைகள் & export', 'போக்குகளும் CSV export-உம்'],
       calendar: ['Bill calendar', 'மாதத்தின் எல்லாக் கட்டணத் தேதிகளும்'],
+      tags: ['Tags & நிகழ்வுகள்', 'Category தாண்டி பயணம், விழா'],
       tax: ['வரி சேமிப்பு', 'நிதியாண்டு வாரியாக 80C, 80D, NPS'],
       review: ['மாத review', 'போன மாதம், அதற்கு முந்தைய மாதத்தோடு'],
       netWorth: ['நிகர மதிப்பு வரலாறு', 'மாதம் மாதமாக'],
@@ -536,6 +537,8 @@ export const ta: Strings = {
     review: 'மாத review',
     netWorth: 'நிகர மதிப்பு',
     calendar: 'Bill calendar',
+    tags: 'Tags & நிகழ்வுகள்',
+    tag: 'Tag',
     tax: 'வரி சேமிப்பு',
   },
   accountsScreen: {
@@ -756,6 +759,26 @@ export const ta: Strings = {
       'பழைய வரி முறையில் மட்டும் இவை கழிக்கப்படும்; புதிய முறையில் (default) இல்லை. மூத்த குடிமக்களுக்கும் பெற்றோர் policy-க்கும் 80D அதிகம். App நீங்கள் போட்டதைக் கூட்டுகிறது, சேமிக்கும் வரியை அல்ல.',
     reminderTitle: 'மார்ச் 31-க்கு முன் 80C',
     reminderBody: (amount: string) => `80C-இல் இன்னும் ${amount} போட்டால் இந்த வருட வரி குறையும்`,
+  },
+  tags: {
+    label: 'Tags',
+    placeholder: 'Tag சேர், உதா. Goa trip',
+    remove: (tag: string) => `${tag} tag நீக்கு`,
+    add: (tag: string) => `${tag} tag சேர்`,
+    intro:
+      'Tag ஒரு காரணத்துக்கான பதிவுகளை category தாண்டி ஒன்றாக்கும்: ஒரு பயணம், கல்யாணம், வீடு மாற்றம். பதிவு form-இல் tag சேருங்கள்.',
+    emptyTitle: 'இன்னும் tags இல்லை',
+    emptyMessage: 'எந்தப் பதிவிலும் "Goa trip" போல ஒரு tag போடுங்கள்; அதன் மொத்தம் இங்கே தெரியும்.',
+    caption: (count: number, from: string, to: string) =>
+      `${count} பதிவு${count === 1 ? '' : 'கள்'} · ${from === to ? from : `${from} – ${to}`}`,
+    spent: 'செலவு',
+    heroMeta: (days: number, count: number) => `${days} நாள் · ${count} பதிவு${count === 1 ? '' : 'கள்'}`,
+    cameBack: (amount: string) => `${amount} திரும்ப வந்தது (refund, வரவு)`,
+    byCategory: 'Category வாரியாக',
+    entries: 'பதிவுகள்',
+    addEntry: 'பதிவு சேர்',
+    notFound: 'Tag இல்லை',
+    notFoundMessage: 'இந்த tag உள்ள பதிவு இப்போது இல்லை.',
   },
   categoriesScreen: {
     addLabel: 'வகை சேர்',

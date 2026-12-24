@@ -143,6 +143,11 @@ export interface TransactionInput {
    * picked on the form. OPTIONAL; see features/tax/tax.ts.
    */
   taxSection?: TaxSection | null;
+  /**
+   * Lesson 49: what this was FOR, across categories ("Goa trip", "Wedding"), as typed.
+   * OPTIONAL; tags are matched by personKey and everything about them is derived (features/tags).
+   */
+  tags?: string[] | null;
 }
 
 /** What is stored in Firestore and in Redux: the input plus server-side fields. */

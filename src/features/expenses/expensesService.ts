@@ -59,6 +59,13 @@ function toSplit(value: unknown): SplitShare[] | null {
   return shares.length > 0 ? shares : null;
 }
 
+/** Lesson 49: a list of non-empty strings, or null; anything else in the document is ignored. */
+function toTags(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const tags = value.filter((tag): tag is string => typeof tag === 'string' && tag.trim() !== '');
+  return tags.length > 0 ? tags : null;
+}
+
 function toTransaction(snapshot: QueryDocumentSnapshot<DocumentData>): Transaction {
   const data = snapshot.data();
   return {
@@ -74,6 +81,7 @@ function toTransaction(snapshot: QueryDocumentSnapshot<DocumentData>): Transacti
     smsRef: typeof data.smsRef === 'string' && data.smsRef ? data.smsRef : null,
     smsPayee: typeof data.smsPayee === 'string' && data.smsPayee ? data.smsPayee : null,
     taxSection: (TAX_SECTIONS as readonly string[]).includes(data.taxSection) ? (data.taxSection as TaxSection) : null,
+    tags: toTags(data.tags),
     title: String(data.title ?? ''),
     amount: Number(data.amount ?? 0),
     category: (data.category ?? 'other') as ExpenseCategory,

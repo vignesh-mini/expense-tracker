@@ -30,6 +30,7 @@ First release on Google Play. The items that were under Unreleased during develo
 - Entries saved offline show "Not synced" until the server confirms them.
 - Backups include the categories you removed.
 - Over-the-air updates: Settings › Check for updates.
+- Tags & events: tag entries with what they were for (a trip, a wedding) and see the total across categories, by category and day range; recent tags are one tap on the entry form.
 - Tax saving (Settings › Money): tag PPF, ELSS, LIC, health insurance or NPS entries with 80C, 80D or 80CCD(1B) and see each section filled towards its limit for the financial year, with untagged look-alikes to tag in one tap and a reminder on 1 March.
 - Unusual spending: when a category runs well ahead of what you usually spend by the same day of the month, or one entry is far above that category's usual amount, Insights shows it and the bell tells you once.
 - Bill calendar (Home › Upcoming › Calendar, or Settings): every due date of the month on one grid (recurring entries, loan EMIs, card bills, yearly expenses, likely subscriptions) with what is still to pay and what falls in the next 7 days.

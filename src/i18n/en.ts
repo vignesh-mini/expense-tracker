@@ -406,6 +406,7 @@ export const en = {
       smsImport: ['Add from bank SMS', 'Paste an SMS, get a ready entry'],
       reports: ['Reports & export', 'Trends and CSV export'],
       calendar: ['Bill calendar', 'Every due date of the month'],
+      tags: ['Tags & events', 'Trips and occasions across categories'],
       tax: ['Tax saving', '80C, 80D and NPS by financial year'],
       review: ['Month review', 'Last month against the one before'],
       netWorth: ['Net worth history', 'Month by month'],
@@ -543,6 +544,8 @@ export const en = {
     review: 'Month review',
     netWorth: 'Net worth',
     calendar: 'Bill calendar',
+    tags: 'Tags & events',
+    tag: 'Tag',
     tax: 'Tax saving',
   },
   accountsScreen: {
@@ -774,6 +777,28 @@ export const en = {
       "Only the old tax regime allows these; the new regime (the default) does not. 80D is higher for senior citizens and for parents' policies. The app adds up what you put in, not the tax it saves.",
     reminderTitle: '80C before 31 March',
     reminderBody: (amount: string) => `${amount} more in 80C can still lower your tax this year`,
+  },
+  // Lesson 49: tags and events.
+  tags: {
+    label: 'Tags',
+    placeholder: 'Add a tag, e.g. Goa trip',
+    remove: (tag: string) => `Remove tag ${tag}`,
+    add: (tag: string) => `Add tag ${tag}`,
+    intro:
+      'A tag groups entries by what they were for, across categories: a trip, a wedding, a house move. Add tags on the entry form.',
+    emptyTitle: 'No tags yet',
+    emptyMessage: 'Add a tag like "Goa trip" on any entry; its total shows up here.',
+    caption: (count: number, from: string, to: string) =>
+      `${count} ${count === 1 ? 'entry' : 'entries'} · ${from === to ? from : `${from} – ${to}`}`,
+    spent: 'Spent',
+    heroMeta: (days: number, count: number) =>
+      `${days} ${days === 1 ? 'day' : 'days'} · ${count} ${count === 1 ? 'entry' : 'entries'}`,
+    cameBack: (amount: string) => `${amount} came back (refunds and income)`,
+    byCategory: 'By category',
+    entries: 'Entries',
+    addEntry: 'Add entry',
+    notFound: 'Tag not found',
+    notFoundMessage: 'No entry carries this tag any more.',
   },
   categoriesScreen: {
     addLabel: 'Add category',

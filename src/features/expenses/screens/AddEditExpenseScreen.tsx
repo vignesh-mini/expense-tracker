@@ -17,6 +17,7 @@ import { isLiability, selectAccountBalances, type AccountBalance } from '@/featu
 import { NewCategoryPanel } from '@/features/categories/components/NewCategoryPanel';
 import { GoalPicker } from '@/features/goals/components/GoalPicker';
 import { TaxSectionPicker } from '@/features/tax/components/TaxSectionPicker';
+import { TagEditor } from '@/features/tags/components/TagEditor';
 import { suggestTaxSection, TAX_CATEGORIES, type TaxSection } from '@/features/tax/tax';
 import {
   getCategoryMeta,
@@ -216,6 +217,10 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const [splitCustom, setSplitCustom] = useState(Boolean(existing?.split?.length));
   // Lesson 48: the tax-saving section this entry counts towards, if any.
   const [taxSection, setTaxSection] = useState<TaxSection | null>(existing?.taxSection ?? null);
+  // Lesson 49: what this was for; "Add entry" on a tag's screen opens with that tag.
+  const [tags, setTags] = useState<string[]>(
+    existing?.tags ?? (!expenseId && route.params?.tag ? [route.params.tag] : []),
+  );
   const [errors, setErrors] = useState<FieldErrors>({});
   // Lesson 39: entries you make often, for a NEW plain entry only (not an edit, a loan payment, a
   // rule's entry, a card bill or a goal's "Add money", which all come with their own values).
@@ -269,6 +274,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       toAccountId,
       goalId,
       taxSection,
+      tags: JSON.stringify(tags),
       splitCustom,
       // The guard compares plain values, so the share rows go in as one string.
       splitDrafts: JSON.stringify(splitDrafts),
@@ -333,6 +339,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       smsPayee: existing?.smsPayee ?? smsDraft?.smsPayee ?? null,
       // Lesson 48: income never counts towards a section (the picker is hidden for it).
       taxSection: offerTax ? taxSection : null,
+      // null, not [], when there are none: absent and empty read the same everywhere.
+      tags: tags.length > 0 ? tags : null,
     };
   }
 
@@ -531,6 +539,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       {isSetAside ? <GoalPicker value={goalId} onChange={setGoalId} /> : null}
       {/* Lesson 48: counts towards 80C / 80D / NPS on the Tax saving screen. */}
       {offerTax ? <TaxSectionPicker value={taxSection} onChange={setTaxSection} /> : null}
+      {/* Lesson 49: a trip, a wedding: totals across categories on Settings › Tags & events. */}
+      <TagEditor value={tags} onChange={setTags} />
       {/* Lesson 38: who else this bill was for. Removing the last person closes the card. */}
       {canSplit && splitDrafts.length > 0 ? (
         <SplitEditor

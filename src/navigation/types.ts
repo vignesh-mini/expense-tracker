@@ -46,6 +46,8 @@ export type RootStackParamList = {
         sms?: SmsDraft;
         /** lesson 40, phase B: the phone's queue id of that SMS, cleared once the entry is saved */
         smsId?: string;
+        /** lesson 49: a new entry that starts with this tag ("Add entry" on a tag's screen) */
+        tag?: string;
       }
     | undefined;
   /** Several expenses for ONE day in a single save: shared date and account, one line each. */
@@ -86,6 +88,9 @@ export type RootStackParamList = {
   BillCalendar: { month?: string } | undefined;
   /** Lesson 48: 80C / 80D / NPS by financial year. */
   Tax: undefined;
+  /** Lesson 49: every tag with its total; one tag in full by its key. */
+  Tags: undefined;
+  TagDetail: { tagKey: string };
   AddEditLoan: { loanId?: string } | undefined;
   /** Lesson 20: wipe parts of the ledger on purpose. */
   DataTools: undefined;

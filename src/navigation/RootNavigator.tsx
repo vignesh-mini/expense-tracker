@@ -23,6 +23,8 @@ import { NetWorthScreen } from '@/features/accounts/screens/NetWorthScreen';
 import { MonthReviewScreen } from '@/features/review/screens/MonthReviewScreen';
 import { BillCalendarScreen } from '@/features/calendar/screens/BillCalendarScreen';
 import { TaxScreen } from '@/features/tax/screens/TaxScreen';
+import { TagDetailScreen } from '@/features/tags/screens/TagDetailScreen';
+import { TagsScreen } from '@/features/tags/screens/TagsScreen';
 import { SetBalancesScreen } from '@/features/accounts/screens/SetBalancesScreen';
 import { NotificationsScreen } from '@/features/notifications/screens/NotificationsScreen';
 import { AddEditRecurringScreen } from '@/features/recurring/screens/AddEditRecurringScreen';
@@ -170,6 +172,8 @@ export function RootNavigator() {
             <Stack.Screen name="NetWorth" component={NetWorthScreen} options={{ title: t.nav.netWorth }} />
             <Stack.Screen name="BillCalendar" component={BillCalendarScreen} options={{ title: t.nav.calendar }} />
             <Stack.Screen name="Tax" component={TaxScreen} options={{ title: t.nav.tax }} />
+            <Stack.Screen name="Tags" component={TagsScreen} options={{ title: t.nav.tags }} />
+            <Stack.Screen name="TagDetail" component={TagDetailScreen} options={{ title: t.nav.tag }} />
             {/* Lesson 38: split bills. The person screen sets its title to the name. */}
             <Stack.Screen name="Splits" component={SplitsScreen} options={{ title: t.nav.splits }} />
             <Stack.Screen name="SmsImport" component={SmsImportScreen} options={{ title: t.nav.smsImport }} />

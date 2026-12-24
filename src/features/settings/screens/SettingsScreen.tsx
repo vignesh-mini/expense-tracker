@@ -154,6 +154,8 @@ export function SettingsScreen() {
         row('calendar', 'calendar-outline', undefined, { onPress: () => navigation.navigate('BillCalendar') }),
         // Lesson 48: 80C / 80D / NPS by financial year.
         row('tax', 'receipt-outline', 'Tax'),
+        // Lesson 49: a trip or an occasion, totalled across categories.
+        row('tags', 'pricetag-outline', 'Tags'),
         row('loans', 'calculator-outline', 'Loans', {
           value: openLoans > 0 ? t.settings.open(openLoans) : t.common.none,
         }),
