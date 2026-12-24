@@ -38,6 +38,8 @@ export type RootStackParamList = {
         goalId?: string;
         /** pay this credit card's bill: a transfer from a bank account INTO the card, amount = dues */
         payCardId?: string;
+        /** lesson 41: pay this much (the statement still due) instead of everything owed */
+        payAmount?: number;
         /** lesson 38: open with the split editor already showing ("Split a bill") */
         split?: boolean;
         /** lesson 40: an entry read from a bank SMS, for the user to check and save */
@@ -74,6 +76,8 @@ export type RootStackParamList = {
   /** Lesson 19: what I owe and what is owed to me. */
   Loans: undefined;
   LoanDetail: { loanId: string };
+  /** Lesson 41: one credit card's bill, cycle and limit. */
+  CardDetail: { accountId: string };
   AddEditLoan: { loanId?: string } | undefined;
   /** Lesson 20: wipe parts of the ledger on purpose. */
   DataTools: undefined;

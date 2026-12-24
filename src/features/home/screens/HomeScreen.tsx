@@ -12,7 +12,7 @@ import { IconTile } from '@/components/IconTile';
 import { ProfileAvatar } from '@/features/profile/components/ProfileAvatar';
 import { Screen } from '@/components/Screen';
 import { SkeletonCard, SkeletonHero } from '@/components/Skeleton';
-import { selectAccountBalances } from '@/features/accounts/selectors';
+import { selectAccountBalances, selectCardBillsDueSoon } from '@/features/accounts/selectors';
 import { selectAuthUser } from '@/features/auth/authSlice';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
 import { selectBudgetAlerts, selectHasBudget } from '@/features/budgets/selectors';
@@ -44,6 +44,7 @@ import { summarizeBalances } from '../balanceSummary';
 import { GettingStartedCard } from '../components/GettingStartedCard';
 import { SafeToSpendCard } from '../components/SafeToSpendCard';
 import { selectSmsInbox } from '@/features/sms/smsInboxSlice';
+import { billState } from '@/features/accounts/components/billState';
 import { selectSafeToSpend } from '../selectors';
 import { gettingStartedSteps, isGettingStarted, type GettingStartedKey } from '../gettingStarted';
 import { MASK, useHideAmounts } from '../useHideAmounts';
@@ -116,6 +117,8 @@ export function HomeScreen() {
   const safe = useAppSelector((state) => selectSafeToSpend(state, today));
   // Lesson 40, phase B: bank SMS waiting on this phone (0 when the feature is off or absent).
   const smsWaiting = useAppSelector(selectSmsInbox).length;
+  // Lesson 41: card statements due within a few days (or overdue), the soonest first.
+  const cardBills = useAppSelector((state) => selectCardBillsDueSoon(state, today));
 
   // Rule dues and loan dues share one list; a loan with an EMI rule appears only as the rule.
   const upcomingAll = [
@@ -343,6 +346,27 @@ export function HomeScreen() {
           <Ionicons name="chevron-forward" size={18} color={tints.mint.text} />
         </Pressable>
       ) : null}
+
+      {/* Lesson 41: a card bill about to fall due; tapping opens the card with its Pay button. */}
+      {cardBills.map(({ account, bill }) => {
+        if (!bill) return null;
+        const state = billState(t, bill);
+        const tint = tints[state.tint];
+        return (
+          <Pressable
+            key={account.id}
+            onPress={() => navigation.navigate('CardDetail', { accountId: account.id })}
+            style={({ pressed }) => [styles.smsCard, { backgroundColor: tint.fill }, pressed && styles.pressedSoft]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="card-outline" size={20} color={tint.text} />
+            <Text style={[styles.smsCardText, { color: tint.text }]} numberOfLines={2}>
+              {t.cards.homeDue(account.name, money(bill.remaining), state.label)}
+            </Text>
+            <Ionicons name="chevron-forward" size={18} color={tint.text} />
+          </Pressable>
+        );
+      })}
 
       {/* The first-run checklist sits right under the hero, where a new user looks first. */}
       {showGettingStarted ? <GettingStartedCard steps={steps} onStep={openStep} /> : null}

@@ -89,6 +89,7 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 38. [Split bills](docs/38-split-bills.md): one expense with others' shares, your share as spending, pay-backs that are not income, balances derived per person
 39. [Faster entry](docs/39-faster-entry.md): one-tap chips for the entries you make often, derived from history
 40. [Entries from bank SMS](docs/40-bank-sms.md): a pure parser tested on real messages, accounts matched by last digits, a prefilled form, never auto-saved; then the app's own Kotlin module reads new bank SMS and notifies
+41. [Credit card cycles](docs/41-card-cycles.md): statement and due days turn a card's balance into a bill, derived from the same transactions, with a card screen, Home strip and reminders
 41. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Release

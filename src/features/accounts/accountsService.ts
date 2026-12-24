@@ -30,6 +30,10 @@ function accountsCollection(uid: string) {
   return collection(getDb(), 'users', uid, 'accounts');
 }
 
+function toDay(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 31 ? value : null;
+}
+
 function toAccount(snapshot: QueryDocumentSnapshot<DocumentData>): Account {
   const data = snapshot.data();
   const type = (ACCOUNT_TYPES as readonly string[]).includes(String(data.type)) ? (data.type as AccountType) : 'cash';
@@ -40,6 +44,10 @@ function toAccount(snapshot: QueryDocumentSnapshot<DocumentData>): Account {
     type,
     openingBalance: Number.isFinite(opening) ? opening : 0,
     lastDigits: typeof data.lastDigits === 'string' && /^\d{3,6}$/.test(data.lastDigits) ? data.lastDigits : null,
+    // Lesson 41: anything that is not a sensible day or amount reads as "not set".
+    statementDay: toDay(data.statementDay),
+    dueDay: toDay(data.dueDay),
+    creditLimit: typeof data.creditLimit === 'number' && data.creditLimit > 0 ? data.creditLimit : null,
     createdAt: String(data.createdAt ?? ''),
     updatedAt: String(data.updatedAt ?? ''),
   };

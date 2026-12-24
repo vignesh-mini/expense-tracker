@@ -7,7 +7,9 @@
  *
  * Also keeps the OS reminders in step: every time the rules change, all
  * scheduled notifications are cancelled and the next reminder for each
- * active rule is scheduled again. Idempotent, so no ids to track.
+ * active rule is scheduled again. Idempotent, so no ids to track. Lesson 41's
+ * card bill reminders ride in the same loop: a separate effect would have its
+ * reminders wiped by this one's cancel-all.
  *
  * Mounted once in AppTabs.
  */
@@ -16,6 +18,9 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { useLiveData } from '@/app/useLiveData';
 import { selectExpensesStatus } from '@/features/expenses/expensesSlice';
 import { selectAllTransactions } from '@/features/expenses/selectors';
+import { cardReminders } from '@/features/accounts/cardCycle';
+import { selectCardCycles } from '@/features/accounts/selectors';
+import { currentStrings } from '@/i18n';
 import { cancelAllReminders, scheduleReminder } from '@/services/notifications';
 import { formatCurrency, formatDateShort, todayISO } from '@/utils/format';
 import * as recurringService from './recurringService';
@@ -47,6 +52,10 @@ export function useRecurringProcessor(): void {
 
   const today = todayISO();
   const plan = useMemo(() => planProcessing(rules, transactions, today), [rules, transactions, today]);
+  // Lesson 41: what the unpaid card bills want, as a STRING so a transaction that does not change
+  // any bill (most of them) does not cancel and reschedule every reminder.
+  const cards = useAppSelector((state) => selectCardCycles(state, today));
+  const cardKey = useMemo(() => JSON.stringify(cardReminders(cards, today)), [cards, today]);
 
   useEffect(() => {
     if (status !== 'succeeded' || expensesStatus !== 'succeeded' || processing) return;
@@ -88,9 +97,21 @@ export function useRecurringProcessor(): void {
         // not enough; after EVERY await, ask again whether this run is still the current one.
         if (cancelled) return;
       }
+      // Card bills (lesson 41). Words read at call time: this runs outside React's render.
+      const t = currentStrings();
+      for (const card of JSON.parse(cardKey) as ReturnType<typeof cardReminders>) {
+        const at = new Date(`${card.remindOn}T${String(REMINDER_HOUR).padStart(2, '0')}:00:00`);
+        if (at.getTime() <= Date.now()) continue;
+        await scheduleReminder(
+          card.remindOn === card.dueDate ? t.cards.reminderToday(card.name) : t.cards.reminderTitle(card.name),
+          t.cards.reminderBody(formatCurrency(card.remaining), formatDateShort(card.dueDate)),
+          at,
+        );
+        if (cancelled) return;
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, [rules, status, today]);
+  }, [rules, status, today, cardKey]);
 }

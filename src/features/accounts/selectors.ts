@@ -10,6 +10,7 @@ import type { RootState } from '@/app/store';
 import { selectAllTransactions } from '@/features/expenses/selectors';
 import { selectAccounts } from './accountsSlice';
 import { computeBalances } from './balances';
+import { cardCycle, isBillDueSoon, type CardCycle } from './cardCycle';
 import { ACCOUNT_TYPE_META, type Account } from './types';
 
 export type { AccountBalance } from './balances';
@@ -41,3 +42,32 @@ export function getAccountName(map: AccountNameMap, id: string | null): string {
 export function isLiability(account: Account): boolean {
   return ACCOUNT_TYPE_META[account.type].liability;
 }
+
+/**
+ * Lesson 41: the cycle, last bill and limit of every credit card (cardCycle.ts
+ * does the maths). `today` is an argument like selectSafeToSpend's, so the
+ * selector stays pure: `useAppSelector((state) => selectCardCycles(state, today))`.
+ */
+export const selectCardCycles = createSelector(
+  [selectAccounts, selectAllTransactions, (_state: RootState, today: string) => today],
+  (accounts, transactions, today): CardCycle[] =>
+    accounts.filter((account) => account.type === 'card').map((account) => cardCycle(account, transactions, today)),
+);
+
+/** Bills to look at now (due within DUE_SOON_DAYS or overdue), the soonest first: Home and the reminders. */
+export const selectCardBillsDueSoon = createSelector([selectCardCycles], (cycles) =>
+  cycles.filter((card) => isBillDueSoon(card.bill)).sort((a, b) => (a.bill?.daysLeft ?? 0) - (b.bill?.daysLeft ?? 0)),
+);
+
+/** Every entry that touched one account on or after `from` (a card's cycle list), newest first. */
+export const selectAccountEntriesSince = createSelector(
+  [
+    selectAllTransactions,
+    (_state: RootState, accountId: string) => accountId,
+    (_state: RootState, _accountId: string, from: string) => from,
+  ],
+  (transactions, accountId, from) =>
+    transactions.filter(
+      (item) => item.date >= from && (item.accountId === accountId || item.toAccountId === accountId),
+    ),
+);

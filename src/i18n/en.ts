@@ -524,6 +524,7 @@ export const en = {
     splits: 'Split bills',
     settleUp: 'Settle up',
     smsImport: 'Add from bank SMS',
+    card: 'Card',
   },
   accountsScreen: {
     netWorth: 'Net worth',
@@ -556,6 +557,14 @@ export const en = {
     // Lesson 40: how a bank SMS finds this account.
     lastDigits: 'Last digits in bank SMS',
     lastDigitsHint: 'The digits your bank shows, like 1823 in "A/c *1823". Entries from SMS land in this account.',
+    // Lesson 41: a credit card's billing days and limit.
+    billingTitle: 'Billing (optional)',
+    statementDay: 'Statement day',
+    dueDay: 'Payment due day',
+    creditLimit: 'Credit limit',
+    billingHint:
+      'Days of the month from your card statement, like 25 and 14. With them the app shows each bill, its due date and a reminder.',
+    dayInvalid: 'A day from 1 to 31',
     name: 'Name',
     nameMissing: 'Give the account a name',
     placeholder: 'e.g. SBI savings, Wallet cash',
@@ -578,6 +587,40 @@ export const en = {
         ? `${parts.join(' and ')} use this account. They stay, but show "Unknown account" and stop counting towards any balance until you edit them.`
         : 'Nothing uses this account yet, so nothing else changes.';
     },
+  },
+  // Lesson 41: credit card cycles.
+  cards: {
+    billTitle: 'Bill to pay',
+    dueIn: (n: number) => (n === 0 ? 'due today' : `due in ${n} ${n === 1 ? 'day' : 'days'}`),
+    overdue: (n: number) => `${n} ${n === 1 ? 'day' : 'days'} overdue`,
+    paid: 'Paid',
+    nothingDue: 'Nothing to pay',
+    dueOn: (date: string) => `Pay by ${date}`,
+    statementLine: (amount: string, date: string) => `Statement of ${date}: ${amount}`,
+    paidSoFar: (amount: string) => `Paid ${amount} so far`,
+    payBill: 'Pay bill',
+    cycleTitle: 'This cycle',
+    spent: 'Spent so far',
+    nextBill: 'This goes on the next bill',
+    closesIn: (n: number) => (n === 0 ? 'Next statement today' : `Next statement in ${n} ${n === 1 ? 'day' : 'days'}`),
+    limitTitle: 'Credit limit',
+    limitUsed: (percent: number) => `${percent}% used`,
+    available: (amount: string) => `${amount} available`,
+    overLimit: 'Over the limit',
+    owedNow: 'Owed now',
+    setUpTitle: 'Add the billing days',
+    setUpMessage:
+      'Type the statement day and the due day from your card statement to see each bill and get a reminder before it is due.',
+    setUp: 'Add billing days',
+    entries: (n: number) => `Since the last statement · ${n} ${n === 1 ? 'entry' : 'entries'}`,
+    noEntries: 'Nothing on this card since the last statement.',
+    notFound: 'Card not found',
+    notFoundMessage: 'It may have been deleted.',
+    homeDue: (name: string, amount: string, when: string) => `${name} bill ${amount} · ${when}`,
+    rowDue: (amount: string, when: string) => `Bill ${amount} · ${when}`,
+    reminderTitle: (name: string) => `${name} bill due soon`,
+    reminderToday: (name: string) => `${name} bill due today`,
+    reminderBody: (amount: string, date: string) => `${amount} to pay by ${date}`,
   },
   categoriesScreen: {
     addLabel: 'Add category',

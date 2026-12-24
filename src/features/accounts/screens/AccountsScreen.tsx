@@ -13,8 +13,16 @@ import { Screen } from '@/components/Screen';
 import { SkeletonHero, SkeletonRows } from '@/components/Skeleton';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, radius, spacing, typography } from '@/theme';
-import { formatCurrency, formatCurrencyShort, formatSignedCurrency } from '@/utils/format';
-import { isLiability, selectAccountBalances, selectNetWorth, type AccountBalance } from '../selectors';
+import { formatCurrency, formatCurrencyShort, formatSignedCurrency, todayISO } from '@/utils/format';
+import type { CardBill } from '../cardCycle';
+import { billState } from '../components/billState';
+import {
+  isLiability,
+  selectAccountBalances,
+  selectCardCycles,
+  selectNetWorth,
+  type AccountBalance,
+} from '../selectors';
 import { ACCOUNT_TYPE_META } from '../types';
 import { useT } from '@/i18n';
 
@@ -26,6 +34,8 @@ export function AccountsScreen({ navigation }: Props) {
   const rows = useAppSelector(selectAccountBalances);
   const netWorth = useAppSelector(selectNetWorth);
   const loading = useAppSelector(selectAccountsLoading);
+  // Lesson 41: each card's last bill, so its row can say "Bill ₹5,000 · due in 3 days".
+  const cycles = useAppSelector((state) => selectCardCycles(state, todayISO()));
   const add = () => navigation.navigate('AddEditAccount');
 
   // One Add recipe (release audit M14): the primary action sits in the header, where it is one
@@ -99,15 +109,29 @@ export function AccountsScreen({ navigation }: Props) {
       ) : (
         // One white card, rows divided by hairlines (audit M15), the way Settings reads.
         <Card>
-          {rows.map((row, index) => (
-            <AccountRow
-              key={row.account.id}
-              row={row}
-              first={index === 0}
-              onPress={() => navigation.navigate('AddEditAccount', { accountId: row.account.id })}
-              onPay={() => navigation.navigate('AddEditExpense', { payCardId: row.account.id })}
-            />
-          ))}
+          {rows.map((row, index) => {
+            const bill = cycles.find((card) => card.account.id === row.account.id)?.bill ?? null;
+            return (
+              <AccountRow
+                key={row.account.id}
+                row={row}
+                bill={bill}
+                first={index === 0}
+                // A card opens its bill and cycle (lesson 41); Edit is in that screen's header.
+                onPress={() =>
+                  row.account.type === 'card'
+                    ? navigation.navigate('CardDetail', { accountId: row.account.id })
+                    : navigation.navigate('AddEditAccount', { accountId: row.account.id })
+                }
+                onPay={() =>
+                  navigation.navigate('AddEditExpense', {
+                    payCardId: row.account.id,
+                    payAmount: bill && bill.remaining > 0 ? bill.remaining : undefined,
+                  })
+                }
+              />
+            );
+          })}
         </Card>
       )}
     </Screen>
@@ -116,11 +140,14 @@ export function AccountsScreen({ navigation }: Props) {
 
 function AccountRow({
   row,
+  bill,
   first,
   onPress,
   onPay,
 }: {
   row: AccountBalance;
+  /** lesson 41: the card's last statement, when its billing days are set */
+  bill: CardBill | null;
   first: boolean;
   onPress: () => void;
   /** a card with dues gets a Pay chip; the owed amount then moves into the caption */
@@ -132,19 +159,24 @@ function AccountRow({
   // A bank or cash account below zero is overdrawn: show the minus and say so.
   // (Only a card's negative balance is "owed", which is why that case alone drops the sign.)
   const overdrawn = !isLiability(row.account) && row.balance < 0;
+  // An unpaid statement says more than "owed": how much of it is the bill, and by when.
+  const unpaid = bill && (bill.status === 'due' || bill.status === 'overdue') ? bill : null;
+  const unpaidState = unpaid ? billState(t, unpaid) : null;
   return (
     <ListRow
       icon={meta.icon}
       color={meta.color}
       title={row.account.name}
       caption={
-        owed && onPay
-          ? t.accountsScreen.owedCaption(t.accountTypes[row.account.type], formatCurrency(-row.balance))
-          : t.accountsScreen.flowCaption(
-              t.accountTypes[row.account.type],
-              formatCurrencyShort(row.inflow),
-              formatCurrencyShort(row.outflow),
-            )
+        unpaid && unpaidState
+          ? t.cards.rowDue(formatCurrency(unpaid.remaining), unpaidState.label)
+          : owed && onPay
+            ? t.accountsScreen.owedCaption(t.accountTypes[row.account.type], formatCurrency(-row.balance))
+            : t.accountsScreen.flowCaption(
+                t.accountTypes[row.account.type],
+                formatCurrencyShort(row.inflow),
+                formatCurrencyShort(row.outflow),
+              )
       }
       // The peach badge says WHY the amount is red, in the row's own words.
       badge={

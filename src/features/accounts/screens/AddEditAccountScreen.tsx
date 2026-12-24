@@ -22,6 +22,13 @@ import { useT } from '@/i18n';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddEditAccount'>;
 
+/** "" = not set (null); 1–31 = that day; anything else = undefined, which the form shows as an error. */
+function parseDay(text: string): number | null | undefined {
+  if (!text) return null;
+  const day = Number(text);
+  return Number.isInteger(day) && day >= 1 && day <= 31 ? day : undefined;
+}
+
 /** Add or edit one account: a name, a type tile, and the balance you started tracking from. */
 export function AddEditAccountScreen({ route, navigation }: Props) {
   const t = useT();
@@ -43,9 +50,17 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
   const [nameError, setNameError] = useState<string | null>(null);
   // Lesson 40: "1823" for "A/c *1823"; digits only, kept as typed.
   const [lastDigits, setLastDigits] = useState(existing?.lastDigits ?? '');
+  // Lesson 41, cards only: kept as typed strings, turned into numbers on save.
+  const [statementDay, setStatementDay] = useState(existing?.statementDay ? String(existing.statementDay) : '');
+  const [dueDay, setDueDay] = useState(existing?.dueDay ? String(existing.dueDay) : '');
+  const [creditLimit, setCreditLimit] = useState(existing?.creditLimit ? String(existing.creditLimit) : '');
+  const [dayErrors, setDayErrors] = useState<{ statement?: string; due?: string }>({});
 
   // Back asks "Discard changes?" while any field differs from what the form opened with (audit M13).
-  const releaseGuard = useUnsavedDraft({ name, type, opening, negative, lastDigits }, 'account');
+  const releaseGuard = useUnsavedDraft(
+    { name, type, opening, negative, lastDigits, statementDay, dueDay, creditLimit },
+    'account',
+  );
 
   function validate(): AccountInput | null {
     if (!name.trim()) {
@@ -53,6 +68,17 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
       return null;
     }
     setNameError(null);
+    // Empty = not set; anything typed must be a real day of the month.
+    const isCard = type === 'card';
+    const statement = isCard ? parseDay(statementDay) : null;
+    const due = isCard ? parseDay(dueDay) : null;
+    const nextDayErrors = {
+      statement: statement === undefined ? t.accountForm.dayInvalid : undefined,
+      due: due === undefined ? t.accountForm.dayInvalid : undefined,
+    };
+    setDayErrors(nextDayErrors);
+    if (statement === undefined || due === undefined) return null;
+    const limit = Math.round((Number(creditLimit) || 0) * 100) / 100;
     const magnitude = Math.abs(Number(opening)) || 0;
     return {
       name: name.trim(),
@@ -60,6 +86,10 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
       openingBalance: (Math.round(magnitude * 100) / 100) * (negative ? -1 : 1),
       // Cash has no number; three digits is the shortest a bank prints.
       lastDigits: type !== 'cash' && lastDigits.length >= 3 ? lastDigits : null,
+      // Written as null (not left out) so changing a card into a bank account clears them.
+      statementDay: statement,
+      dueDay: due,
+      creditLimit: isCard && limit > 0 ? limit : null,
     };
   }
 
@@ -188,6 +218,48 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
         </>
       ) : null}
 
+      {/* Lesson 41: the days on the card statement turn the balance into bills (cardCycle.ts). */}
+      {type === 'card' ? (
+        <>
+          <Text style={styles.label}>{t.accountForm.billingTitle}</Text>
+          <View style={styles.pair}>
+            <View style={styles.half}>
+              <TextField
+                label={t.accountForm.statementDay}
+                labelIcon="document-text-outline"
+                value={statementDay}
+                onChangeText={(text) => setStatementDay(text.replace(/\D/g, '').slice(0, 2))}
+                error={dayErrors.statement}
+                keyboardType="number-pad"
+                placeholder="25"
+                maxLength={2}
+              />
+            </View>
+            <View style={styles.half}>
+              <TextField
+                label={t.accountForm.dueDay}
+                labelIcon="alarm-outline"
+                value={dueDay}
+                onChangeText={(text) => setDueDay(text.replace(/\D/g, '').slice(0, 2))}
+                error={dayErrors.due}
+                keyboardType="number-pad"
+                placeholder="14"
+                maxLength={2}
+              />
+            </View>
+          </View>
+          <TextField
+            label={t.accountForm.creditLimit}
+            labelIcon="speedometer-outline"
+            value={creditLimit}
+            onChangeText={(text) => setCreditLimit(sanitizeAmountInput(text))}
+            keyboardType="decimal-pad"
+            placeholder="100000"
+          />
+          <Text style={styles.hint}>{t.accountForm.billingHint}</Text>
+        </>
+      ) : null}
+
       <View style={styles.footer}>
         <Button
           title={accountId ? t.common.saveChanges : t.nav.addAccount}
@@ -229,6 +301,8 @@ const styles = StyleSheet.create({
   signButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   sign: { fontSize: 22, fontWeight: '700', color: colors.primaryLight, width: 24, textAlign: 'center' },
   hint: { fontSize: typography.small, color: colors.textMuted, marginTop: -spacing.sm, marginBottom: spacing.lg },
+  pair: { flexDirection: 'row', gap: spacing.sm },
+  half: { flex: 1 },
   footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },
   extras: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
 });

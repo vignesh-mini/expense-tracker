@@ -102,11 +102,12 @@ function paymentSeed(loan: Loan) {
  * expense, because the spending was already counted when each purchase went
  * on the card (lesson 15); the bill only moves money to clear the debt.
  */
-function cardBillSeed(card: AccountBalance, fromAccountId: string | null) {
+function cardBillSeed(card: AccountBalance, fromAccountId: string | null, payAmount?: number) {
   return {
     kind: 'transfer',
     title: `${card.account.name} bill`,
-    amount: Math.max(0, round2(-card.balance)),
+    // Lesson 41: the card screen passes the statement still due; Accounts' Pay chip, everything owed.
+    amount: payAmount && payAmount > 0 ? round2(payAmount) : Math.max(0, round2(-card.balance)),
     category: TRANSFER_CATEGORY,
     accountId: fromAccountId,
     toAccountId: card.account.id,
@@ -166,7 +167,13 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const seed =
     existing ??
     (smsDraft ? { ...smsDraft, goalId: null } : undefined) ??
-    (loan ? paymentSeed(loan) : rule ? ruleSeed(rule) : cardRow ? cardBillSeed(cardRow, payFrom) : undefined);
+    (loan
+      ? paymentSeed(loan)
+      : rule
+        ? ruleSeed(rule)
+        : cardRow
+          ? cardBillSeed(cardRow, payFrom, route.params?.payAmount)
+          : undefined);
   const categoryOptions = useAppSelector(selectCategoryOptions);
   const incomeOptions = useAppSelector(selectIncomeOptions);
   const metaMap = useAppSelector(selectCategoryMetaMap);

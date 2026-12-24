@@ -18,6 +18,7 @@ import { ImportExpensesScreen } from '@/features/expenses/screens/ImportExpenses
 import { colors, fonts } from '@/theme';
 import { AccountsScreen } from '@/features/accounts/screens/AccountsScreen';
 import { AddEditAccountScreen } from '@/features/accounts/screens/AddEditAccountScreen';
+import { CardDetailScreen } from '@/features/accounts/screens/CardDetailScreen';
 import { SetBalancesScreen } from '@/features/accounts/screens/SetBalancesScreen';
 import { NotificationsScreen } from '@/features/notifications/screens/NotificationsScreen';
 import { AddEditRecurringScreen } from '@/features/recurring/screens/AddEditRecurringScreen';
@@ -159,6 +160,8 @@ export function RootNavigator() {
             <Stack.Screen name="Loans" component={LoansScreen} options={{ title: t.nav.loans }} />
             {/* The real title (the loan's name) is set by the screen itself via setOptions. */}
             <Stack.Screen name="LoanDetail" component={LoanDetailScreen} options={{ title: t.nav.loan }} />
+            {/* Lesson 41: the screen sets its title to the card's name. */}
+            <Stack.Screen name="CardDetail" component={CardDetailScreen} options={{ title: t.nav.card }} />
             {/* Lesson 38: split bills. The person screen sets its title to the name. */}
             <Stack.Screen name="Splits" component={SplitsScreen} options={{ title: t.nav.splits }} />
             <Stack.Screen name="SmsImport" component={SmsImportScreen} options={{ title: t.nav.smsImport }} />

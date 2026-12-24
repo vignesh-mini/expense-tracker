@@ -40,6 +40,15 @@ export interface AccountInput {
    * documents and cash accounts have none.
    */
   lastDigits?: string | null;
+  /**
+   * Lesson 41, credit cards only: the day of the month the bank prints the
+   * statement (1–31; a 31st closes on the last day of a shorter month), the day
+   * that statement must be paid by, and the credit limit. All OPTIONAL and
+   * additive: a card without them simply shows no cycle (cardCycle.ts).
+   */
+  statementDay?: number | null;
+  dueDay?: number | null;
+  creditLimit?: number | null;
 }
 
 export interface Account extends AccountInput {
