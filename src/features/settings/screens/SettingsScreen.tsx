@@ -183,6 +183,8 @@ export function SettingsScreen() {
         row('reports', 'trending-up-outline', 'Reports'),
         // Lessons 42 and 45: last month against the one before; net worth month by month.
         row('review', 'calendar-number-outline', undefined, { onPress: () => navigation.navigate('MonthReview') }),
+        // Lesson 53: the whole year.
+        row('yearReview', 'ribbon-outline', undefined, { onPress: () => navigation.navigate('YearReview') }),
         row('netWorth', 'stats-chart-outline', 'NetWorth'),
       ],
     },

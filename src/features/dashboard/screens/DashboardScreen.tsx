@@ -265,18 +265,18 @@ export function DashboardScreen() {
         <Ionicons name="arrow-up-outline" size={18} color={colors.white} style={styles.reportsArrow} />
       </Pressable>
 
-      {/* Lesson 42: the same month, read as a review against the month before. */}
-      {isMonth ? (
-        <Button
-          title={t.review.open(formatMonth(month))}
-          icon="calendar-outline"
-          iconPosition="left"
-          size="sm"
-          variant="secondary"
-          onPress={() => navigation.navigate('MonthReview', { month })}
-          style={styles.review}
-        />
-      ) : null}
+      {/* Lessons 42 and 53: the same period, read as a review against the one before. */}
+      <Button
+        title={isMonth ? t.review.open(formatMonth(month)) : t.yearReview.open(year)}
+        icon="calendar-outline"
+        iconPosition="left"
+        size="sm"
+        variant="secondary"
+        onPress={() =>
+          isMonth ? navigation.navigate('MonthReview', { month }) : navigation.navigate('YearReview', { year })
+        }
+        style={styles.review}
+      />
 
       {/* ----- not yet drawn in the spec: the breakdowns, as plain white cards ----- */}
       {byCategory.length > 0 ? (

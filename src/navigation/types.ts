@@ -97,6 +97,8 @@ export type RootStackParamList = {
   EmergencyFund: undefined;
   /** Lesson 52: mileage and cost per km from petrol entries with odometer readings. */
   Fuel: undefined;
+  /** Lesson 53: a whole calendar year against the one before; no year = last year. */
+  YearReview: { year?: string } | undefined;
   AddEditLoan: { loanId?: string } | undefined;
   /** Lesson 20: wipe parts of the ledger on purpose. */
   DataTools: undefined;

@@ -14,6 +14,7 @@ import { Screen } from '@/components/Screen';
 import { SkeletonCard, SkeletonHero } from '@/components/Skeleton';
 import { selectAccountBalances, selectCardBillsDueSoon } from '@/features/accounts/selectors';
 import { offeredReviewMonth } from '@/features/review/monthReview';
+import { offeredReviewYear } from '@/features/review/yearReview';
 import { QuickAddBar } from '@/features/expenses/components/QuickAddBar';
 import { selectAuthUser } from '@/features/auth/authSlice';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
@@ -22,6 +23,7 @@ import { ExpenseItem } from '@/features/expenses/components/ExpenseItem';
 import { selectExpenseItems } from '@/features/expenses/expensesSlice';
 import { sameSpanLastMonth } from '@/features/expenses/period';
 import {
+  selectAllTransactions,
   selectMonthCashFlow,
   selectPeriodCashFlow,
   selectRecentTransactions,
@@ -130,6 +132,11 @@ export function HomeScreen() {
   // Lesson 42: on the first days of a month, last month's review, if that month has any entries.
   // Lesson 43: payments that look like subscriptions without a rule.
   const repeats = useAppSelector((state) => selectRepeatSuggestions(state, today)).length;
+  // Lesson 53: in the first half of January, last year's review (if that year has entries).
+  const reviewYear = offeredReviewYear(today);
+  const yearReady = useAppSelector((state) =>
+    reviewYear ? selectAllTransactions(state).some((item) => item.date.startsWith(reviewYear)) : false,
+  );
   const reviewMonth = offeredReviewMonth(today);
   const reviewReady = useAppSelector((state) =>
     reviewMonth ? selectTransactionsForMonth(state, reviewMonth).length > 0 : false,
@@ -395,6 +402,18 @@ export function HomeScreen() {
           <Ionicons name="repeat-outline" size={20} color={tints.teal.text} />
           <Text style={[styles.smsCardText, styles.repeatsCardText]}>{t.repeats.homeCard(repeats)}</Text>
           <Ionicons name="chevron-forward" size={18} color={tints.teal.text} />
+        </Pressable>
+      ) : null}
+
+      {reviewYear && yearReady ? (
+        <Pressable
+          onPress={() => navigation.navigate('YearReview', { year: reviewYear })}
+          style={({ pressed }) => [styles.smsCard, styles.reviewCard, pressed && styles.pressedSoft]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="ribbon-outline" size={20} color={tints.lavender.text} />
+          <Text style={[styles.smsCardText, styles.reviewCardText]}>{t.yearReview.homeCard(reviewYear)}</Text>
+          <Ionicons name="chevron-forward" size={18} color={tints.lavender.text} />
         </Pressable>
       ) : null}
 

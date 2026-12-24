@@ -22,6 +22,7 @@ import { CardDetailScreen } from '@/features/accounts/screens/CardDetailScreen';
 import { NetWorthScreen } from '@/features/accounts/screens/NetWorthScreen';
 import { EmergencyFundScreen } from '@/features/accounts/screens/EmergencyFundScreen';
 import { MonthReviewScreen } from '@/features/review/screens/MonthReviewScreen';
+import { YearReviewScreen } from '@/features/review/screens/YearReviewScreen';
 import { BillCalendarScreen } from '@/features/calendar/screens/BillCalendarScreen';
 import { TaxScreen } from '@/features/tax/screens/TaxScreen';
 import { FuelScreen } from '@/features/fuel/screens/FuelScreen';
@@ -171,6 +172,7 @@ export function RootNavigator() {
             {/* Lesson 41: the screen sets its title to the card's name. */}
             <Stack.Screen name="CardDetail" component={CardDetailScreen} options={{ title: t.nav.card }} />
             <Stack.Screen name="MonthReview" component={MonthReviewScreen} options={{ title: t.nav.review }} />
+            <Stack.Screen name="YearReview" component={YearReviewScreen} options={{ title: t.nav.yearReview }} />
             <Stack.Screen name="NetWorth" component={NetWorthScreen} options={{ title: t.nav.netWorth }} />
             <Stack.Screen name="EmergencyFund" component={EmergencyFundScreen} options={{ title: t.nav.emergency }} />
             <Stack.Screen name="BillCalendar" component={BillCalendarScreen} options={{ title: t.nav.calendar }} />
