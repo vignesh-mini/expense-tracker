@@ -15,6 +15,8 @@ import { isLiability } from '@/features/accounts/selectors';
 import { DayChips } from '@/features/expenses/components/DayChips';
 import { addExpense, selectExpensesMutating } from '@/features/expenses/expensesSlice';
 import { SETTLEMENT_CATEGORY } from '@/features/expenses/types';
+import { smsDismissed } from '@/features/sms/smsInboxSlice';
+import { dismissSms } from '@/services/smsReader';
 import { useT } from '@/i18n';
 import type { RootStackParamList } from '@/navigation/types';
 import { useUnsavedDraft } from '@/navigation/useUnsavedGuard';
@@ -90,6 +92,10 @@ export function SettleUpScreen({ route, navigation }: Props) {
           smsRef: prefill?.smsRef ?? null,
         }),
       ).unwrap();
+      if (prefill?.smsId) {
+        dismissSms(prefill.smsId);
+        dispatch(smsDismissed(prefill.smsId));
+      }
       release();
       navigation.goBack();
       toast.show({ title: t.splits.savedToast(name, formatCurrency(value)), icon: 'checkmark-done-outline' });

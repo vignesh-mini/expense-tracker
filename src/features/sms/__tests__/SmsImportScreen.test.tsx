@@ -9,6 +9,13 @@ import type { RootStackParamList } from '@/navigation/types';
 import { account, renderWithProviders, seedStore, transaction } from '@/test-utils/render';
 import { SmsImportScreen } from '../screens/SmsImportScreen';
 
+// The cards navigate with the hook, like any component inside a screen.
+const mockNavigate = jest.fn();
+jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
+  useNavigation: () => ({ navigate: mockNavigate }),
+}));
+
 type Props = NativeStackScreenProps<RootStackParamList, 'SmsImport'>;
 
 const JIO =
@@ -20,8 +27,8 @@ const STATEMENT =
 const UNKNOWN_CARD = 'Rs. 500.00 spent at Amazon on your HDFC Credit Card xx4421.';
 
 async function setup() {
-  const navigate = jest.fn();
-  const navigation = { navigate } as unknown as Props['navigation'];
+  mockNavigate.mockClear();
+  const navigation = {} as Props['navigation'];
   const store = seedStore({
     accounts: [{ ...account('indian', 'bank', 0, 'INDIAN'), lastDigits: '1823' }],
     // Parking was already entered from its SMS earlier.
@@ -35,7 +42,7 @@ async function setup() {
     screen.getByLabelText('Paste bank SMS here'),
     [JIO, PARKING, STATEMENT, UNKNOWN_CARD].join('\n\n'),
   );
-  return { navigate };
+  return { navigate: mockNavigate };
 }
 
 describe('SmsImportScreen', () => {
@@ -51,6 +58,7 @@ describe('SmsImportScreen', () => {
     const { navigate } = await setup();
     await fireEvent.press(screen.getAllByText('Check & add')[0]);
     expect(navigate).toHaveBeenCalledWith('AddEditExpense', {
+      smsId: undefined, // pasted: nothing waiting on the phone to clear
       sms: expect.objectContaining({
         kind: 'expense',
         title: 'Jio',

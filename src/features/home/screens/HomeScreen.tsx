@@ -43,6 +43,7 @@ import {
 import { summarizeBalances } from '../balanceSummary';
 import { GettingStartedCard } from '../components/GettingStartedCard';
 import { SafeToSpendCard } from '../components/SafeToSpendCard';
+import { selectSmsInbox } from '@/features/sms/smsInboxSlice';
 import { selectSafeToSpend } from '../selectors';
 import { gettingStartedSteps, isGettingStarted, type GettingStartedKey } from '../gettingStarted';
 import { MASK, useHideAmounts } from '../useHideAmounts';
@@ -113,6 +114,8 @@ export function HomeScreen() {
   // Lesson 37: today's share of what is left this month (pure maths in safeToSpend.ts). It waits
   // for the budget too: before the budget arrives it would show the income basis, then jump.
   const safe = useAppSelector((state) => selectSafeToSpend(state, today));
+  // Lesson 40, phase B: bank SMS waiting on this phone (0 when the feature is off or absent).
+  const smsWaiting = useAppSelector(selectSmsInbox).length;
 
   // Rule dues and loan dues share one list; a loan with an EMI rule appears only as the rule.
   const upcomingAll = [
@@ -327,6 +330,19 @@ export function HomeScreen() {
           </View>
         ) : null}
       </Pressable>
+
+      {/* Lesson 40: a notification can be swiped away; the waiting SMS are still one tap from Home. */}
+      {smsWaiting > 0 ? (
+        <Pressable
+          onPress={() => navigation.navigate('SmsImport')}
+          style={({ pressed }) => [styles.smsCard, pressed && styles.pressedSoft]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="chatbox-ellipses-outline" size={20} color={tints.mint.text} />
+          <Text style={styles.smsCardText}>{t.sms.homeCard(smsWaiting)}</Text>
+          <Ionicons name="chevron-forward" size={18} color={tints.mint.text} />
+        </Pressable>
+      ) : null}
 
       {/* The first-run checklist sits right under the hero, where a new user looks first. */}
       {showGettingStarted ? <GettingStartedCard steps={steps} onStep={openStep} /> : null}
@@ -706,6 +722,17 @@ const styles = StyleSheet.create({
   goalTitle: { ...type.cardTitle, color: colors.text },
   goalCaption: { ...type.caption, color: colors.textMuted, marginTop: 2 },
   // "Set your first goal": the same footprint, outlined in dashes instead of filled.
+  smsCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 52,
+    borderRadius: radius.card,
+    backgroundColor: tints.mint.fill,
+    paddingHorizontal: spacing.md,
+    marginBottom: layout.block,
+  },
+  smsCardText: { ...type.listTitle, flex: 1, color: tints.mint.text },
   goalEmpty: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -2,75 +2,116 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useAppSelector } from '@/app/hooks';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
+import { useDialog } from '@/components/dialog';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { TextInput } from '@/components/TextInput';
-import { selectAccounts } from '@/features/accounts/accountsSlice';
-import { selectCategoryOptions } from '@/features/categories/selectors';
-import { selectAllTransactions } from '@/features/expenses/selectors';
-import { selectPersonBalances } from '@/features/splits/selectors';
 import { useT } from '@/i18n';
 import type { RootStackParamList } from '@/navigation/types';
+import {
+  dismissSms,
+  openAppSettings,
+  smsReaderAvailable,
+  turnOffSmsReading,
+  turnOnSmsReading,
+} from '@/services/smsReader';
 import { colors, fonts, radius, shadow, spacing, tints, type } from '@/theme';
-import { formatCurrency, formatDate, todayISO } from '@/utils/format';
-import { draftFromSms, findDuplicate, matchAccount, matchPerson } from '../smsDraft';
-import { parseSms, splitMessages } from '../smsParser';
+import { todayISO } from '@/utils/format';
+import { SmsCard } from '../components/SmsCard';
+import { selectSmsContext, selectSmsInboxMessages } from '../selectors';
+import { selectSmsReadingOn, smsDismissed, smsReadingSet } from '../smsInboxSlice';
+import { splitMessages } from '../smsParser';
+import { buildSmsRows } from '../smsRows';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SmsImport'>;
 
 /**
- * Add from bank SMS, phase A (lesson 40): paste one or more messages, get one
- * card per message with an entry READY to check. Nothing is saved here: "Check
- * & add" opens the ordinary Add form prefilled, and the user saves from there.
+ * Bank SMS (lesson 40). Two ways in, one card each, nothing saved here:
  *
- * Everything on this screen is derived from the pasted text and the store,
- * so after a save the card turns into "Already added" by itself (the saved
- * entry carries the bank's reference, `smsRef`).
+ *   - Phase B, on Android builds that include the SMS module: "Read bank SMS
+ *     automatically". The phone queues bank payments as they arrive (and
+ *     notifies); they are listed here with Ignore until added.
+ *   - Phase A, everywhere (Expo Go too): paste one or more SMS.
  *
- * The pasted text is never stored or sent anywhere. Phase B will feed the
- * same parser from the phone's inbox instead of the clipboard.
+ * Both lists are DERIVED by `buildSmsRows` from the messages and the store,
+ * so a saved entry turns its card into "Already added" by itself.
  */
-export function SmsImportScreen({ navigation }: Props) {
+export function SmsImportScreen(_props: Props) {
   const t = useT();
+  const dispatch = useAppDispatch();
+  const dialog = useDialog();
   const [text, setText] = useState('');
-  const accounts = useAppSelector(selectAccounts);
-  const transactions = useAppSelector(selectAllTransactions);
-  const people = useAppSelector(selectPersonBalances);
-  const options = useAppSelector(selectCategoryOptions);
-  const customHints = useMemo(
-    () => options.filter((option) => option.custom).map((option) => ({ id: option.id, label: option.meta.label })),
-    [options],
-  );
-  const accountNames = useMemo(() => new Map(accounts.map((item) => [item.id, item.name])), [accounts]);
-
+  const context = useAppSelector(selectSmsContext);
+  const on = useAppSelector(selectSmsReadingOn);
+  const inbox = useAppSelector(selectSmsInboxMessages);
   const today = todayISO();
-  const rows = useMemo(
+
+  const inboxRows = useMemo(() => buildSmsRows(inbox, context, today), [inbox, context, today]);
+  const pastedRows = useMemo(
     () =>
-      splitMessages(text).map((message) => {
-        const parsed = parseSms(message);
-        // A top-level `kind` lets TypeScript narrow each row in the render below.
-        if (!parsed.ok) return { kind: 'skip', message, reason: parsed.reason } as const;
-        const { sms } = parsed;
-        const draft = draftFromSms(sms, { accounts, transactions, customHints, received: today });
-        const duplicate = findDuplicate(draft, transactions);
-        return {
-          kind: 'entry',
-          sms,
-          draft,
-          sameId: duplicate.kind === 'same' ? duplicate.id : null,
-          maybe: duplicate.kind === 'maybe',
-          // The SMS named an account the user has not linked yet.
-          unlinked: sms.digits && !matchAccount(accounts, sms.digits, sms.isCard) ? sms.digits : null,
-          person: sms.type === 'income' ? matchPerson(people, sms.merchant) : null,
-        } as const;
-      }),
-    [text, accounts, transactions, customHints, people, today],
+      buildSmsRows(
+        splitMessages(text).map((body) => ({ id: null, body, receivedAt: null })),
+        context,
+        today,
+      ),
+    [text, context, today],
   );
+
+  const turnOn = async () => {
+    const result = await turnOnSmsReading(t.sms.notification);
+    if (result === 'on') {
+      // useBankSms reacts to the switch and fills the list from the inbox.
+      dispatch(smsReadingSet(true));
+    } else if (result === 'blocked') {
+      const open = await dialog.confirm({
+        title: t.sms.autoTitle,
+        message: t.sms.blocked,
+        confirmLabel: t.common.openSettings,
+      });
+      if (open) void openAppSettings();
+    } else {
+      void dialog.alert(t.sms.autoTitle, t.sms.denied, { tone: 'warning' });
+    }
+  };
+
+  const turnOff = () => {
+    turnOffSmsReading();
+    dispatch(smsReadingSet(false));
+  };
+
+  const ignore = (id: string | null) => {
+    if (!id) return;
+    dismissSms(id);
+    dispatch(smsDismissed(id));
+  };
 
   return (
     <Screen scroll edges={['bottom']}>
+      {smsReaderAvailable ? (
+        <View style={styles.auto}>
+          <View style={styles.autoHeader}>
+            <Ionicons name="chatbox-ellipses-outline" size={18} color={tints.mint.text} />
+            <Text style={styles.autoTitle}>{t.sms.autoTitle}</Text>
+            <Button
+              title={on ? t.sms.turnOff : t.sms.turnOn}
+              size="xs"
+              variant={on ? 'ghost' : 'primary'}
+              onPress={on ? turnOff : () => void turnOn()}
+            />
+          </View>
+          <Text style={styles.autoBody}>
+            {on ? (inbox.length > 0 ? t.sms.waiting(inbox.length) : t.sms.nothingWaiting) : t.sms.autoBody}
+          </Text>
+        </View>
+      ) : null}
+
+      {inboxRows.map((row, index) => (
+        <SmsCard key={row.id ?? index} row={row} onIgnore={() => ignore(row.id)} />
+      ))}
+
+      {smsReaderAvailable ? <Text style={styles.section}>{t.sms.pasteTitle}</Text> : null}
       <Text style={styles.intro}>{t.sms.intro}</Text>
       <TextInput
         value={text}
@@ -89,119 +130,26 @@ export function SmsImportScreen({ navigation }: Props) {
         {text ? <Button title={t.sms.clear} size="xs" variant="ghost" onPress={() => setText('')} /> : null}
       </View>
 
-      {rows.map((row, index) => {
-        if (row.kind === 'skip') {
-          return (
-            <View key={index} style={[styles.card, styles.skipped]}>
-              <Ionicons name="remove-circle-outline" size={18} color={colors.textMuted} />
-              <Text style={styles.skippedText} numberOfLines={2}>
-                {t.sms.skipped[row.reason]} · {row.message}
-              </Text>
-            </View>
-          );
-        }
-        const { sms, draft, sameId } = row;
-        const accountName = draft.accountId ? accountNames.get(draft.accountId) : null;
-        const toName = draft.toAccountId ? accountNames.get(draft.toAccountId) : null;
-        const added = sameId !== null;
-        const { person } = row;
-        return (
-          <View key={index} style={[styles.card, added && styles.cardDone]}>
-            <View style={styles.top}>
-              <Text
-                style={[
-                  styles.badge,
-                  { backgroundColor: tints[TYPE_TINT[sms.type]].fill, color: tints[TYPE_TINT[sms.type]].text },
-                ]}
-              >
-                {t.sms.types[sms.type]}
-              </Text>
-              <Text style={styles.amount}>{formatCurrency(sms.amount)}</Text>
-            </View>
-            <Text style={styles.title} numberOfLines={1}>
-              {draft.title || sms.upiId || t.sms.noPayee}
-            </Text>
-            <Text style={styles.meta} numberOfLines={2}>
-              {[
-                accountName ?? (sms.digits ? `••${sms.digits}` : t.sms.noAccount),
-                toName ? `→ ${toName}` : null,
-                formatDate(draft.date),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </Text>
-            {row.unlinked ? (
-              <View style={styles.warn}>
-                <Text style={styles.warnText}>{t.sms.unlinked(row.unlinked)}</Text>
-                <Button
-                  title={t.sms.linkAccount}
-                  size="xs"
-                  variant="ghost"
-                  onPress={() => navigation.navigate('Accounts')}
-                />
-              </View>
-            ) : null}
-
-            <View style={styles.actions}>
-              {added ? (
-                <>
-                  <Text style={styles.done}>✓ {t.sms.alreadyAdded}</Text>
-                  <Button
-                    title={t.sms.open}
-                    size="xs"
-                    variant="ghost"
-                    onPress={() => sameId && navigation.navigate('AddEditExpense', { expenseId: sameId })}
-                  />
-                </>
-              ) : (
-                <>
-                  {row.maybe ? <Text style={styles.maybe}>{t.sms.maybeAdded}</Text> : null}
-                  {person ? (
-                    <Button
-                      title={t.sms.paidBack(person.name)}
-                      size="xs"
-                      variant="secondary"
-                      icon="people-outline"
-                      onPress={() =>
-                        navigation.navigate('SettleUp', {
-                          personKey: person.key,
-                          prefill: {
-                            amount: draft.amount,
-                            accountId: draft.accountId,
-                            date: draft.date,
-                            smsRef: draft.smsRef,
-                          },
-                        })
-                      }
-                    />
-                  ) : null}
-                  <Button
-                    title={row.maybe ? t.sms.addAnyway : t.sms.checkAndAdd}
-                    size="xs"
-                    icon="create-outline"
-                    onPress={() => navigation.navigate('AddEditExpense', { sms: draft })}
-                  />
-                </>
-              )}
-            </View>
-          </View>
-        );
-      })}
+      {pastedRows.map((row, index) => (
+        <SmsCard key={index} row={row} />
+      ))}
     </Screen>
   );
 }
 
-/** Each kind of SMS in the tint its entry will wear: peach out, mint in, lavender for transfers. */
-const TYPE_TINT = {
-  expense: 'peach',
-  income: 'mint',
-  refund: 'mint',
-  cardBill: 'lavender',
-  cardPayment: 'lavender',
-  atm: 'lavender',
-} as const;
-
 const styles = StyleSheet.create({
+  auto: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    gap: spacing.xs,
+    ...shadow.card,
+  },
+  autoHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  autoTitle: { ...type.cardTitle, color: colors.text, flex: 1 },
+  autoBody: { ...type.caption, color: colors.textMuted },
+  section: { ...type.label, color: colors.textMuted, marginTop: spacing.sm, marginBottom: spacing.xs },
   intro: { ...type.caption, color: colors.textMuted, marginBottom: spacing.sm },
   input: {
     minHeight: 120,
@@ -217,39 +165,4 @@ const styles = StyleSheet.create({
   },
   privacy: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginVertical: spacing.sm },
   privacyText: { ...type.caption, color: colors.textMuted, flex: 1 },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    padding: spacing.md,
-    marginBottom: spacing.sm + 2,
-    gap: 4,
-    ...shadow.card,
-  },
-  cardDone: { opacity: 0.7 },
-  skipped: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.background },
-  skippedText: { ...type.caption, color: colors.textMuted, flex: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  badge: {
-    ...type.caption,
-    fontWeight: '700',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.full,
-    overflow: 'hidden',
-  },
-  amount: { ...type.listAmount, color: colors.text },
-  title: { ...type.listTitle, color: colors.text },
-  meta: { ...type.rowCaption, color: colors.textMuted },
-  warn: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  warnText: { ...type.caption, color: tints.sand.text, flex: 1 },
-  actions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  done: { ...type.caption, color: tints.mint.text, fontWeight: '700', flex: 1 },
-  maybe: { ...type.caption, color: tints.sand.text, flex: 1 },
 });

@@ -1,0 +1,30 @@
+<!--
+  Lesson 40, phase B. A library's manifest is MERGED into the app's at build time (expo-notifications
+  declares its receivers the same way), so no config plugin is needed for these.
+
+  RECEIVE_SMS: be told when an SMS arrives. READ_SMS: catch up on the ones that arrived while the
+  phone could not tell us (force-stopped app, reboot). Both are runtime permissions the user grants
+  from the Bank SMS screen; the Play build blocks them in app.config.js.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.RECEIVE_SMS" />
+  <uses-permission android:name="android.permission.READ_SMS" />
+
+  <application>
+    <!-- Android delivers SMS_RECEIVED even when the app is closed. BROADCAST_SMS means only the
+         system can send it to us, not another app pretending to be the bank. -->
+    <receiver
+      android:name=".SmsReceiver"
+      android:exported="true"
+      android:permission="android.permission.BROADCAST_SMS">
+      <intent-filter>
+        <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+      </intent-filter>
+    </receiver>
+
+    <!-- The notification's "Ignore" button. Not exported: only our own PendingIntent can reach it. -->
+    <receiver
+      android:name=".SmsActionReceiver"
+      android:exported="false" />
+  </application>
+</manifest>

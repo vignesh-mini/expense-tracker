@@ -28,6 +28,8 @@ import { selectRecurringById } from '@/features/recurring/selectors';
 import type { RecurringRule } from '@/features/recurring/types';
 import type { RootStackParamList } from '@/navigation/types';
 import { SplitEditor } from '@/features/splits/components/SplitEditor';
+import { smsDismissed } from '@/features/sms/smsInboxSlice';
+import { dismissSms } from '@/services/smsReader';
 import { resolveShares, shareProblem, type ShareDraft } from '@/features/splits/split';
 import { useUnsavedDraft } from '@/navigation/useUnsavedGuard';
 import { round2 } from '@/utils/money';
@@ -335,6 +337,12 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
         await dispatch(updateExpense({ id: expenseId, changes: input })).unwrap();
       } else {
         await dispatch(addExpense(input)).unwrap();
+      }
+      // Lesson 40, phase B: the SMS this entry came from is done; off the phone's list and its notification.
+      const smsId = route.params?.smsId;
+      if (smsId) {
+        dismissSms(smsId);
+        dispatch(smsDismissed(smsId));
       }
       releaseGuard();
       navigation.goBack();

@@ -1,4 +1,5 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useBankSms } from '@/features/sms/useBankSms';
 import { useAccountsLoader } from '@/features/accounts/useAccountsLoader';
 import { useBudgetAlerts } from '@/features/budgets/useBudgetAlerts';
 import { HomeScreen } from '@/features/home/screens/HomeScreen';
@@ -36,6 +37,8 @@ export function AppTabs() {
   useLoansLoader();
   useGoalsLoader();
   useProfileLoader();
+  // Lesson 40: bank SMS waiting on the phone, and opening one from its notification.
+  useBankSms();
 
   // Lesson 35: tab labels follow the language; this component re-renders when it changes.
   const t = useT();

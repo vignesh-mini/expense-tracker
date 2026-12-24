@@ -25,6 +25,7 @@ import loansReducer from '@/features/loans/loansSlice';
 import notificationsReducer, { notificationAdded } from '@/features/notifications/notificationsSlice';
 import profileReducer from '@/features/profile/profileSlice';
 import recurringReducer from '@/features/recurring/recurringSlice';
+import smsInboxReducer from '@/features/sms/smsInboxSlice';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import { setLateWriteHandler } from '@/services/writes';
 
@@ -56,6 +57,8 @@ export const rootReducer = combineReducers({
   language: languageReducer,
   //   state.appLock -> App lock on/off and locked now (lesson 36, device-local, survives sign-out)
   appLock: appLockReducer,
+  //   state.smsInbox -> bank SMS waiting to be checked (lesson 40, device-local)
+  smsInbox: smsInboxReducer,
 });
 
 /**

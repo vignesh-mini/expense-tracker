@@ -42,6 +42,8 @@ export type RootStackParamList = {
         split?: boolean;
         /** lesson 40: an entry read from a bank SMS, for the user to check and save */
         sms?: SmsDraft;
+        /** lesson 40, phase B: the phone's queue id of that SMS, cleared once the entry is saved */
+        smsId?: string;
       }
     | undefined;
   /** Several expenses for ONE day in a single save: shared date and account, one line each. */
@@ -92,7 +94,7 @@ export type RootStackParamList = {
   /** `prefill`: lesson 40, a pay-back read from a bank SMS */
   SettleUp: {
     personKey: string;
-    prefill?: { amount: number; accountId: string | null; date: string; smsRef: string | null };
+    prefill?: { amount: number; accountId: string | null; date: string; smsRef: string | null; smsId?: string | null };
   };
   /** Lesson 40: paste bank SMS, get entries ready to check and save. */
   SmsImport: undefined;

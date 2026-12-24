@@ -1,0 +1,23 @@
+// Lesson 40, phase B: the app's own native module. Same shape as the Expo packages in
+// node_modules (expo-local-authentication's build.gradle): a library plus Expo's Gradle plugin,
+// which adds Kotlin and expo-modules-core. Autolinking finds it because it lives in ./modules.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.kaasuplan'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.kaasuplansms"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // NotificationCompat and ContextCompat; React Native already brings androidx.core, this states it.
+  implementation "androidx.core:core-ktx:1.13.1"
+}

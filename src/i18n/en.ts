@@ -121,6 +121,26 @@ export const en = {
     addAnyway: 'Add anyway',
     open: 'Open',
     paidBack: (name: string) => `${name} paid back`,
+    // Phase B: reading SMS on the phone.
+    autoTitle: 'Read bank SMS automatically',
+    autoBody:
+      'When a bank SMS arrives, you get a notification: tap it to check the entry and save. Only messages from bank senders are read, on this phone, and nothing is saved until you tap Save.',
+    turnOn: 'Turn on',
+    turnOff: 'Turn off',
+    denied: 'SMS permission was not given, so nothing is read.',
+    blocked: "SMS permission is turned off for KaasuPlan. Allow it in the phone's Settings › Permissions › SMS.",
+    waiting: (n: number) => (n === 1 ? '1 SMS to check' : `${n} SMS to check`),
+    nothingWaiting: 'Nothing waiting. New bank SMS will show up here and as a notification.',
+    ignore: 'Ignore',
+    pasteTitle: 'Or paste an SMS',
+    homeCard: (n: number) => (n === 1 ? '1 bank SMS to check' : `${n} bank SMS to check`),
+    notification: {
+      titleDebit: 'Money out: {amount}',
+      titleCredit: 'Money in: {amount}',
+      add: 'Add',
+      ignore: 'Ignore',
+      channel: 'Bank SMS',
+    },
   },
   common: {
     add: 'Add',
