@@ -222,6 +222,19 @@ export function DashboardScreen() {
         <Ionicons name="arrow-up-outline" size={18} color={colors.white} style={styles.reportsArrow} />
       </Pressable>
 
+      {/* Lesson 42: the same month, read as a review against the month before. */}
+      {isMonth ? (
+        <Button
+          title={t.review.open(formatMonth(month))}
+          icon="calendar-outline"
+          iconPosition="left"
+          size="sm"
+          variant="secondary"
+          onPress={() => navigation.navigate('MonthReview', { month })}
+          style={styles.review}
+        />
+      ) : null}
+
       {/* ----- not yet drawn in the spec: the breakdowns, as plain white cards ----- */}
       {byCategory.length > 0 ? (
         <Card title={t.insights.byCategory}>
@@ -369,6 +382,7 @@ const styles = StyleSheet.create({
     marginBottom: layout.block,
   },
   reportsPressed: { backgroundColor: colors.heroPressed },
+  review: { alignSelf: 'center', marginTop: -spacing.sm, marginBottom: layout.block },
   reportsText: { ...type.button, color: colors.white },
   // Ionicons has no arrow-up-right; the up arrow turned 45° is the same glyph.
   reportsArrow: { transform: [{ rotate: '45deg' }] },

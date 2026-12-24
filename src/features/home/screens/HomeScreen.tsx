@@ -13,13 +13,19 @@ import { ProfileAvatar } from '@/features/profile/components/ProfileAvatar';
 import { Screen } from '@/components/Screen';
 import { SkeletonCard, SkeletonHero } from '@/components/Skeleton';
 import { selectAccountBalances, selectCardBillsDueSoon } from '@/features/accounts/selectors';
+import { offeredReviewMonth } from '@/features/review/monthReview';
 import { selectAuthUser } from '@/features/auth/authSlice';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
 import { selectBudgetAlerts, selectHasBudget } from '@/features/budgets/selectors';
 import { ExpenseItem } from '@/features/expenses/components/ExpenseItem';
 import { selectExpenseItems } from '@/features/expenses/expensesSlice';
 import { sameSpanLastMonth } from '@/features/expenses/period';
-import { selectMonthCashFlow, selectPeriodCashFlow, selectRecentTransactions } from '@/features/expenses/selectors';
+import {
+  selectMonthCashFlow,
+  selectPeriodCashFlow,
+  selectRecentTransactions,
+  selectTransactionsForMonth,
+} from '@/features/expenses/selectors';
 import type { TransactionKind } from '@/features/expenses/types';
 import { describePace } from '@/features/goals/describe';
 import type { GoalSummary } from '@/features/goals/math';
@@ -35,6 +41,7 @@ import {
   formatCurrency,
   formatCurrencyShort,
   formatDate,
+  formatMonth,
   formatMonthShort,
   formatSignedCurrency,
   capitalizeWords,
@@ -119,6 +126,11 @@ export function HomeScreen() {
   const smsWaiting = useAppSelector(selectSmsInbox).length;
   // Lesson 41: card statements due within a few days (or overdue), the soonest first.
   const cardBills = useAppSelector((state) => selectCardBillsDueSoon(state, today));
+  // Lesson 42: on the first days of a month, last month's review, if that month has any entries.
+  const reviewMonth = offeredReviewMonth(today);
+  const reviewReady = useAppSelector((state) =>
+    reviewMonth ? selectTransactionsForMonth(state, reviewMonth).length > 0 : false,
+  );
 
   // Rule dues and loan dues share one list; a loan with an EMI rule appears only as the rule.
   const upcomingAll = [
@@ -367,6 +379,18 @@ export function HomeScreen() {
           </Pressable>
         );
       })}
+
+      {reviewMonth && reviewReady ? (
+        <Pressable
+          onPress={() => navigation.navigate('MonthReview', { month: reviewMonth })}
+          style={({ pressed }) => [styles.smsCard, styles.reviewCard, pressed && styles.pressedSoft]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="calendar-outline" size={20} color={tints.lavender.text} />
+          <Text style={[styles.smsCardText, styles.reviewCardText]}>{t.review.homeCard(formatMonth(reviewMonth))}</Text>
+          <Ionicons name="chevron-forward" size={18} color={tints.lavender.text} />
+        </Pressable>
+      ) : null}
 
       {/* The first-run checklist sits right under the hero, where a new user looks first. */}
       {showGettingStarted ? <GettingStartedCard steps={steps} onStep={openStep} /> : null}
@@ -757,6 +781,8 @@ const styles = StyleSheet.create({
     marginBottom: layout.block,
   },
   smsCardText: { ...type.listTitle, flex: 1, color: tints.mint.text },
+  reviewCard: { backgroundColor: tints.lavender.fill },
+  reviewCardText: { color: tints.lavender.text },
   goalEmpty: {
     flexDirection: 'row',
     alignItems: 'center',

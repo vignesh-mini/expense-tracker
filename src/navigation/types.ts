@@ -78,6 +78,8 @@ export type RootStackParamList = {
   LoanDetail: { loanId: string };
   /** Lesson 41: one credit card's bill, cycle and limit. */
   CardDetail: { accountId: string };
+  /** Lesson 42: one month next to the month before; no month = last month. */
+  MonthReview: { month?: string } | undefined;
   AddEditLoan: { loanId?: string } | undefined;
   /** Lesson 20: wipe parts of the ledger on purpose. */
   DataTools: undefined;

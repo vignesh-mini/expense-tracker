@@ -21,8 +21,9 @@ import { selectAllTransactions } from '@/features/expenses/selectors';
 import { cardReminders } from '@/features/accounts/cardCycle';
 import { selectCardCycles } from '@/features/accounts/selectors';
 import { currentStrings } from '@/i18n';
+import { nextReviewDay } from '@/features/review/monthReview';
 import { cancelAllReminders, scheduleReminder } from '@/services/notifications';
-import { formatCurrency, formatDateShort, todayISO } from '@/utils/format';
+import { formatCurrency, formatDateShort, formatMonth, todayISO } from '@/utils/format';
 import * as recurringService from './recurringService';
 import {
   processRecurring,
@@ -55,6 +56,7 @@ export function useRecurringProcessor(): void {
   // Lesson 41: what the unpaid card bills want, as a STRING so a transaction that does not change
   // any bill (most of them) does not cancel and reschedule every reminder.
   const cards = useAppSelector((state) => selectCardCycles(state, today));
+  const hasEntries = transactions.length > 0;
   const cardKey = useMemo(() => JSON.stringify(cardReminders(cards, today)), [cards, today]);
 
   useEffect(() => {
@@ -109,9 +111,18 @@ export function useRecurringProcessor(): void {
         );
         if (cancelled) return;
       }
+      // Lesson 42: "your December review is ready" on the 1st, once the ledger has anything to review.
+      if (hasEntries) {
+        const reviewDay = nextReviewDay(today);
+        await scheduleReminder(
+          t.review.reminderTitle(formatMonth(today.slice(0, 7))),
+          t.review.reminderBody,
+          new Date(`${reviewDay}T${String(REMINDER_HOUR).padStart(2, '0')}:00:00`),
+        );
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, [rules, status, today, cardKey]);
+  }, [rules, status, today, cardKey, hasEntries]);
 }
