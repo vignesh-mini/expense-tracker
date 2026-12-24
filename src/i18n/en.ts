@@ -406,6 +406,7 @@ export const en = {
       smsImport: ['Add from bank SMS', 'Paste an SMS, get a ready entry'],
       reports: ['Reports & export', 'Trends and CSV export'],
       calendar: ['Bill calendar', 'Every due date of the month'],
+      emergency: ['Emergency fund', 'How many months your money lasts'],
       tags: ['Tags & events', 'Trips and occasions across categories'],
       tax: ['Tax saving', '80C, 80D and NPS by financial year'],
       review: ['Month review', 'Last month against the one before'],
@@ -544,6 +545,7 @@ export const en = {
     review: 'Month review',
     netWorth: 'Net worth',
     calendar: 'Bill calendar',
+    emergency: 'Emergency fund',
     tags: 'Tags & events',
     tag: 'Tag',
     tax: 'Tax saving',
@@ -799,6 +801,28 @@ export const en = {
     addEntry: 'Add entry',
     notFound: 'Tag not found',
     notFoundMessage: 'No entry carries this tag any more.',
+  },
+  // Lesson 50: the emergency fund meter.
+  emergency: {
+    open: 'Emergency fund',
+    heroLabel: 'If the income stopped today',
+    months: (n: number) => `${n} ${n === 1 ? 'month' : 'months'}`,
+    heroMeta: (liquid: string, monthly: string) => `${liquid} you can reach · ${monthly} a month of living`,
+    noMonthly: 'Track one full month of spending to see how long your money lasts.',
+    target: 'Target',
+    targetOption: (n: number) => `${n} months`,
+    status: {
+      low: 'Less than a month: build this first',
+      building: (short: string, target: number) => `${short} more to reach ${target} months`,
+      ready: (target: number) => `${target} months covered. Well done`,
+    },
+    counted: 'Money that counts',
+    countedNote:
+      'Cash, bank and UPI accounts. Cards never count. Switch off an account that is locked away (an FD, PPF) on its edit screen.',
+    averaged: (n: number) =>
+      `A month of living is the average of the last ${n} full ${n === 1 ? 'month' : 'months'}: no savings, split bills at your share, EMIs included.`,
+    toggle: 'Counts as emergency money',
+    toggleHint: 'Switch off for money you cannot take out quickly, like an FD or PPF.',
   },
   categoriesScreen: {
     addLabel: 'Add category',

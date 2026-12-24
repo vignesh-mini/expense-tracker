@@ -400,6 +400,7 @@ export const ta: Strings = {
       smsImport: ['Bank SMS-இலிருந்து சேர்', 'SMS-ஐ paste செய்தால் பதிவு தயார்'],
       reports: ['அறிக்கைகள் & export', 'போக்குகளும் CSV export-உம்'],
       calendar: ['Bill calendar', 'மாதத்தின் எல்லாக் கட்டணத் தேதிகளும்'],
+      emergency: ['அவசர நிதி', 'உங்கள் பணம் எத்தனை மாதம் போதும்'],
       tags: ['Tags & நிகழ்வுகள்', 'Category தாண்டி பயணம், விழா'],
       tax: ['வரி சேமிப்பு', 'நிதியாண்டு வாரியாக 80C, 80D, NPS'],
       review: ['மாத review', 'போன மாதம், அதற்கு முந்தைய மாதத்தோடு'],
@@ -537,6 +538,7 @@ export const ta: Strings = {
     review: 'மாத review',
     netWorth: 'நிகர மதிப்பு',
     calendar: 'Bill calendar',
+    emergency: 'அவசர நிதி',
     tags: 'Tags & நிகழ்வுகள்',
     tag: 'Tag',
     tax: 'வரி சேமிப்பு',
@@ -779,6 +781,27 @@ export const ta: Strings = {
     addEntry: 'பதிவு சேர்',
     notFound: 'Tag இல்லை',
     notFoundMessage: 'இந்த tag உள்ள பதிவு இப்போது இல்லை.',
+  },
+  emergency: {
+    open: 'அவசர நிதி',
+    heroLabel: 'இன்று வருமானம் நின்றால்',
+    months: (n: number) => `${n} மாதம்`,
+    heroMeta: (liquid: string, monthly: string) => `எடுக்கக்கூடியது ${liquid} · மாதச் செலவு ${monthly}`,
+    noMonthly: 'பணம் எவ்வளவு நாள் போதும் என்று பார்க்க ஒரு முழு மாதச் செலவைப் பதிவு செய்யுங்கள்.',
+    target: 'இலக்கு',
+    targetOption: (n: number) => `${n} மாதம்`,
+    status: {
+      low: 'ஒரு மாதத்துக்கும் குறைவு: இதை முதலில் சேருங்கள்',
+      building: (short: string, target: number) => `${target} மாதம் அடைய இன்னும் ${short}`,
+      ready: (target: number) => `${target} மாதம் போதும். சூப்பர்`,
+    },
+    counted: 'கணக்கில் வரும் பணம்',
+    countedNote:
+      'ரொக்கம், bank, UPI கணக்குகள். Card ஒருபோதும் இல்லை. உடனே எடுக்க முடியாத கணக்கை (FD, PPF) அதன் edit screen-இல் off செய்யுங்கள்.',
+    averaged: (n: number) =>
+      `மாதச் செலவு = கடைசி ${n} முழு மாதங்களின் சராசரி: சேமிப்பு இல்லை, split-இல் உங்கள் பங்கு, EMI உட்பட.`,
+    toggle: 'அவசர நிதியில் சேர்',
+    toggleHint: 'FD, PPF போல உடனே எடுக்க முடியாத பணத்துக்கு off செய்யுங்கள்.',
   },
   categoriesScreen: {
     addLabel: 'வகை சேர்',

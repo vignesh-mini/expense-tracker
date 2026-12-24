@@ -97,6 +97,15 @@ export function AccountsScreen({ navigation }: Props) {
             variant="secondary"
             onPress={() => navigation.navigate('NetWorth')}
           />
+          {/* Lesson 50: how long the money in these accounts would last. */}
+          <Button
+            title={t.emergency.open}
+            icon="umbrella-outline"
+            iconPosition="left"
+            size="sm"
+            variant="secondary"
+            onPress={() => navigation.navigate('EmergencyFund')}
+          />
         </View>
       ) : null}
 

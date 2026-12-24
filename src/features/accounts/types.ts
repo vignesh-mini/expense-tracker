@@ -49,6 +49,11 @@ export interface AccountInput {
   statementDay?: number | null;
   dueDay?: number | null;
   creditLimit?: number | null;
+  /**
+   * Lesson 50: false = this account's money is NOT emergency money (an FD, a PPF
+   * account). OPTIONAL: missing means it counts (cards never do; see emergencyFund.ts).
+   */
+  emergency?: boolean | null;
 }
 
 export interface Account extends AccountInput {

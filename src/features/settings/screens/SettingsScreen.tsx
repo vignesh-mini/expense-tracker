@@ -156,6 +156,8 @@ export function SettingsScreen() {
         row('tax', 'receipt-outline', 'Tax'),
         // Lesson 49: a trip or an occasion, totalled across categories.
         row('tags', 'pricetag-outline', 'Tags'),
+        // Lesson 50: months of living the reachable money covers.
+        row('emergency', 'umbrella-outline', 'EmergencyFund'),
         row('loans', 'calculator-outline', 'Loans', {
           value: openLoans > 0 ? t.settings.open(openLoans) : t.common.none,
         }),

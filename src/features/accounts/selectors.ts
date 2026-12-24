@@ -7,10 +7,12 @@
  */
 import { createSelector } from '@reduxjs/toolkit';
 import type { RootState } from '@/app/store';
-import { selectAllTransactions } from '@/features/expenses/selectors';
+import { selectAllSpending, selectAllTransactions } from '@/features/expenses/selectors';
 import { selectAccounts } from './accountsSlice';
 import { computeBalances } from './balances';
 import { cardCycle, isBillDueSoon, type CardCycle } from './cardCycle';
+import { emergencyFund } from './emergencyFund';
+import { selectEmergencyTarget } from './emergencySlice';
 import { ACCOUNT_TYPE_META, type Account } from './types';
 
 export type { AccountBalance } from './balances';
@@ -70,4 +72,10 @@ export const selectAccountEntriesSince = createSelector(
     transactions.filter(
       (item) => item.date >= from && (item.accountId === accountId || item.toAccountId === accountId),
     ),
+);
+
+/** Lesson 50: how many months of living the reachable money covers, against the chosen target. */
+export const selectEmergencyFund = createSelector(
+  [selectAccountBalances, selectAllSpending, selectEmergencyTarget, (_state: RootState, today: string) => today],
+  (balances, spending, target, today) => emergencyFund(balances, spending, today, target),
 );

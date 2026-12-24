@@ -12,6 +12,7 @@ import { useNotificationsSync } from '@/features/notifications/useNotificationsS
 import { useProfileLoader } from '@/features/profile/useProfileLoader';
 import { useRecurringProcessor } from '@/features/recurring/useRecurringProcessor';
 import { useDismissedRepeats } from '@/features/recurring/useDismissedRepeats';
+import { useEmergencyTarget } from '@/features/accounts/useEmergencyTarget';
 import { useCategoriesLoader } from '@/features/categories/useCategoriesLoader';
 import { DashboardScreen } from '@/features/dashboard/screens/DashboardScreen';
 import { ExpensesListScreen } from '@/features/expenses/screens/ExpensesListScreen';
@@ -38,6 +39,7 @@ export function AppTabs() {
   useNotificationsSync();
   useRecurringProcessor();
   useDismissedRepeats();
+  useEmergencyTarget();
   useLoansLoader();
   useGoalsLoader();
   useProfileLoader();

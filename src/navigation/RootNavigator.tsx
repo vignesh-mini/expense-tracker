@@ -20,6 +20,7 @@ import { AccountsScreen } from '@/features/accounts/screens/AccountsScreen';
 import { AddEditAccountScreen } from '@/features/accounts/screens/AddEditAccountScreen';
 import { CardDetailScreen } from '@/features/accounts/screens/CardDetailScreen';
 import { NetWorthScreen } from '@/features/accounts/screens/NetWorthScreen';
+import { EmergencyFundScreen } from '@/features/accounts/screens/EmergencyFundScreen';
 import { MonthReviewScreen } from '@/features/review/screens/MonthReviewScreen';
 import { BillCalendarScreen } from '@/features/calendar/screens/BillCalendarScreen';
 import { TaxScreen } from '@/features/tax/screens/TaxScreen';
@@ -170,6 +171,7 @@ export function RootNavigator() {
             <Stack.Screen name="CardDetail" component={CardDetailScreen} options={{ title: t.nav.card }} />
             <Stack.Screen name="MonthReview" component={MonthReviewScreen} options={{ title: t.nav.review }} />
             <Stack.Screen name="NetWorth" component={NetWorthScreen} options={{ title: t.nav.netWorth }} />
+            <Stack.Screen name="EmergencyFund" component={EmergencyFundScreen} options={{ title: t.nav.emergency }} />
             <Stack.Screen name="BillCalendar" component={BillCalendarScreen} options={{ title: t.nav.calendar }} />
             <Stack.Screen name="Tax" component={TaxScreen} options={{ title: t.nav.tax }} />
             <Stack.Screen name="Tags" component={TagsScreen} options={{ title: t.nav.tags }} />

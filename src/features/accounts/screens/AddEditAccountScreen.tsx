@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
+import { Checkbox } from '@/components/Checkbox';
 import { useDialog } from '@/components/dialog';
 import { IconTile } from '@/components/IconTile';
 import { Screen } from '@/components/Screen';
@@ -54,11 +55,13 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
   const [statementDay, setStatementDay] = useState(existing?.statementDay ? String(existing.statementDay) : '');
   const [dueDay, setDueDay] = useState(existing?.dueDay ? String(existing.dueDay) : '');
   const [creditLimit, setCreditLimit] = useState(existing?.creditLimit ? String(existing.creditLimit) : '');
+  // Lesson 50: off for money that cannot be taken out quickly (an FD, PPF).
+  const [emergency, setEmergency] = useState(existing?.emergency !== false);
   const [dayErrors, setDayErrors] = useState<{ statement?: string; due?: string }>({});
 
   // Back asks "Discard changes?" while any field differs from what the form opened with (audit M13).
   const releaseGuard = useUnsavedDraft(
-    { name, type, opening, negative, lastDigits, statementDay, dueDay, creditLimit },
+    { name, type, opening, negative, lastDigits, statementDay, dueDay, creditLimit, emergency },
     'account',
   );
 
@@ -90,6 +93,8 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
       statementDay: statement,
       dueDay: due,
       creditLimit: isCard && limit > 0 ? limit : null,
+      // Stored only when switched OFF; null keeps the default (counts) and suits cards, which never count.
+      emergency: !isCard && !emergency ? false : null,
     };
   }
 
@@ -218,6 +223,15 @@ export function AddEditAccountScreen({ route, navigation }: Props) {
         </>
       ) : null}
 
+      {type !== 'card' ? (
+        <>
+          <View style={styles.checkRow}>
+            <Checkbox checked={emergency} onChange={setEmergency} label={t.emergency.toggle} />
+          </View>
+          <Text style={styles.hint}>{t.emergency.toggleHint}</Text>
+        </>
+      ) : null}
+
       {/* Lesson 41: the days on the card statement turn the balance into bills (cardCycle.ts). */}
       {type === 'card' ? (
         <>
@@ -301,6 +315,7 @@ const styles = StyleSheet.create({
   signButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   sign: { fontSize: 22, fontWeight: '700', color: colors.primaryLight, width: 24, textAlign: 'center' },
   hint: { fontSize: typography.small, color: colors.textMuted, marginTop: -spacing.sm, marginBottom: spacing.lg },
+  checkRow: { marginBottom: spacing.sm },
   pair: { flexDirection: 'row', gap: spacing.sm },
   half: { flex: 1 },
   footer: { marginTop: 'auto', paddingTop: spacing.md, gap: spacing.sm },

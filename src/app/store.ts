@@ -27,6 +27,7 @@ import profileReducer from '@/features/profile/profileSlice';
 import recurringReducer from '@/features/recurring/recurringSlice';
 import smsInboxReducer from '@/features/sms/smsInboxSlice';
 import repeatsReducer from '@/features/recurring/repeatsSlice';
+import emergencyReducer from '@/features/accounts/emergencySlice';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import { setLateWriteHandler } from '@/services/writes';
 
@@ -62,6 +63,8 @@ export const rootReducer = combineReducers({
   smsInbox: smsInboxReducer,
   //   state.repeats -> suggestions waved away as "Not a repeat" (lesson 43, device-local per ledger)
   repeats: repeatsReducer,
+  //   state.emergency -> the emergency fund target in months (lesson 50, device-local)
+  emergency: emergencyReducer,
 });
 
 /**

@@ -48,6 +48,8 @@ function toAccount(snapshot: QueryDocumentSnapshot<DocumentData>): Account {
     statementDay: toDay(data.statementDay),
     dueDay: toDay(data.dueDay),
     creditLimit: typeof data.creditLimit === 'number' && data.creditLimit > 0 ? data.creditLimit : null,
+    // Lesson 50: only an explicit false switches it off; older documents count.
+    emergency: data.emergency === false ? false : null,
     createdAt: String(data.createdAt ?? ''),
     updatedAt: String(data.updatedAt ?? ''),
   };

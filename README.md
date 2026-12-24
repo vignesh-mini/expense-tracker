@@ -98,6 +98,7 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 47. [Unusual spending](docs/47-unusual-spending.md): a category running ahead of the same days in past months, or one entry far above its median, flagged on Insights and in the bell only when new
 48. [Tax saving](docs/48-tax-saving.md): an optional 80C / 80D / NPS tag on entries, each section filled towards its limit by financial year, suggestions to tag, and a 1 March nudge
 49. [Tags and events](docs/49-tags-and-events.md): optional tags on entries, matched in any spelling, totalled across categories (your share) for a trip or an occasion
+50. [Emergency fund meter](docs/50-emergency-fund.md): reachable money (no cards, FDs switched off) over the average of the last full months of living, against a 3, 6 or 12 month target
 41. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Release

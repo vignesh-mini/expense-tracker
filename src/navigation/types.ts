@@ -91,6 +91,8 @@ export type RootStackParamList = {
   /** Lesson 49: every tag with its total; one tag in full by its key. */
   Tags: undefined;
   TagDetail: { tagKey: string };
+  /** Lesson 50: how many months of living your reachable money covers. */
+  EmergencyFund: undefined;
   AddEditLoan: { loanId?: string } | undefined;
   /** Lesson 20: wipe parts of the ledger on purpose. */
   DataTools: undefined;
