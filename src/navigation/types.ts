@@ -95,6 +95,8 @@ export type RootStackParamList = {
   TagDetail: { tagKey: string };
   /** Lesson 50: how many months of living your reachable money covers. */
   EmergencyFund: undefined;
+  /** Lesson 52: mileage and cost per km from petrol entries with odometer readings. */
+  Fuel: undefined;
   AddEditLoan: { loanId?: string } | undefined;
   /** Lesson 20: wipe parts of the ledger on purpose. */
   DataTools: undefined;

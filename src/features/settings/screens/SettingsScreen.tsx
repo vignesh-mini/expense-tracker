@@ -158,6 +158,8 @@ export function SettingsScreen() {
         row('tags', 'pricetag-outline', 'Tags'),
         // Lesson 50: months of living the reachable money covers.
         row('emergency', 'umbrella-outline', 'EmergencyFund'),
+        // Lesson 52: mileage and cost per km.
+        row('fuel', 'speedometer-outline', 'Fuel'),
         row('loans', 'calculator-outline', 'Loans', {
           value: openLoans > 0 ? t.settings.open(openLoans) : t.common.none,
         }),

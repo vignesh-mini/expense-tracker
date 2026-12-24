@@ -100,6 +100,7 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 49. [Tags and events](docs/49-tags-and-events.md): optional tags on entries, matched in any spelling, totalled across categories (your share) for a trip or an occasion
 50. [Emergency fund meter](docs/50-emergency-fund.md): reachable money (no cards, FDs switched off) over the average of the last full months of living, against a 3, 6 or 12 month target
 51. [Quick add by text](docs/51-quick-add.md): "tea 20 cash" on Home, parsed into amount, account, day and a learned category, previewed before Save
+52. [Fuel log](docs/52-fuel-log.md): odometer, litres and vehicle on petrol entries; mileage and cost per km by the full-tank method, per vehicle
 41. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Release

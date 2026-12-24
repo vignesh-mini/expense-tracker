@@ -148,6 +148,13 @@ export interface TransactionInput {
    * OPTIONAL; tags are matched by personKey and everything about them is derived (features/tags).
    */
   tags?: string[] | null;
+  /**
+   * Lesson 52, petrol entries only: the odometer reading at the fill (km), the litres and
+   * the vehicle ("Bike", "Car"). All OPTIONAL; mileage and cost per km come from features/fuel.
+   */
+  odometer?: number | null;
+  litres?: number | null;
+  vehicle?: string | null;
 }
 
 /** What is stored in Firestore and in Redux: the input plus server-side fields. */

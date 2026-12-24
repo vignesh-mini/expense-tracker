@@ -30,6 +30,7 @@ First release on Google Play. The items that were under Unreleased during develo
 - Entries saved offline show "Not synced" until the server confirms them.
 - Backups include the categories you removed.
 - Over-the-air updates: Settings › Check for updates.
+- Fuel log (Settings › Money): add the odometer, litres and vehicle on petrol entries to see cost per km, mileage and price per litre for each vehicle, with six months of fuel spend.
 - Quick add on Home: type "tea 20 cash", "petrol 500 bob" or "+50000 salary kotak", check what the app understood and save; Edit opens the full form.
 - Emergency fund (Accounts or Settings): how many months of living your cash, bank and UPI money would cover, against a 3, 6 or 12 month target; switch off an FD or PPF account so it does not count.
 - Tags & events: tag entries with what they were for (a trip, a wedding) and see the total across categories, by category and day range; recent tags are one tap on the entry form.

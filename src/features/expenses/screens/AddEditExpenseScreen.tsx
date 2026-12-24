@@ -18,6 +18,8 @@ import { NewCategoryPanel } from '@/features/categories/components/NewCategoryPa
 import { GoalPicker } from '@/features/goals/components/GoalPicker';
 import { TaxSectionPicker } from '@/features/tax/components/TaxSectionPicker';
 import { TagEditor } from '@/features/tags/components/TagEditor';
+import { FuelFields } from '@/features/fuel/components/FuelFields';
+import { FUEL_CATEGORY } from '@/features/fuel/fuel';
 import { suggestTaxSection, TAX_CATEGORIES, type TaxSection } from '@/features/tax/tax';
 import {
   getCategoryMeta,
@@ -219,6 +221,10 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   // Lesson 48: the tax-saving section this entry counts towards, if any.
   const [taxSection, setTaxSection] = useState<TaxSection | null>(existing?.taxSection ?? null);
   // Lesson 49: what this was for; "Add entry" on a tag's screen opens with that tag.
+  // Lesson 52: the fuel log's fields, kept as typed strings like the amount.
+  const [odometer, setOdometer] = useState(existing?.odometer ? String(existing.odometer) : '');
+  const [litres, setLitres] = useState(existing?.litres ? String(existing.litres) : '');
+  const [vehicle, setVehicle] = useState(existing?.vehicle ?? '');
   const [tags, setTags] = useState<string[]>(
     existing?.tags ?? (!expenseId && route.params?.tag ? [route.params.tag] : []),
   );
@@ -252,6 +258,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const isSetAside = (kind === 'expense' && SET_ASIDE_CATEGORIES.has(expenseCategory)) || kind === 'transfer';
   // Only spending can be split: not income, a transfer, money set aside, or a loan payment.
   const canSplit = kind === 'expense' && !isSetAside && !loan;
+  const isFuelEntry = kind === 'expense' && expenseCategory === FUEL_CATEGORY;
   // Lesson 48: offer the tax tag where it is likely (PPF, LIC, health insurance...), never on a tea.
   const offerTax =
     kind !== 'income' &&
@@ -276,6 +283,9 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       goalId,
       taxSection,
       tags: JSON.stringify(tags),
+      odometer,
+      litres,
+      vehicle,
       splitCustom,
       // The guard compares plain values, so the share rows go in as one string.
       splitDrafts: JSON.stringify(splitDrafts),
@@ -342,6 +352,10 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       taxSection: offerTax ? taxSection : null,
       // null, not [], when there are none: absent and empty read the same everywhere.
       tags: tags.length > 0 ? tags : null,
+      // Lesson 52: only a petrol entry keeps a reading; switching the category drops it.
+      odometer: isFuelEntry && Number(odometer) > 0 ? Number(odometer) : null,
+      litres: isFuelEntry && Number(litres) > 0 ? Math.round(Number(litres) * 100) / 100 : null,
+      vehicle: isFuelEntry && vehicle.trim() ? vehicle.trim() : null,
     };
   }
 
@@ -540,6 +554,17 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       {isSetAside ? <GoalPicker value={goalId} onChange={setGoalId} /> : null}
       {/* Lesson 48: counts towards 80C / 80D / NPS on the Tax saving screen. */}
       {offerTax ? <TaxSectionPicker value={taxSection} onChange={setTaxSection} /> : null}
+      {/* Lesson 52: the odometer turns petrol entries into mileage and cost per km. */}
+      {isFuelEntry ? (
+        <FuelFields
+          odometer={odometer}
+          litres={litres}
+          vehicle={vehicle}
+          onOdometer={setOdometer}
+          onLitres={setLitres}
+          onVehicle={setVehicle}
+        />
+      ) : null}
       {/* Lesson 49: a trip, a wedding: totals across categories on Settings › Tags & events. */}
       <TagEditor value={tags} onChange={setTags} />
       {/* Lesson 38: who else this bill was for. Removing the last person closes the card. */}
