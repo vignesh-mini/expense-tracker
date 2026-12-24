@@ -22,6 +22,7 @@ import {
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
+import { TAX_SECTIONS, type TaxSection } from '@/features/tax/tax';
 import { getDb } from '@/services/firebase';
 import { deleteInBatches } from '@/services/firestoreBatch';
 import { queued } from '@/services/writes';
@@ -72,6 +73,7 @@ function toTransaction(snapshot: QueryDocumentSnapshot<DocumentData>): Transacti
     settledWith: typeof data.settledWith === 'string' && data.settledWith.trim() ? data.settledWith : null,
     smsRef: typeof data.smsRef === 'string' && data.smsRef ? data.smsRef : null,
     smsPayee: typeof data.smsPayee === 'string' && data.smsPayee ? data.smsPayee : null,
+    taxSection: (TAX_SECTIONS as readonly string[]).includes(data.taxSection) ? (data.taxSection as TaxSection) : null,
     title: String(data.title ?? ''),
     amount: Number(data.amount ?? 0),
     category: (data.category ?? 'other') as ExpenseCategory,

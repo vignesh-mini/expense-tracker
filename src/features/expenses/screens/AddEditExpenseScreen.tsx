@@ -16,6 +16,8 @@ import { AccountPicker } from '@/features/accounts/components/AccountPicker';
 import { isLiability, selectAccountBalances, type AccountBalance } from '@/features/accounts/selectors';
 import { NewCategoryPanel } from '@/features/categories/components/NewCategoryPanel';
 import { GoalPicker } from '@/features/goals/components/GoalPicker';
+import { TaxSectionPicker } from '@/features/tax/components/TaxSectionPicker';
+import { suggestTaxSection, TAX_CATEGORIES, type TaxSection } from '@/features/tax/tax';
 import {
   getCategoryMeta,
   selectIncomeOptions,
@@ -212,6 +214,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       (!expenseId && route.params?.split ? [{ name: '', amount: '' }] : []),
   );
   const [splitCustom, setSplitCustom] = useState(Boolean(existing?.split?.length));
+  // Lesson 48: the tax-saving section this entry counts towards, if any.
+  const [taxSection, setTaxSection] = useState<TaxSection | null>(existing?.taxSection ?? null);
   const [errors, setErrors] = useState<FieldErrors>({});
   // Lesson 39: entries you make often, for a NEW plain entry only (not an edit, a loan payment, a
   // rule's entry, a card bill or a goal's "Add money", which all come with their own values).
@@ -242,6 +246,13 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const isSetAside = (kind === 'expense' && SET_ASIDE_CATEGORIES.has(expenseCategory)) || kind === 'transfer';
   // Only spending can be split: not income, a transfer, money set aside, or a loan payment.
   const canSplit = kind === 'expense' && !isSetAside && !loan;
+  // Lesson 48: offer the tax tag where it is likely (PPF, LIC, health insurance...), never on a tea.
+  const offerTax =
+    kind !== 'income' &&
+    (kind === 'transfer' ||
+      TAX_CATEGORIES.has(expenseCategory) ||
+      suggestTaxSection(title) !== null ||
+      taxSection !== null);
 
   // What the form opened with versus what it holds now: any difference makes it "dirty" and Back
   // asks first. The WHOLE draft is compared (release audit M13); the first version only watched the
@@ -257,6 +268,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       accountId,
       toAccountId,
       goalId,
+      taxSection,
       splitCustom,
       // The guard compares plain values, so the share rows go in as one string.
       splitDrafts: JSON.stringify(splitDrafts),
@@ -319,6 +331,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       smsRef: existing?.smsRef ?? smsDraft?.smsRef ?? null,
       // Phase C: the SMS's own payee name, so the next SMS from it learns from this entry.
       smsPayee: existing?.smsPayee ?? smsDraft?.smsPayee ?? null,
+      // Lesson 48: income never counts towards a section (the picker is hidden for it).
+      taxSection: offerTax ? taxSection : null,
     };
   }
 
@@ -515,6 +529,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       ) : null}
       {/* Lesson 21: savings, investments and transfers can count towards a goal. */}
       {isSetAside ? <GoalPicker value={goalId} onChange={setGoalId} /> : null}
+      {/* Lesson 48: counts towards 80C / 80D / NPS on the Tax saving screen. */}
+      {offerTax ? <TaxSectionPicker value={taxSection} onChange={setTaxSection} /> : null}
       {/* Lesson 38: who else this bill was for. Removing the last person closes the card. */}
       {canSplit && splitDrafts.length > 0 ? (
         <SplitEditor

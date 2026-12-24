@@ -152,6 +152,8 @@ export function SettingsScreen() {
         row('recurring', 'repeat-outline', 'Recurring', { value: t.settings.rules(rules.length) }),
         // Lesson 46: every due date of the month in one view.
         row('calendar', 'calendar-outline', undefined, { onPress: () => navigation.navigate('BillCalendar') }),
+        // Lesson 48: 80C / 80D / NPS by financial year.
+        row('tax', 'receipt-outline', 'Tax'),
         row('loans', 'calculator-outline', 'Loans', {
           value: openLoans > 0 ? t.settings.open(openLoans) : t.common.none,
         }),

@@ -7,6 +7,8 @@
  *   = "the type of any element of that readonly array"
  *   = 'food' | 'transport' | ... | 'other'
  */
+import type { TaxSection } from '@/features/tax/tax';
+
 export const EXPENSE_CATEGORIES = [
   'food',
   'transport',
@@ -136,6 +138,11 @@ export interface TransactionInput {
    * even after you rename the entry, so the next SMS from that payee takes YOUR name and category.
    */
   smsPayee?: string | null;
+  /**
+   * Lesson 48: the tax-saving section this entry counts towards (80C, 80D, 80CCD1B),
+   * picked on the form. OPTIONAL; see features/tax/tax.ts.
+   */
+  taxSection?: TaxSection | null;
 }
 
 /** What is stored in Firestore and in Redux: the input plus server-side fields. */

@@ -406,6 +406,7 @@ export const en = {
       smsImport: ['Add from bank SMS', 'Paste an SMS, get a ready entry'],
       reports: ['Reports & export', 'Trends and CSV export'],
       calendar: ['Bill calendar', 'Every due date of the month'],
+      tax: ['Tax saving', '80C, 80D and NPS by financial year'],
       review: ['Month review', 'Last month against the one before'],
       netWorth: ['Net worth history', 'Month by month'],
       household: ['Household', 'Share your ledger with family'],
@@ -542,6 +543,7 @@ export const en = {
     review: 'Month review',
     netWorth: 'Net worth',
     calendar: 'Bill calendar',
+    tax: 'Tax saving',
   },
   accountsScreen: {
     netWorth: 'Net worth',
@@ -744,6 +746,34 @@ export const en = {
     alertPace: (category: string, percent: number) =>
       `${category} is ${percent}% above what you usually spend by this day of the month`,
     alertBig: (title: string, amount: string, typical: string) => `${title}: ${amount}, usually about ${typical}`,
+  },
+  // Lesson 48: tax saving under the old regime.
+  tax: {
+    pickerLabel: 'Tax saving',
+    sections: { '80C': '80C', '80D': '80D', '80CCD1B': 'NPS 80CCD(1B)' },
+    sectionHint: {
+      '80C': 'PPF, ELSS, LIC, EPF, NSC, tuition, home-loan principal',
+      '80D': 'Health insurance for you and your family',
+      '80CCD1B': 'NPS, on top of 80C',
+    },
+    year: (label: string) => `FY ${label}`,
+    previous: 'Previous year',
+    next: 'Next year',
+    heroLabel: 'Can still lower your tax this year',
+    heroMeta: (days: number) => `${days} ${days === 1 ? 'day' : 'days'} left to invest, until 31 March`,
+    heroPast: 'This financial year is over',
+    of: (total: string, limit: string) => `${total} of ${limit}`,
+    full: 'Limit reached',
+    room: (amount: string) => `${amount} more counts`,
+    noEntries: 'Nothing tagged yet. Pick Tax saving on an entry to count it here.',
+    suggestTitle: 'Looks tax-saving',
+    suggestIntro: 'Untagged entries whose name sounds like one. Tag them to count.',
+    tag: (section: string) => `Tag ${section}`,
+    tagged: 'Tagged',
+    regimeNote:
+      "Only the old tax regime allows these; the new regime (the default) does not. 80D is higher for senior citizens and for parents' policies. The app adds up what you put in, not the tax it saves.",
+    reminderTitle: '80C before 31 March',
+    reminderBody: (amount: string) => `${amount} more in 80C can still lower your tax this year`,
   },
   categoriesScreen: {
     addLabel: 'Add category',

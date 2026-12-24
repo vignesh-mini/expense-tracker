@@ -96,6 +96,7 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 45. [Net worth history](docs/45-net-worth-history.md): every month end worked out again from the entries and loans, never snapshotted, drawn by a hand-made line chart that can go below zero
 46. [Bill calendar](docs/46-bill-calendar.md): rules, loan EMIs, card bills, yearly expenses and likely subscriptions placed on one month grid, from the modules that already own them
 47. [Unusual spending](docs/47-unusual-spending.md): a category running ahead of the same days in past months, or one entry far above its median, flagged on Insights and in the bell only when new
+48. [Tax saving](docs/48-tax-saving.md): an optional 80C / 80D / NPS tag on entries, each section filled towards its limit by financial year, suggestions to tag, and a 1 March nudge
 41. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Release

@@ -22,6 +22,8 @@ import { cardReminders } from '@/features/accounts/cardCycle';
 import { selectCardCycles } from '@/features/accounts/selectors';
 import { currentStrings } from '@/i18n';
 import { nextReviewDay } from '@/features/review/monthReview';
+import { selectTaxSummary } from '@/features/tax/selectors';
+import { financialYear, taxReminder } from '@/features/tax/tax';
 import { cancelAllReminders, scheduleReminder } from '@/services/notifications';
 import { formatCurrency, formatDateShort, formatMonth, todayISO } from '@/utils/format';
 import * as recurringService from './recurringService';
@@ -57,6 +59,9 @@ export function useRecurringProcessor(): void {
   // any bill (most of them) does not cancel and reschedule every reminder.
   const cards = useAppSelector((state) => selectCardCycles(state, today));
   const hasEntries = transactions.length > 0;
+  // Lesson 48: "80C before 31 March" on 1 March while 80C has room, as a string for the same reason as cardKey.
+  const taxSummary = useAppSelector((state) => selectTaxSummary(state, financialYear(today).start, today));
+  const taxKey = useMemo(() => JSON.stringify(taxReminder(taxSummary, today)), [taxSummary, today]);
   const cardKey = useMemo(() => JSON.stringify(cardReminders(cards, today)), [cards, today]);
 
   useEffect(() => {
@@ -119,10 +124,19 @@ export function useRecurringProcessor(): void {
           t.review.reminderBody,
           new Date(`${reviewDay}T${String(REMINDER_HOUR).padStart(2, '0')}:00:00`),
         );
+        if (cancelled) return;
+      }
+      const tax = JSON.parse(taxKey) as ReturnType<typeof taxReminder>;
+      if (tax) {
+        await scheduleReminder(
+          t.tax.reminderTitle,
+          t.tax.reminderBody(formatCurrency(tax.room)),
+          new Date(`${tax.date}T${String(REMINDER_HOUR).padStart(2, '0')}:00:00`),
+        );
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [rules, status, today, cardKey, hasEntries]);
+  }, [rules, status, today, cardKey, hasEntries, taxKey]);
 }

@@ -30,6 +30,7 @@ First release on Google Play. The items that were under Unreleased during develo
 - Entries saved offline show "Not synced" until the server confirms them.
 - Backups include the categories you removed.
 - Over-the-air updates: Settings › Check for updates.
+- Tax saving (Settings › Money): tag PPF, ELSS, LIC, health insurance or NPS entries with 80C, 80D or 80CCD(1B) and see each section filled towards its limit for the financial year, with untagged look-alikes to tag in one tap and a reminder on 1 March.
 - Unusual spending: when a category runs well ahead of what you usually spend by the same day of the month, or one entry is far above that category's usual amount, Insights shows it and the bell tells you once.
 - Bill calendar (Home › Upcoming › Calendar, or Settings): every due date of the month on one grid (recurring entries, loan EMIs, card bills, yearly expenses, likely subscriptions) with what is still to pay and what falls in the next 7 days.
 - Bank SMS learns: an SMS payee you renamed once keeps your name and category next time; a card bill's two SMS (the bank's and the card's) become one transfer; when the SMS shows the bank balance and the app disagrees, Fix balance lines them up.
