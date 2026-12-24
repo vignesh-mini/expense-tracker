@@ -718,6 +718,16 @@ export const ta: Strings = {
     estimate: 'இதுவரை',
     dayLabel: (date: string, n: number) => (n === 0 ? date : `${date}, ${n} கட்டணம்`),
   },
+  anomalies: {
+    title: 'இந்த மாதம் வழக்கத்துக்கு மாறாக',
+    paceCaption: (spent: string, usual: string) => `இதுவரை ${spent} · வழக்கமாக இந்நேரம் ${usual}`,
+    bigCaption: (category: string, typical: string) => `${category} · வழக்கமாக சுமார் ${typical}`,
+    above: (percent: number) => `+${percent}%`,
+    alertTitle: 'வழக்கத்துக்கு மாறான செலவு',
+    alertPace: (category: string, percent: number) =>
+      `மாதத்தின் இந்த நாள் வரை வழக்கமாகச் செலவழிப்பதை விட ${category} ${percent}% அதிகம்`,
+    alertBig: (title: string, amount: string, typical: string) => `${title}: ${amount}, வழக்கமாக சுமார் ${typical}`,
+  },
   categoriesScreen: {
     addLabel: 'வகை சேர்',
     removed: (label: string) => `${label} நீக்கப்பட்டது`,

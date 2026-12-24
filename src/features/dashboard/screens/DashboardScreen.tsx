@@ -7,6 +7,7 @@ import { useAppSelector } from '@/app/hooks';
 import { selectExpensesLoading } from '@/app/loadingSelectors';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { ListRow } from '@/components/ListRow';
 import { BarChart, type BarChartPoint } from '@/components/charts/BarChart';
 import { isDayTick } from '@/components/charts/scale';
 import { Screen } from '@/components/Screen';
@@ -47,7 +48,12 @@ import {
 import { CashFlowCard } from '../components/CashFlowCard';
 import { PeriodHeader, type Period } from '../components/PeriodHeader';
 import { StatTile } from '../components/StatTile';
+import { getCategoryMeta, selectCategoryMetaMap } from '@/features/categories/selectors';
+import { categoryFill } from '@/features/expenses/categories';
 import { useT } from '@/i18n';
+import type { Anomaly } from '../anomalies';
+import { anomalyCaption, anomalyTitle } from '../anomalyText';
+import { selectSpendingAnomalies } from '../selectors';
 
 /**
  * Insights (the "Dashboard" route; Fresh Light spec 9.2). Top to bottom:
@@ -86,6 +92,9 @@ export function DashboardScreen() {
   const hasBudget = useAppSelector(selectHasBudget);
   const monthFlow = useAppSelector((state) => selectMonthCashFlow(state, month));
   const monthIncomeByCategory = useAppSelector((state) => selectMonthIncomeByCategory(state, month));
+  // Lesson 47: what looks unusual so far; only meaningful for the month that is still running.
+  const anomalies = useAppSelector((state) => selectSpendingAnomalies(state, todayISO()));
+  const metaMap = useAppSelector(selectCategoryMetaMap);
 
   // ----- year data -----
   const yearTotal = useAppSelector((state) => selectYearTotal(state, year));
@@ -141,6 +150,11 @@ export function DashboardScreen() {
     setPeriod(next);
   };
   const openBudget = () => navigation.navigate('Budget');
+  // A category's pace opens its entries this month; a big entry opens the entry itself.
+  const openAnomaly = (anomaly: Anomaly) =>
+    anomaly.kind === 'pace'
+      ? navigation.navigate('CategoryExpenses', { category: anomaly.category, period: month })
+      : navigation.navigate('AddEditExpense', { expenseId: anomaly.transaction.id });
   const addIncome = () => navigation.navigate('AddEditExpense', { kind: 'income' });
   // The row knows its category, the screen knows the period: together they are the params.
   const openCategory = (category: string) =>
@@ -174,6 +188,35 @@ export function DashboardScreen() {
       <View style={styles.top}>{header}</View>
 
       {isMonth ? <BudgetAlertBanner alerts={alerts} onPress={openBudget} /> : null}
+
+      {isMonth && isCurrentPeriod && anomalies.length > 0 ? (
+        <Card title={t.anomalies.title} tone="warning">
+          {anomalies.map((anomaly, index) => {
+            const meta = getCategoryMeta(
+              metaMap,
+              anomaly.kind === 'pace' ? anomaly.category : anomaly.transaction.category,
+            );
+            return (
+              <ListRow
+                key={anomaly.key}
+                first={index === 0}
+                icon={anomaly.kind === 'pace' ? meta.icon : 'flame-outline'}
+                color={meta.color}
+                tint={categoryFill(meta)}
+                title={anomalyTitle(anomaly, metaMap)}
+                caption={anomalyCaption(t, anomaly, metaMap)}
+                value={
+                  anomaly.kind === 'pace'
+                    ? t.anomalies.above(anomaly.percentAbove)
+                    : formatCurrency(anomaly.transaction.amount)
+                }
+                valueTone="danger"
+                onPress={() => openAnomaly(anomaly)}
+              />
+            );
+          })}
+        </Card>
+      ) : null}
 
       <CashFlowCard flow={flow} onAddIncome={addIncome} />
 

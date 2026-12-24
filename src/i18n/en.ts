@@ -734,6 +734,17 @@ export const en = {
     estimate: 'so far',
     dayLabel: (date: string, n: number) => (n === 0 ? date : `${date}, ${n} ${n === 1 ? 'due' : 'dues'}`),
   },
+  // Lesson 47: unusual spending.
+  anomalies: {
+    title: 'Unusual this month',
+    paceCaption: (spent: string, usual: string) => `${spent} so far · usually ${usual} by now`,
+    bigCaption: (category: string, typical: string) => `${category} · usually about ${typical}`,
+    above: (percent: number) => `+${percent}%`,
+    alertTitle: 'Unusual spending',
+    alertPace: (category: string, percent: number) =>
+      `${category} is ${percent}% above what you usually spend by this day of the month`,
+    alertBig: (title: string, amount: string, typical: string) => `${title}: ${amount}, usually about ${typical}`,
+  },
   categoriesScreen: {
     addLabel: 'Add category',
     removed: (label: string) => `${label} removed`,

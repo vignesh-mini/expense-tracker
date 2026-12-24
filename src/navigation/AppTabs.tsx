@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useBankSms } from '@/features/sms/useBankSms';
 import { useAccountsLoader } from '@/features/accounts/useAccountsLoader';
 import { useBudgetAlerts } from '@/features/budgets/useBudgetAlerts';
+import { useSpendingAlerts } from '@/features/dashboard/useSpendingAlerts';
 import { HomeScreen } from '@/features/home/screens/HomeScreen';
 import { useExpensesLoader } from '@/features/expenses/useExpensesLoader';
 import { useGoalsLoader } from '@/features/goals/useGoalsLoader';
@@ -31,6 +32,7 @@ export function AppTabs() {
   useHouseholdLoader();
   useExpensesLoader();
   useBudgetAlerts();
+  useSpendingAlerts();
   useCategoriesLoader();
   useAccountsLoader();
   useNotificationsSync();

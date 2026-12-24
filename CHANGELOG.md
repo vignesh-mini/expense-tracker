@@ -30,6 +30,7 @@ First release on Google Play. The items that were under Unreleased during develo
 - Entries saved offline show "Not synced" until the server confirms them.
 - Backups include the categories you removed.
 - Over-the-air updates: Settings › Check for updates.
+- Unusual spending: when a category runs well ahead of what you usually spend by the same day of the month, or one entry is far above that category's usual amount, Insights shows it and the bell tells you once.
 - Bill calendar (Home › Upcoming › Calendar, or Settings): every due date of the month on one grid (recurring entries, loan EMIs, card bills, yearly expenses, likely subscriptions) with what is still to pay and what falls in the next 7 days.
 - Bank SMS learns: an SMS payee you renamed once keeps your name and category next time; a card bill's two SMS (the bank's and the card's) become one transfer; when the SMS shows the bank balance and the app disagrees, Fix balance lines them up.
 - Net worth history (Accounts › Net worth history): net worth at every month end as a line chart and a list, worked out from your entries and loans, for the last 12 months or all of them.
