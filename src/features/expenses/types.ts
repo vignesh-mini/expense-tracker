@@ -155,6 +155,11 @@ export interface TransactionInput {
   odometer?: number | null;
   litres?: number | null;
   vehicle?: string | null;
+  /**
+   * Lesson 54: the investment holding this money went into (an investment/savings expense)
+   * or came out of (income: a redemption, a dividend). OPTIONAL; see features/investments.
+   */
+  holdingId?: string | null;
 }
 
 /** What is stored in Firestore and in Redux: the input plus server-side fields. */

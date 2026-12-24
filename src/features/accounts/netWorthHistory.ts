@@ -15,6 +15,8 @@
  */
 import type { Transaction } from '@/features/expenses/types';
 import { accrue } from '@/features/loans/math';
+import { holdingsAtCost } from '@/features/investments/math';
+import type { Holding } from '@/features/investments/types';
 import type { Loan } from '@/features/loans/types';
 import { datesOfMonth, shiftMonth } from '@/utils/format';
 import { round2, sumMoney } from '@/utils/money';
@@ -28,6 +30,8 @@ export interface NetWorthPoint {
   accounts: number;
   owed: number;
   lent: number;
+  /** lesson 54: open investments, at cost for past months and at the typed value today */
+  investments: number;
   netWorth: number;
   /** netWorth − the previous point's; null for the first point */
   change: number | null;
@@ -41,6 +45,13 @@ export interface NetWorthHistoryInput {
   today: string;
   /** how many months to show at most; null = since the first entry */
   months: number | null;
+  /** lesson 54: OPTIONAL; without it there are no investments in the history */
+  holdings?: {
+    items: readonly Holding[];
+    entriesByHolding: ReadonlyMap<string, readonly Transaction[]>;
+    /** the portfolio's typed value now, for the last point (so it equals Home's net worth) */
+    todayValue: number;
+  };
 }
 
 /**
@@ -91,7 +102,13 @@ export function netWorthHistory(input: NetWorthHistoryInput): NetWorthPoint[] {
     }
     owed = round2(owed);
     lent = round2(lent);
-    const netWorth = round2(accountsTotal - owed + lent);
+    // Past market values were never typed, so earlier months count investments at cost.
+    const investments = !input.holdings
+      ? 0
+      : month === current
+        ? input.holdings.todayValue
+        : holdingsAtCost(input.holdings.items, input.holdings.entriesByHolding, date);
+    const netWorth = round2(accountsTotal - owed + lent + investments);
     const previous = points.at(-1);
     points.push({
       month,
@@ -99,6 +116,7 @@ export function netWorthHistory(input: NetWorthHistoryInput): NetWorthPoint[] {
       accounts: accountsTotal,
       owed,
       lent,
+      investments,
       netWorth,
       change: previous ? round2(netWorth - previous.netWorth) : null,
     });

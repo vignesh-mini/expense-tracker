@@ -19,6 +19,8 @@ import { GoalPicker } from '@/features/goals/components/GoalPicker';
 import { TaxSectionPicker } from '@/features/tax/components/TaxSectionPicker';
 import { TagEditor } from '@/features/tags/components/TagEditor';
 import { FuelFields } from '@/features/fuel/components/FuelFields';
+import { HoldingPicker } from '@/features/investments/components/HoldingPicker';
+import { selectOpenHoldings } from '@/features/investments/selectors';
 import { FUEL_CATEGORY } from '@/features/fuel/fuel';
 import { suggestTaxSection, TAX_CATEGORIES, type TaxSection } from '@/features/tax/tax';
 import {
@@ -189,6 +191,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const toast = useToast();
 
   const presetGoalId = expenseId ? null : (route.params?.goalId ?? null);
+  // Lesson 54: "Add money" on an investment opens an investment entry already tagged with it.
+  const presetHoldingId = expenseId ? null : (route.params?.holdingId ?? null);
   const [kind, setKind] = useState<TransactionKind>(seed?.kind ?? route.params?.kind ?? 'expense');
   // Keep inputs as strings while typing; convert to numbers only on submit.
   const [title, setTitle] = useState(seed?.title ?? '');
@@ -196,7 +200,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   // One category state per kind, so switching Expense -> Income -> Expense keeps the choice.
   const [expenseCategory, setExpenseCategory] = useState<ExpenseCategory>(
     // Opened from a goal's "Add money": a savings entry, already tagged (lesson 29).
-    seed?.kind === 'expense' ? seed.category : presetGoalId ? 'savings' : 'food',
+    seed?.kind === 'expense' ? seed.category : presetGoalId ? 'savings' : presetHoldingId ? 'investment' : 'food',
   );
   const [incomeCategory, setIncomeCategory] = useState<ExpenseCategory>(
     seed?.kind === 'income' ? seed.category : 'salary',
@@ -225,6 +229,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   const [odometer, setOdometer] = useState(existing?.odometer ? String(existing.odometer) : '');
   const [litres, setLitres] = useState(existing?.litres ? String(existing.litres) : '');
   const [vehicle, setVehicle] = useState(existing?.vehicle ?? '');
+  const [holdingId, setHoldingId] = useState<string | null>(existing?.holdingId ?? presetHoldingId);
+  const openHoldings = useAppSelector(selectOpenHoldings);
   const [tags, setTags] = useState<string[]>(
     existing?.tags ?? (!expenseId && route.params?.tag ? [route.params.tag] : []),
   );
@@ -259,6 +265,12 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   // Only spending can be split: not income, a transfer, money set aside, or a loan payment.
   const canSplit = kind === 'expense' && !isSetAside && !loan;
   const isFuelEntry = kind === 'expense' && expenseCategory === FUEL_CATEGORY;
+  // Lesson 54: money INTO an investment (an investment or savings expense, never a transfer, so it
+  // is counted once in net worth) or OUT of one (interest or other income: a redemption, a dividend).
+  const offerHolding =
+    (openHoldings.length > 0 || holdingId !== null) &&
+    ((kind === 'expense' && SET_ASIDE_CATEGORIES.has(expenseCategory)) ||
+      (kind === 'income' && (incomeCategory === 'interest' || incomeCategory === 'other_income')));
   // Lesson 48: offer the tax tag where it is likely (PPF, LIC, health insurance...), never on a tea.
   const offerTax =
     kind !== 'income' &&
@@ -286,6 +298,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       odometer,
       litres,
       vehicle,
+      holdingId,
       splitCustom,
       // The guard compares plain values, so the share rows go in as one string.
       splitDrafts: JSON.stringify(splitDrafts),
@@ -356,6 +369,7 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       odometer: isFuelEntry && Number(odometer) > 0 ? Number(odometer) : null,
       litres: isFuelEntry && Number(litres) > 0 ? Math.round(Number(litres) * 100) / 100 : null,
       vehicle: isFuelEntry && vehicle.trim() ? vehicle.trim() : null,
+      holdingId: offerHolding ? holdingId : null,
     };
   }
 
@@ -552,6 +566,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       ) : null}
       {/* Lesson 21: savings, investments and transfers can count towards a goal. */}
       {isSetAside ? <GoalPicker value={goalId} onChange={setGoalId} /> : null}
+      {/* Lesson 54: which investment this money went into or came out of. */}
+      {offerHolding ? <HoldingPicker value={holdingId} onChange={setHoldingId} /> : null}
       {/* Lesson 48: counts towards 80C / 80D / NPS on the Tax saving screen. */}
       {offerTax ? <TaxSectionPicker value={taxSection} onChange={setTaxSection} /> : null}
       {/* Lesson 52: the odometer turns petrol entries into mileage and cost per km. */}

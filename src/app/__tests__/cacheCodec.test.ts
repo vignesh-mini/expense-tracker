@@ -15,6 +15,7 @@ const empty: CachedData = {
   recurring: [],
   loans: [],
   goals: [],
+  holdings: [],
   categories: [],
   hiddenCategories: [],
   budget,
@@ -27,6 +28,7 @@ function slices(overrides: Partial<CacheSlices> = {}): CacheSlices {
     recurring: { items: [], status: 'succeeded' },
     loans: { items: [], status: 'succeeded' },
     goals: { items: [], status: 'succeeded' },
+    holdings: { items: [], status: 'succeeded' },
     categories: { items: [], hidden: [], status: 'succeeded' },
     budget: { budget, status: 'succeeded' },
     ...overrides,
@@ -50,6 +52,12 @@ describe('encodeCache / decodeCache', () => {
     const { hiddenCategories: _dropped, ...older } = empty;
     const raw = JSON.stringify({ version: 1, uid: 'u1', savedAt: '', data: older });
     expect(decodeCache(raw, 'u1')?.hiddenCategories).toEqual([]);
+  });
+
+  it('reads a cache written before holdings existed (lesson 54) as "no holdings"', () => {
+    const { holdings: _dropped, ...older } = empty;
+    const raw = JSON.stringify({ version: 1, uid: 'u1', savedAt: '', data: older });
+    expect(decodeCache(raw, 'u1')?.holdings).toEqual([]);
   });
 });
 

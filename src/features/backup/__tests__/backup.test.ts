@@ -24,6 +24,7 @@ const data: BackupData = {
   recurring: [],
   loans: [],
   goals: [],
+  holdings: [],
   categories: [],
   hiddenCategories: ['petrol'],
   budget: { monthlyLimit: 30000, categoryLimits: { food: 5000 } },
@@ -41,6 +42,14 @@ describe('buildBackup / serializeBackup / parseBackup', () => {
     const { hiddenCategories: _dropped, ...older } = data;
     const outcome = parseBackup(JSON.stringify({ app: 'kanaku-vazhaku', version: 1, exportedAt: '', data: older }));
     expect(outcome.ok && outcome.backup.data.hiddenCategories).toEqual([]);
+  });
+
+  it('reads a file from before investments (lesson 54) as "no holdings", but still refuses a missing goals list', () => {
+    const { holdings: _dropped, ...older } = data;
+    const outcome = parseBackup(JSON.stringify(buildBackup(older as typeof data, '')));
+    expect(outcome.ok && outcome.backup.data.holdings).toEqual([]);
+    const { goals: _gone, ...broken } = data;
+    expect(parseBackup(JSON.stringify(buildBackup(broken as typeof data, ''))).ok).toBe(false);
   });
 
   it('refuses files that are not ours, or from the future', () => {
@@ -79,6 +88,7 @@ describe('planRestore', () => {
       recurring: [],
       loans: [],
       goals: [],
+      holdings: [],
       categories: [],
     });
     expect(plan.lines.find((line) => line.key === 'transactions')).toMatchObject({ add: 1, replace: 1 });

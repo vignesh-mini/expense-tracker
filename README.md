@@ -102,6 +102,7 @@ The `docs/` folder is a course. Read it in order; each lesson points at the exac
 51. [Quick add by text](docs/51-quick-add.md): "tea 20 cash" on Home, parsed into amount, account, day and a learned category, previewed before Save
 52. [Fuel log](docs/52-fuel-log.md): odometer, litres and vehicle on petrol entries; mileage and cost per km by the full-tank method, per vehicle
 53. [Year in review](docs/53-year-in-review.md): the month review's yearly sibling: the year against the one before, standout months, categories and net worth, offered in January
+54. [Investments](docs/54-investments.md): a new `holdings` collection taken through rules, live data, cache, backup and account deletion; invested and gain derived from tagged entries, the typed value counted in net worth
 41. [Exercises](docs/09-exercises.md): graded practice tasks to extend the app yourself
 
 ## Release

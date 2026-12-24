@@ -4,6 +4,7 @@ import { selectBudget } from '@/features/budgets/budgetSlice';
 import { selectCustomCategories, selectHiddenCategories } from '@/features/categories/categoriesSlice';
 import { selectExpenseItems } from '@/features/expenses/expensesSlice';
 import { selectGoals } from '@/features/goals/goalsSlice';
+import { selectHoldings } from '@/features/investments/investmentsSlice';
 import { selectLoans } from '@/features/loans/loansSlice';
 import { selectRecurringRules } from '@/features/recurring/recurringSlice';
 import type { BackupCollection, BackupData } from './backup';
@@ -16,16 +17,18 @@ export const selectBackupData = createSelector(
     selectRecurringRules,
     selectLoans,
     selectGoals,
+    selectHoldings,
     selectCustomCategories,
     selectHiddenCategories,
     selectBudget,
   ],
-  (transactions, accounts, recurring, loans, goals, categories, hiddenCategories, budget): BackupData => ({
+  (transactions, accounts, recurring, loans, goals, holdings, categories, hiddenCategories, budget): BackupData => ({
     transactions,
     accounts,
     recurring,
     loans,
     goals,
+    holdings,
     categories,
     hiddenCategories,
     budget,
@@ -39,5 +42,6 @@ export const selectExistingIds = createSelector([selectBackupData], (data): { [K
   recurring: data.recurring.map((item) => item.id),
   loans: data.loans.map((item) => item.id),
   goals: data.goals.map((item) => item.id),
+  holdings: data.holdings.map((item) => item.id),
   categories: data.categories.map((item) => item.id),
 }));

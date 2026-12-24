@@ -10,6 +10,7 @@ rules_version = '2';
 //
 // Data layout:  users/{userId}/expenses/{expenseId}     one document per transaction (expense, income, transfer)
 //               users/{userId}/accounts/{accountId}     one document per account
+//               users/{userId}/holdings/{holdingId}     lesson 54: one document per investment
 //               users/{userId}/recurring/{ruleId}       one document per recurring rule
 //               users/{userId}/loans/{loanId}           one document per loan
 //               users/{userId}/goals/{goalId}           one document per savings goal
@@ -71,6 +72,11 @@ service cloud.firestore {
 
     // Lesson 21: savings goals, one document each; contributions are transactions with a goalId.
     match /users/{userId}/goals/{goalId} {
+      allow read, write: if canUse(userId);
+    }
+
+    // Lesson 54: investment holdings, one document each; money in/out are transactions with a holdingId.
+    match /users/{userId}/holdings/{holdingId} {
       allow read, write: if canUse(userId);
     }
 

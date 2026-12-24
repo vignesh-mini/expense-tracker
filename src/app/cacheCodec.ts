@@ -13,6 +13,7 @@ import type { Budget } from '@/features/budgets/types';
 import type { CustomCategory } from '@/features/categories/types';
 import type { Transaction } from '@/features/expenses/types';
 import type { Goal } from '@/features/goals/types';
+import type { Holding } from '@/features/investments/types';
 import type { Loan } from '@/features/loans/types';
 import type { RecurringRule } from '@/features/recurring/types';
 
@@ -24,6 +25,8 @@ export interface CachedData {
   recurring: RecurringRule[];
   loans: Loan[];
   goals: Goal[];
+  /** lesson 54; added after version 1, so decode defaults it to [] */
+  holdings: Holding[];
   categories: CustomCategory[];
   /** category ids removed from the pickers; added after version 1, so decode defaults it to [] */
   hiddenCategories: string[];
@@ -47,6 +50,7 @@ export interface CacheSlices {
   recurring: { items: RecurringRule[]; status: LoadStatus };
   loans: { items: Loan[]; status: LoadStatus };
   goals: { items: Goal[]; status: LoadStatus };
+  holdings: { items: Holding[]; status: LoadStatus };
   categories: { items: CustomCategory[]; hidden: string[]; status: LoadStatus };
   budget: { budget: Budget; status: LoadStatus };
 }
@@ -65,6 +69,7 @@ export function pickCacheData(state: CacheSlices, previous: CachedData | null): 
     recurring: keep('recurring', state.recurring.status, state.recurring.items),
     loans: keep('loans', state.loans.status, state.loans.items),
     goals: keep('goals', state.goals.status, state.goals.items),
+    holdings: keep('holdings', state.holdings.status, state.holdings.items),
     categories: keep('categories', state.categories.status, state.categories.items),
     hiddenCategories: keep('hiddenCategories', state.categories.status, state.categories.hidden),
     budget: keep('budget', state.budget.status, state.budget.budget),
@@ -96,8 +101,12 @@ export function decodeCache(raw: string | null, uid: string): CachedData | null 
     if (!lists.every((key) => Array.isArray(data[key])) || typeof data.budget !== 'object' || !data.budget) {
       return null;
     }
-    // An older cache has no hiddenCategories: everything shown, not a reason to throw the cache away.
-    return { ...data, hiddenCategories: Array.isArray(data.hiddenCategories) ? data.hiddenCategories : [] };
+    // An older cache has no hiddenCategories or holdings: empty, not a reason to throw the cache away.
+    return {
+      ...data,
+      hiddenCategories: Array.isArray(data.hiddenCategories) ? data.hiddenCategories : [],
+      holdings: Array.isArray(data.holdings) ? data.holdings : [],
+    };
   } catch {
     return null;
   }

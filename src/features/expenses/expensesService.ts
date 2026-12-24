@@ -86,6 +86,7 @@ function toTransaction(snapshot: QueryDocumentSnapshot<DocumentData>): Transacti
     odometer: typeof data.odometer === 'number' && data.odometer > 0 ? data.odometer : null,
     litres: typeof data.litres === 'number' && data.litres > 0 ? data.litres : null,
     vehicle: typeof data.vehicle === 'string' && data.vehicle.trim() ? data.vehicle : null,
+    holdingId: typeof data.holdingId === 'string' && data.holdingId ? data.holdingId : null,
     title: String(data.title ?? ''),
     amount: Number(data.amount ?? 0),
     category: (data.category ?? 'other') as ExpenseCategory,

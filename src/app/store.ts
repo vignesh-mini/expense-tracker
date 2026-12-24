@@ -19,6 +19,7 @@ import budgetReducer from '@/features/budgets/budgetSlice';
 import categoriesReducer from '@/features/categories/categoriesSlice';
 import expensesReducer from '@/features/expenses/expensesSlice';
 import goalsReducer from '@/features/goals/goalsSlice';
+import holdingsReducer from '@/features/investments/investmentsSlice';
 import householdReducer from '@/features/household/householdSlice';
 import languageReducer from '@/i18n/languageSlice';
 import loansReducer from '@/features/loans/loansSlice';
@@ -51,6 +52,8 @@ export const rootReducer = combineReducers({
   loans: loansReducer,
   //   state.goals -> managed by goalsSlice (lesson 21)
   goals: goalsReducer,
+  //   state.holdings -> investments, live from users/{uid}/holdings (lesson 54)
+  holdings: holdingsReducer,
   //   state.household -> managed by householdSlice (lesson 25): which ledger is shown, who shares it
   household: householdReducer,
   //   state.profile -> managed by profileSlice (lesson 27): the user's photo

@@ -23,7 +23,7 @@ export type FirestorePath = [string, ...string[]];
  * FIRST: the recurring processor (lesson 18) re-creates a due entry the moment
  * it sees one missing, so the rules must be gone before the transactions are.
  */
-export const USER_COLLECTIONS = ['recurring', 'expenses', 'accounts', 'loans', 'goals'] as const;
+export const USER_COLLECTIONS = ['recurring', 'expenses', 'accounts', 'loans', 'goals', 'holdings'] as const;
 
 /** The fixed-id documents under users/{uid}/settings. */
 export const SETTINGS_DOCUMENTS = ['budget', 'categories', 'household', 'profile'] as const;

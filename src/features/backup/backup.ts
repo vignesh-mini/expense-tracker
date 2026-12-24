@@ -13,6 +13,7 @@ import type { Budget } from '@/features/budgets/types';
 import type { CustomCategory } from '@/features/categories/types';
 import type { Transaction } from '@/features/expenses/types';
 import type { Goal } from '@/features/goals/types';
+import type { Holding } from '@/features/investments/types';
 import type { Loan } from '@/features/loans/types';
 import type { RecurringRule } from '@/features/recurring/types';
 import { currentStrings } from '@/i18n/locale';
@@ -31,6 +32,8 @@ export interface BackupData {
   recurring: RecurringRule[];
   loans: Loan[];
   goals: Goal[];
+  /** lesson 54; older files have none (see OPTIONAL_LISTS) */
+  holdings: Holding[];
   categories: CustomCategory[];
   /**
    * Category ids removed from the pickers (Manage categories). Added after version 1 shipped,
@@ -56,8 +59,15 @@ export const BACKUP_COLLECTIONS: { key: BackupCollection }[] = [
   { key: 'recurring' },
   { key: 'loans' },
   { key: 'goals' },
+  { key: 'holdings' },
   { key: 'categories' },
 ];
+
+/**
+ * Lists added after version 1 shipped. A file without one is an older backup, not a broken one:
+ * the list reads as empty and the version stays 1 (the same rule as hiddenCategories).
+ */
+const OPTIONAL_LISTS: ReadonlySet<BackupCollection> = new Set(['holdings']);
 
 export function buildBackup(data: BackupData, exportedAt: string): Backup {
   return { app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, data };
@@ -88,6 +98,7 @@ const RECORD_CHECKS: Record<BackupCollection, (item: Dict & { id: string }) => b
   recurring: (item) => typeof item.title === 'string' && typeof item.amount === 'number',
   loans: (item) => typeof item.title === 'string',
   goals: (item) => typeof item.title === 'string',
+  holdings: (item) => typeof item.name === 'string',
   categories: (item) => typeof item.name === 'string',
 };
 
@@ -119,7 +130,7 @@ export function parseBackup(text: string): ParseOutcome {
   const warnings: string[] = [];
   const lists = {} as { [K in BackupCollection]: BackupData[K] };
   for (const { key } of BACKUP_COLLECTIONS) {
-    const raw = data[key];
+    const raw = OPTIONAL_LISTS.has(key) && data[key] === undefined ? [] : data[key];
     if (!Array.isArray(raw)) return { ok: false, reason: t.reasons.noList(t.collections[key]) };
     const kept = raw.filter((item): item is Dict & { id: string } => hasId(item) && RECORD_CHECKS[key](item));
     if (kept.length < raw.length) warnings.push(t.skipped(raw.length - kept.length, raw.length, t.collections[key]));

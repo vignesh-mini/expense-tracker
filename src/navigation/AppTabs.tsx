@@ -6,6 +6,7 @@ import { useSpendingAlerts } from '@/features/dashboard/useSpendingAlerts';
 import { HomeScreen } from '@/features/home/screens/HomeScreen';
 import { useExpensesLoader } from '@/features/expenses/useExpensesLoader';
 import { useGoalsLoader } from '@/features/goals/useGoalsLoader';
+import { useHoldingsLoader } from '@/features/investments/useHoldingsLoader';
 import { useHouseholdLoader } from '@/features/household/useHouseholdLoader';
 import { useLoansLoader } from '@/features/loans/useLoansLoader';
 import { useNotificationsSync } from '@/features/notifications/useNotificationsSync';
@@ -42,6 +43,7 @@ export function AppTabs() {
   useEmergencyTarget();
   useLoansLoader();
   useGoalsLoader();
+  useHoldingsLoader();
   useProfileLoader();
   // Lesson 40: bank SMS waiting on the phone, and opening one from its notification.
   useBankSms();

@@ -44,6 +44,7 @@ const point = (key: string, netWorth: number): NetWorthPoint => ({
   accounts: netWorth,
   owed: 0,
   lent: 0,
+  investments: 0,
   netWorth,
   change: null,
 });

@@ -67,6 +67,13 @@ describe('a ledger', () => {
     await assertSucceeds(as(MEMBER).doc(`users/${OWNER}/settings/budget`).set({ monthlyLimit: 1 }));
   });
 
+  it('opens investment holdings (lesson 54) to the owner and members, never a stranger', async () => {
+    await seedHousehold();
+    await assertSucceeds(as(OWNER).doc(`users/${OWNER}/holdings/h1`).set({ name: 'Index fund', currentValue: 1 }));
+    await assertSucceeds(as(MEMBER).doc(`users/${OWNER}/holdings/h1`).get());
+    await assertFails(as(STRANGER).doc(`users/${OWNER}/holdings/h1`).get());
+  });
+
   it('keeps the owner profile photo and the household document owner-only', async () => {
     await seedHousehold();
     await assertFails(as(MEMBER).doc(`users/${OWNER}/settings/profile`).set({ photo: 'x' }));

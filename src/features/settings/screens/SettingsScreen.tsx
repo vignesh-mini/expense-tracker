@@ -139,6 +139,10 @@ export function SettingsScreen() {
     );
   };
 
+  // Every SettingsRoute takes no params. Spelled as one signature because TypeScript gives up
+  // matching a union this wide (40+ routes) against navigate()'s overloads, though each one fits.
+  const openRoute = (route: SettingsRoute) => (navigation.navigate as (screen: SettingsRoute) => void)(route);
+
   const sections: SettingsSection[] = [
     {
       key: 'money',
@@ -160,6 +164,8 @@ export function SettingsScreen() {
         row('emergency', 'umbrella-outline', 'EmergencyFund'),
         // Lesson 52: mileage and cost per km.
         row('fuel', 'speedometer-outline', 'Fuel'),
+        // Lesson 54: funds, shares, gold and FDs with their value.
+        row('investments', 'trending-up-outline', 'Investments'),
         row('loans', 'calculator-outline', 'Loans', {
           value: openLoans > 0 ? t.settings.open(openLoans) : t.common.none,
         }),
@@ -333,7 +339,7 @@ export function SettingsScreen() {
                       tint={section.tint}
                       onPress={() => {
                         if (item.onPress) item.onPress();
-                        else if (item.route) navigation.navigate(item.route);
+                        else if (item.route) openRoute(item.route);
                       }}
                     />
                   </View>

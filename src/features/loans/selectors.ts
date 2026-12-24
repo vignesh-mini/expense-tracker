@@ -8,6 +8,8 @@ import { createSelector } from '@reduxjs/toolkit';
 import type { RootState } from '@/app/store';
 import { selectAccounts } from '@/features/accounts/accountsSlice';
 import { netWorthHistory } from '@/features/accounts/netWorthHistory';
+import { selectHoldings } from '@/features/investments/investmentsSlice';
+import { selectEntriesByHolding, selectPortfolio } from '@/features/investments/selectors';
 import { selectNetWorth } from '@/features/accounts/selectors';
 import { selectAllTransactions } from '@/features/expenses/selectors';
 import type { Transaction } from '@/features/expenses/types';
@@ -62,9 +64,15 @@ export const selectDebtTotals = createSelector([selectLoanSummaries], (summaries
   return totals;
 });
 
-/** Accounts minus what I owe plus what is owed to me: the real net worth. */
-export const selectTotalNetWorth = createSelector([selectNetWorth, selectDebtTotals], (accounts, debts) =>
-  round2(accounts - debts.owed + debts.lent),
+/**
+ * Accounts minus what I owe plus what is owed to me: the real net worth.
+ * Lesson 54: plus what the open investments are worth. Money invested left an
+ * account as an investment expense, so without them a SIP would look like
+ * money gone; the holding's typed value brings it back, at market value.
+ */
+export const selectTotalNetWorth = createSelector(
+  [selectNetWorth, selectDebtTotals, (state: RootState, today: string) => selectPortfolio(state, today).value],
+  (accounts, debts, investments) => round2(accounts - debts.owed + debts.lent + investments),
 );
 
 export interface UpcomingLoanDue {
@@ -116,7 +124,18 @@ export const selectNetWorthHistory = createSelector(
     selectPaymentsByLoan,
     selectTodayArg,
     (_state: RootState, _today: string, months: number | null) => months,
+    selectHoldings,
+    selectEntriesByHolding,
+    (state: RootState, today: string) => selectPortfolio(state, today).value,
   ],
-  (accounts, transactions, loans, paymentsByLoan, today, months) =>
-    netWorthHistory({ accounts, transactions, loans, paymentsByLoan, today, months }),
+  (accounts, transactions, loans, paymentsByLoan, today, months, holdings, entriesByHolding, holdingsValue) =>
+    netWorthHistory({
+      accounts,
+      transactions,
+      loans,
+      paymentsByLoan,
+      today,
+      months,
+      holdings: { items: holdings, entriesByHolding, todayValue: holdingsValue },
+    }),
 );

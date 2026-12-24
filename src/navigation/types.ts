@@ -50,6 +50,8 @@ export type RootStackParamList = {
         tag?: string;
         /** lesson 51: a typed quick-add line opened in the full form (same shape as an SMS draft) */
         quick?: SmsDraft;
+        /** lesson 54: a new investment entry tagged with this holding ("Add money") */
+        holdingId?: string;
       }
     | undefined;
   /** Several expenses for ONE day in a single save: shared date and account, one line each. */
@@ -99,6 +101,9 @@ export type RootStackParamList = {
   Fuel: undefined;
   /** Lesson 53: a whole calendar year against the one before; no year = last year. */
   YearReview: { year?: string } | undefined;
+  /** Lesson 54: holdings with their value and gain; one holding to add or edit. */
+  Investments: undefined;
+  AddEditHolding: { holdingId?: string } | undefined;
   AddEditLoan: { loanId?: string } | undefined;
   /** Lesson 20: wipe parts of the ledger on purpose. */
   DataTools: undefined;

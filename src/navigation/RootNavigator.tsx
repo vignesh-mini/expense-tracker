@@ -26,6 +26,8 @@ import { YearReviewScreen } from '@/features/review/screens/YearReviewScreen';
 import { BillCalendarScreen } from '@/features/calendar/screens/BillCalendarScreen';
 import { TaxScreen } from '@/features/tax/screens/TaxScreen';
 import { FuelScreen } from '@/features/fuel/screens/FuelScreen';
+import { AddEditHoldingScreen } from '@/features/investments/screens/AddEditHoldingScreen';
+import { InvestmentsScreen } from '@/features/investments/screens/InvestmentsScreen';
 import { TagDetailScreen } from '@/features/tags/screens/TagDetailScreen';
 import { TagsScreen } from '@/features/tags/screens/TagsScreen';
 import { SetBalancesScreen } from '@/features/accounts/screens/SetBalancesScreen';
@@ -178,6 +180,12 @@ export function RootNavigator() {
             <Stack.Screen name="BillCalendar" component={BillCalendarScreen} options={{ title: t.nav.calendar }} />
             <Stack.Screen name="Tax" component={TaxScreen} options={{ title: t.nav.tax }} />
             <Stack.Screen name="Fuel" component={FuelScreen} options={{ title: t.nav.fuel }} />
+            <Stack.Screen name="Investments" component={InvestmentsScreen} options={{ title: t.nav.investments }} />
+            <Stack.Screen
+              name="AddEditHolding"
+              component={AddEditHoldingScreen}
+              options={({ route }) => ({ title: route.params?.holdingId ? t.nav.editHolding : t.nav.addHolding })}
+            />
             <Stack.Screen name="Tags" component={TagsScreen} options={{ title: t.nav.tags }} />
             <Stack.Screen name="TagDetail" component={TagDetailScreen} options={{ title: t.nav.tag }} />
             {/* Lesson 38: split bills. The person screen sets its title to the name. */}

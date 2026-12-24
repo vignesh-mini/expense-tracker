@@ -9,7 +9,7 @@
  * importer and Data tools.
  *
  * This file is also the one place that spells out the whole data model:
- *   users/{uid}/expenses, accounts, recurring, loans, goals   one document per record
+ *   users/{uid}/expenses, accounts, recurring, loans, goals, holdings   one document per record
  *   users/{uid}/settings/budget, settings/categories           one document each
  */
 import { arrayUnion, doc, writeBatch, type WriteBatch } from 'firebase/firestore';
@@ -24,6 +24,7 @@ const COLLECTION_PATH: Record<BackupCollection, string> = {
   recurring: 'recurring',
   loans: 'loans',
   goals: 'goals',
+  holdings: 'holdings',
   categories: 'settings', // handled separately: one document holding the list
 };
 
