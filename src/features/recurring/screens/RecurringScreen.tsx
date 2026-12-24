@@ -22,6 +22,7 @@ import {
 } from '@/services/notifications';
 import { colors, radius, spacing, tints, typography } from '@/theme';
 import { formatDate, formatSignedCurrency, todayISO } from '@/utils/format';
+import { RepeatSuggestions } from '../components/RepeatSuggestions';
 import { selectRecurringRules } from '../recurringSlice';
 import { nextDueOnOrAfter } from '../schedule';
 import type { RecurringRule } from '../types';
@@ -110,6 +111,9 @@ export function RecurringScreen({ navigation }: Props) {
           </Pressable>
         </View>
       ) : null}
+
+      {/* Lesson 43: payments typed by hand that look like they repeat, one tap from a rule. */}
+      <RepeatSuggestions />
 
       {sorted.length === 0 ? (
         <>

@@ -1,7 +1,9 @@
 import { createSelector } from '@reduxjs/toolkit';
 import type { RootState } from '@/app/store';
 import { selectAllTransactions } from '@/features/expenses/selectors';
-import { selectRecurringRules } from './recurringSlice';
+import { selectRecurringRules, selectRecurringStatus } from './recurringSlice';
+import { findRepeats } from './repeats';
+import { selectDismissedRepeats, selectDismissedRepeatsUid } from './repeatsSlice';
 import { currentDue, daysBetween, isEnteredForPeriod, nextDueOnOrAfter } from './schedule';
 import type { RecurringRule } from './types';
 
@@ -47,3 +49,23 @@ export const selectUpcomingDues = createSelector(
 
 export const selectRecurringById = (state: RootState, id: string): RecurringRule | undefined =>
   selectRecurringRules(state).find((rule) => rule.id === id);
+
+/**
+ * Lesson 43: payments that look like they repeat, for "Make it a rule". Empty
+ * until the rules and the "Not a repeat" list have loaded, or a payment a rule
+ * already covers would flash up as a suggestion on every start.
+ */
+export const selectRepeatSuggestions = createSelector(
+  [
+    selectAllTransactions,
+    selectRecurringRules,
+    selectRecurringStatus,
+    selectDismissedRepeats,
+    selectDismissedRepeatsUid,
+    selectTodayArg,
+  ],
+  (transactions, rules, status, dismissed, dismissedUid, today) =>
+    (status === 'succeeded' || status === 'cached') && dismissedUid !== null
+      ? findRepeats(transactions, rules, today, dismissed)
+      : [],
+);

@@ -34,7 +34,7 @@ import { selectLedgerScope } from '@/features/household/selectors';
 import { selectDebtTotals, selectTotalNetWorth, selectUpcomingLoanDues } from '@/features/loans/selectors';
 import { selectUnreadCount } from '@/features/notifications/notificationsSlice';
 import { describeDue } from '@/features/recurring/schedule';
-import { selectUpcomingDues } from '@/features/recurring/selectors';
+import { selectRepeatSuggestions, selectUpcomingDues } from '@/features/recurring/selectors';
 import { colors, layout, radius, shadow, spacing, tints, type, type TintName } from '@/theme';
 import {
   currentMonthKey,
@@ -127,6 +127,8 @@ export function HomeScreen() {
   // Lesson 41: card statements due within a few days (or overdue), the soonest first.
   const cardBills = useAppSelector((state) => selectCardBillsDueSoon(state, today));
   // Lesson 42: on the first days of a month, last month's review, if that month has any entries.
+  // Lesson 43: payments that look like subscriptions without a rule.
+  const repeats = useAppSelector((state) => selectRepeatSuggestions(state, today)).length;
   const reviewMonth = offeredReviewMonth(today);
   const reviewReady = useAppSelector((state) =>
     reviewMonth ? selectTransactionsForMonth(state, reviewMonth).length > 0 : false,
@@ -379,6 +381,18 @@ export function HomeScreen() {
           </Pressable>
         );
       })}
+
+      {repeats > 0 ? (
+        <Pressable
+          onPress={() => navigation.navigate('Recurring')}
+          style={({ pressed }) => [styles.smsCard, styles.repeatsCard, pressed && styles.pressedSoft]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="repeat-outline" size={20} color={tints.teal.text} />
+          <Text style={[styles.smsCardText, styles.repeatsCardText]}>{t.repeats.homeCard(repeats)}</Text>
+          <Ionicons name="chevron-forward" size={18} color={tints.teal.text} />
+        </Pressable>
+      ) : null}
 
       {reviewMonth && reviewReady ? (
         <Pressable
@@ -782,6 +796,8 @@ const styles = StyleSheet.create({
   },
   smsCardText: { ...type.listTitle, flex: 1, color: tints.mint.text },
   reviewCard: { backgroundColor: tints.lavender.fill },
+  repeatsCard: { backgroundColor: tints.teal.fill },
+  repeatsCardText: { color: tints.teal.text },
   reviewCardText: { color: tints.lavender.text },
   goalEmpty: {
     flexDirection: 'row',

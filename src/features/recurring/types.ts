@@ -56,10 +56,24 @@ export interface RecurringRule extends RecurringInput {
 
 /**
  * What the transaction form hands over when the user taps "Repeat this":
- * the template half of a rule. The schedule half is chosen on the rule form.
+ * the template half of a rule. The schedule half is chosen on the rule form,
+ * except when the subscription detector (lesson 43) already knows it: then
+ * `frequency` and `startDate` (the next expected payment) come along too.
  */
 export type RecurringPrefill = Partial<
-  Pick<RecurringInput, 'kind' | 'title' | 'amount' | 'category' | 'accountId' | 'toAccountId' | 'note' | 'goalId'>
+  Pick<
+    RecurringInput,
+    | 'kind'
+    | 'title'
+    | 'amount'
+    | 'category'
+    | 'accountId'
+    | 'toAccountId'
+    | 'note'
+    | 'goalId'
+    | 'frequency'
+    | 'startDate'
+  >
 >;
 
 /** A rule seeded from a transaction: monthly from today, reminder the day before, open-ended. */
@@ -72,8 +86,8 @@ export function ruleFromPrefill(prefill: RecurringPrefill, today: string): Recur
     note: prefill.note ?? '',
     accountId: prefill.accountId ?? null,
     toAccountId: prefill.toAccountId ?? null,
-    frequency: 'monthly',
-    startDate: today,
+    frequency: prefill.frequency ?? 'monthly',
+    startDate: prefill.startDate ?? today,
     endDate: null,
     remindDaysBefore: 1,
     paused: false,

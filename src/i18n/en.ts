@@ -664,6 +664,19 @@ export const en = {
     emptyTitle: (month: string) => `Nothing in ${month}`,
     emptyMessage: 'Entries you add for this month will show up here.',
   },
+  // Lesson 43: the subscription detector.
+  repeats: {
+    title: 'Looks like it repeats',
+    intro: 'Paid regularly, but not a rule yet. Make it a rule and the app enters it and reminds you before it is due.',
+    caption: (amount: string, frequency: string, count: number, next: string) =>
+      `${amount} · ${frequency} · paid ${count} times · next about ${next}`,
+    yearlyTotal: (amount: string) => `Together ${amount} a year`,
+    makeRule: (title: string) => `Make ${title} a rule`,
+    dismissLabel: (title: string) => `${title} is not a repeat, hide it`,
+    hidden: 'Hidden',
+    homeCard: (n: number) =>
+      n === 1 ? '1 payment looks like a subscription' : `${n} payments look like subscriptions`,
+  },
   categoriesScreen: {
     addLabel: 'Add category',
     removed: (label: string) => `${label} removed`,

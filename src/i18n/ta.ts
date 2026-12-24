@@ -654,6 +654,17 @@ export const ta: Strings = {
     emptyTitle: (month: string) => `${month}-இல் எதுவும் இல்லை`,
     emptyMessage: 'இந்த மாதத்துக்குப் போடும் பதிவுகள் இங்கே தெரியும்.',
   },
+  repeats: {
+    title: 'திரும்பத் திரும்ப வருவது போல',
+    intro: 'அடிக்கடி கட்டுகிறீர்கள், ஆனால் இன்னும் rule இல்லை. Rule ஆக்கினால் app தானே பதிவு போடும், கட்டுவதற்கு முன் நினைவூட்டும்.',
+    caption: (amount: string, frequency: string, count: number, next: string) =>
+      `${amount} · ${frequency} · ${count} தடவை கட்டியது · அடுத்தது சுமார் ${next}`,
+    yearlyTotal: (amount: string) => `மொத்தம் வருடத்துக்கு ${amount}`,
+    makeRule: (title: string) => `${title}-ஐ rule ஆக்கு`,
+    dismissLabel: (title: string) => `${title} திரும்ப வருவது இல்லை, மறை`,
+    hidden: 'மறைத்தாச்சு',
+    homeCard: (n: number) => `${n} கட்டணம் subscription போல இருக்கு`,
+  },
   categoriesScreen: {
     addLabel: 'வகை சேர்',
     removed: (label: string) => `${label} நீக்கப்பட்டது`,

@@ -26,6 +26,7 @@ import notificationsReducer, { notificationAdded } from '@/features/notification
 import profileReducer from '@/features/profile/profileSlice';
 import recurringReducer from '@/features/recurring/recurringSlice';
 import smsInboxReducer from '@/features/sms/smsInboxSlice';
+import repeatsReducer from '@/features/recurring/repeatsSlice';
 import { toErrorMessage } from '@/services/firebaseErrors';
 import { setLateWriteHandler } from '@/services/writes';
 
@@ -59,6 +60,8 @@ export const rootReducer = combineReducers({
   appLock: appLockReducer,
   //   state.smsInbox -> bank SMS waiting to be checked (lesson 40, device-local)
   smsInbox: smsInboxReducer,
+  //   state.repeats -> suggestions waved away as "Not a repeat" (lesson 43, device-local per ledger)
+  repeats: repeatsReducer,
 });
 
 /**

@@ -30,6 +30,7 @@ First release on Google Play. The items that were under Unreleased during develo
 - Entries saved offline show "Not synced" until the server confirms them.
 - Backups include the categories you removed.
 - Over-the-air updates: Settings › Check for updates.
+- Subscription detector: payments you type every month or year for about the same amount (Netflix, recharges, insurance) are offered as rules on the Recurring screen and Home; one tap opens the rule form filled in, the cross hides a wrong guess.
 - Month review: last month next to the month before (living spending and the change, savings rate, what went up and down most, the biggest expense, no-spend days, where the money went, budget caps kept); offered on Home during the first week, by a notification on the 1st, and from Insights for any month.
 - Credit card cycles: set a card's statement day, due day and limit to see the bill still to pay and its due date, this cycle's spending and the limit used; Home shows bills due within five days, and reminders fire three days before and on the due date.
 - Read bank SMS automatically (Android personal build): a notification for each bank payment SMS with Add / Ignore; Add opens the entry prefilled. Missed messages are picked up when the app opens, and Home shows how many wait. Not in the Play build.
