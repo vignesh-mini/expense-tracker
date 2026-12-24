@@ -48,6 +48,8 @@ export type RootStackParamList = {
         smsId?: string;
         /** lesson 49: a new entry that starts with this tag ("Add entry" on a tag's screen) */
         tag?: string;
+        /** lesson 51: a typed quick-add line opened in the full form (same shape as an SMS draft) */
+        quick?: SmsDraft;
       }
     | undefined;
   /** Several expenses for ONE day in a single save: shared date and account, one line each. */

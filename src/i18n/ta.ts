@@ -803,6 +803,13 @@ export const ta: Strings = {
     toggle: 'அவசர நிதியில் சேர்',
     toggleHint: 'FD, PPF போல உடனே எடுக்க முடியாத பணத்துக்கு off செய்யுங்கள்.',
   },
+  quickAdd: {
+    label: 'விரைவுச் சேர்ப்பு',
+    placeholder: 'விரைவாகச் சேர்: tea 20 cash',
+    noAmount: 'தொகை சேருங்கள், உதா. "tea 20 cash" அல்லது "+50000 salary kotak"',
+    noAccount: 'கணக்கு இல்லை',
+    added: 'சேர்த்தாச்சு',
+  },
   categoriesScreen: {
     addLabel: 'வகை சேர்',
     removed: (label: string) => `${label} நீக்கப்பட்டது`,

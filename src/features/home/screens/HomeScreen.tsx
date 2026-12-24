@@ -14,6 +14,7 @@ import { Screen } from '@/components/Screen';
 import { SkeletonCard, SkeletonHero } from '@/components/Skeleton';
 import { selectAccountBalances, selectCardBillsDueSoon } from '@/features/accounts/selectors';
 import { offeredReviewMonth } from '@/features/review/monthReview';
+import { QuickAddBar } from '@/features/expenses/components/QuickAddBar';
 import { selectAuthUser } from '@/features/auth/authSlice';
 import { BudgetAlertBanner } from '@/features/budgets/components/BudgetAlertBanner';
 import { selectBudgetAlerts, selectHasBudget } from '@/features/budgets/selectors';
@@ -347,6 +348,9 @@ export function HomeScreen() {
           </View>
         ) : null}
       </Pressable>
+
+      {/* Lesson 51: type "tea 20 cash" and save, without opening the form. */}
+      <QuickAddBar />
 
       {/* Lesson 40: a notification can be swiped away; the waiting SMS are still one tap from Home. */}
       {smsWaiting > 0 ? (

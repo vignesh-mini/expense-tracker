@@ -166,7 +166,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
   );
   const payFrom = useAppSelector((state) => selectAccounts(state).find((account) => !isLiability(account))?.id ?? null);
   // Lesson 40: an entry read from a bank SMS, already shaped by smsDraft.ts.
-  const smsDraft = expenseId ? undefined : route.params?.sms;
+  // Lesson 51: a quick-add line opened with Edit arrives in the same shape (no bank reference).
+  const smsDraft = expenseId ? undefined : (route.params?.sms ?? route.params?.quick);
   const seed =
     existing ??
     (smsDraft ? { ...smsDraft, goalId: null } : undefined) ??

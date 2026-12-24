@@ -824,6 +824,14 @@ export const en = {
     toggle: 'Counts as emergency money',
     toggleHint: 'Switch off for money you cannot take out quickly, like an FD or PPF.',
   },
+  // Lesson 51: quick add by text.
+  quickAdd: {
+    label: 'Quick add',
+    placeholder: 'Quick add: tea 20 cash',
+    noAmount: 'Add an amount, e.g. "tea 20 cash" or "+50000 salary kotak"',
+    noAccount: 'No account',
+    added: 'Added',
+  },
   categoriesScreen: {
     addLabel: 'Add category',
     removed: (label: string) => `${label} removed`,

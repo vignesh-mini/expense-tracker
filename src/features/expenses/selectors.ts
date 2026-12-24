@@ -24,7 +24,12 @@ import type { RootState } from '@/app/store';
 import { datesOfMonth, formatMonthShort, monthsOfYear, shiftMonth } from '@/utils/format';
 import { round2 } from '@/utils/money';
 import { compareText } from '@/utils/order';
-import { getCategoryMeta, selectCategoryMetaMap, type CategoryMetaMap } from '@/features/categories/selectors';
+import {
+  getCategoryMeta,
+  selectCategoryMetaMap,
+  selectCategoryOptions,
+  type CategoryMetaMap,
+} from '@/features/categories/selectors';
 import { incomeAmount, isSettlement, ownAmount, othersShare, spentAmount } from '@/features/splits/split';
 import { toCashFlow } from './cashFlow';
 import { quickPicks } from './quickPicks';
@@ -417,4 +422,12 @@ export const selectPeriodCashFlow = createSelector(
 export const selectPeriodTopCategories = createSelector(
   [selectSpendingInPeriod, selectCategoryMetaMap],
   (items, metaMap) => summarizeByCategory(items, metaMap).slice(0, 3),
+);
+
+/**
+ * Lesson 51: what the quick-add line needs besides the accounts: your own
+ * category names, so "zumba 500" lands in your "Fitness" category.
+ */
+export const selectCustomCategoryHints = createSelector([selectCategoryOptions], (options) =>
+  options.filter((option) => option.custom).map((option) => ({ id: option.id, label: option.meta.label })),
 );
