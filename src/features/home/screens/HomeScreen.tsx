@@ -543,7 +543,8 @@ export function HomeScreen() {
       {upcomingAll.length > 0 ? (
         <Card
           title={t.home.upcoming}
-          action={{ label: t.home.manage, onPress: () => navigation.navigate('Recurring') }}
+          // Lesson 46: the whole month of dues; Rules are one tap from there.
+          action={{ label: t.calendar.open, onPress: () => navigation.navigate('BillCalendar') }}
         >
           {upcomingAll.map(({ key, title, hint, amount, income, entered, addRuleId, icon, tint }, index) => (
             <View key={key} style={[styles.upcomingRow, index > 0 && styles.rowDivider]}>

@@ -82,6 +82,8 @@ export type RootStackParamList = {
   MonthReview: { month?: string } | undefined;
   /** Lesson 45: net worth at every month end. */
   NetWorth: undefined;
+  /** Lesson 46: every due date of one month; no month = this month. */
+  BillCalendar: { month?: string } | undefined;
   AddEditLoan: { loanId?: string } | undefined;
   /** Lesson 20: wipe parts of the ledger on purpose. */
   DataTools: undefined;

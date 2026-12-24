@@ -30,6 +30,7 @@ First release on Google Play. The items that were under Unreleased during develo
 - Entries saved offline show "Not synced" until the server confirms them.
 - Backups include the categories you removed.
 - Over-the-air updates: Settings › Check for updates.
+- Bill calendar (Home › Upcoming › Calendar, or Settings): every due date of the month on one grid (recurring entries, loan EMIs, card bills, yearly expenses, likely subscriptions) with what is still to pay and what falls in the next 7 days.
 - Bank SMS learns: an SMS payee you renamed once keeps your name and category next time; a card bill's two SMS (the bank's and the card's) become one transfer; when the SMS shows the bank balance and the app disagrees, Fix balance lines them up.
 - Net worth history (Accounts › Net worth history): net worth at every month end as a line chart and a list, worked out from your entries and loans, for the last 12 months or all of them.
 - Sinking funds: a goal can repeat every year (insurance, school fees, festivals); Goals shows yearly expenses together with what to put aside a month and what is still needed this month, and each fund starts again after its due date.

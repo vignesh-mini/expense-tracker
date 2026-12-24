@@ -103,7 +103,7 @@ export function SettingsScreen() {
   const row = (
     key: keyof typeof t.settings.rows,
     icon: IoniconName,
-    route: SettingsRoute,
+    route: SettingsRoute | undefined,
     extra: Partial<SettingsRow> = {},
   ): SettingsRow => {
     const [title, subtitle] = t.settings.rows[key] as string[];
@@ -150,6 +150,8 @@ export function SettingsScreen() {
           value: accounts.length > 0 ? `${accounts.length} · ${formatCurrencyShort(netWorth)}` : t.common.none,
         }),
         row('recurring', 'repeat-outline', 'Recurring', { value: t.settings.rules(rules.length) }),
+        // Lesson 46: every due date of the month in one view.
+        row('calendar', 'calendar-outline', undefined, { onPress: () => navigation.navigate('BillCalendar') }),
         row('loans', 'calculator-outline', 'Loans', {
           value: openLoans > 0 ? t.settings.open(openLoans) : t.common.none,
         }),
@@ -169,7 +171,12 @@ export function SettingsScreen() {
       title: t.settings.sections.insights,
       icon: 'analytics-outline',
       tint: 'lavender',
-      rows: [row('reports', 'trending-up-outline', 'Reports')],
+      rows: [
+        row('reports', 'trending-up-outline', 'Reports'),
+        // Lessons 42 and 45: last month against the one before; net worth month by month.
+        row('review', 'calendar-number-outline', undefined, { onPress: () => navigation.navigate('MonthReview') }),
+        row('netWorth', 'stats-chart-outline', 'NetWorth'),
+      ],
     },
     {
       key: 'sharing',

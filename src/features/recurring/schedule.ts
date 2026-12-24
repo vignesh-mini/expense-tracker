@@ -185,7 +185,11 @@ export function currentDue(rule: RecurringRule, today: string): string | null {
 }
 
 /** True when a transaction tagged with this rule exists in the due date's period. */
-export function isEnteredForPeriod(rule: RecurringRule, transactions: Transaction[], dueDate: string): boolean {
+export function isEnteredForPeriod(
+  rule: RecurringRule,
+  transactions: readonly Transaction[],
+  dueDate: string,
+): boolean {
   return transactions.some((item) => item.recurringId === rule.id && isSamePeriod(rule.frequency, dueDate, item.date));
 }
 
