@@ -23,3 +23,26 @@ export function barHeight(value: number, highest: number, plot: number, min: num
 export function isDayTick(day: number): boolean {
   return day === 1 || day % 5 === 0;
 }
+
+/**
+ * Lesson 45, the line chart's vertical scale: value -> y in pixels, highest
+ * value at the top. Unlike bars, a line may go below zero (net worth with a
+ * loan), so the range is the data's own min..max, padded so the stroke is not
+ * clipped. `zeroY` is where 0 falls when the line crosses it, else null.
+ */
+export function lineScale(
+  values: readonly number[],
+  height: number,
+  pad = 6,
+): { y: (value: number) => number; zeroY: number | null } {
+  let min = Math.min(...values);
+  let max = Math.max(...values);
+  if (values.length === 0) min = max = 0;
+  if (min === max) {
+    // A flat line sits in the middle instead of dividing by zero.
+    min -= 1;
+    max += 1;
+  }
+  const y = (value: number) => pad + ((max - value) / (max - min)) * (height - pad * 2);
+  return { y, zeroY: min < 0 && max > 0 ? y(0) : null };
+}

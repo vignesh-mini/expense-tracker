@@ -6,6 +6,8 @@
  */
 import { createSelector } from '@reduxjs/toolkit';
 import type { RootState } from '@/app/store';
+import { selectAccounts } from '@/features/accounts/accountsSlice';
+import { netWorthHistory } from '@/features/accounts/netWorthHistory';
 import { selectNetWorth } from '@/features/accounts/selectors';
 import { selectAllTransactions } from '@/features/expenses/selectors';
 import type { Transaction } from '@/features/expenses/types';
@@ -100,3 +102,21 @@ export const selectLoanPayments = (state: RootState, id: string): Transaction[] 
 
 export const selectRuleForLoan = (state: RootState, loanId: string) =>
   selectRecurringRules(state).find((rule) => rule.loanId === loanId);
+
+/**
+ * Lesson 45: net worth at the end of each month, worked out again from the
+ * entries and loans (accounts/netWorthHistory.ts). `months` = how many to show,
+ * null = since the first entry. Its last point equals selectTotalNetWorth.
+ */
+export const selectNetWorthHistory = createSelector(
+  [
+    selectAccounts,
+    selectAllTransactions,
+    selectLoans,
+    selectPaymentsByLoan,
+    selectTodayArg,
+    (_state: RootState, _today: string, months: number | null) => months,
+  ],
+  (accounts, transactions, loans, paymentsByLoan, today, months) =>
+    netWorthHistory({ accounts, transactions, loans, paymentsByLoan, today, months }),
+);

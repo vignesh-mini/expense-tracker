@@ -529,6 +529,7 @@ export const en = {
     smsImport: 'Add from bank SMS',
     card: 'Card',
     review: 'Month review',
+    netWorth: 'Net worth',
   },
   accountsScreen: {
     netWorth: 'Net worth',
@@ -679,6 +680,23 @@ export const en = {
     hidden: 'Hidden',
     homeCard: (n: number) =>
       n === 1 ? '1 payment looks like a subscription' : `${n} payments look like subscriptions`,
+  },
+  // Lesson 45: net worth over time.
+  netWorthScreen: {
+    open: 'Net worth history',
+    now: 'Net worth now',
+    change: (amount: string, n: number) => `${amount} in ${n} ${n === 1 ? 'month' : 'months'}`,
+    range: { year: '12 months', all: 'All' },
+    chartTitle: 'Month by month',
+    chartLabel: (from: string, to: string, first: string, last: string) =>
+      `Net worth from ${first} in ${from} to ${last} in ${to}`,
+    tapHint: 'Tap a month',
+    monthEnds: 'Each month end',
+    caption: (accounts: string, loans: string) => `Accounts ${accounts} · loans ${loans}`,
+    captionNoLoans: (accounts: string) => `Accounts ${accounts}`,
+    note: 'Worked out again from your entries and loans, so fixing an old entry fixes the history too. Months before your first entry are not shown, and closed loans are left out, as on Home.',
+    emptyTitle: 'No history yet',
+    emptyMessage: 'Add your accounts and a few entries; every month end then shows up here.',
   },
   categoriesScreen: {
     addLabel: 'Add category',

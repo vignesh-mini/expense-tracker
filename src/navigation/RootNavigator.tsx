@@ -19,6 +19,7 @@ import { colors, fonts } from '@/theme';
 import { AccountsScreen } from '@/features/accounts/screens/AccountsScreen';
 import { AddEditAccountScreen } from '@/features/accounts/screens/AddEditAccountScreen';
 import { CardDetailScreen } from '@/features/accounts/screens/CardDetailScreen';
+import { NetWorthScreen } from '@/features/accounts/screens/NetWorthScreen';
 import { MonthReviewScreen } from '@/features/review/screens/MonthReviewScreen';
 import { SetBalancesScreen } from '@/features/accounts/screens/SetBalancesScreen';
 import { NotificationsScreen } from '@/features/notifications/screens/NotificationsScreen';
@@ -164,6 +165,7 @@ export function RootNavigator() {
             {/* Lesson 41: the screen sets its title to the card's name. */}
             <Stack.Screen name="CardDetail" component={CardDetailScreen} options={{ title: t.nav.card }} />
             <Stack.Screen name="MonthReview" component={MonthReviewScreen} options={{ title: t.nav.review }} />
+            <Stack.Screen name="NetWorth" component={NetWorthScreen} options={{ title: t.nav.netWorth }} />
             {/* Lesson 38: split bills. The person screen sets its title to the name. */}
             <Stack.Screen name="Splits" component={SplitsScreen} options={{ title: t.nav.splits }} />
             <Stack.Screen name="SmsImport" component={SmsImportScreen} options={{ title: t.nav.smsImport }} />

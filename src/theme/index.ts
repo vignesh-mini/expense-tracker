@@ -125,6 +125,8 @@ export const chart = {
   peak: '#C2412D',
   avgLine: '#9DB0A6',
   track: '#E3EAE5',
+  /** lesson 45: the net worth line (primary) and the dot on the tapped month */
+  line: '#0B8A5F',
 } as const;
 
 /**

@@ -1,6 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useLayoutEffect } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppSelector } from '@/app/hooks';
 import { selectAccountsLoading } from '@/app/loadingSelectors';
@@ -79,15 +79,25 @@ export function AccountsScreen({ navigation }: Props) {
 
       {/* The fix for a wrong-looking balance: type what the bank app says now (SetBalancesScreen). */}
       {rows.length > 0 ? (
-        <Button
-          title={t.accountsScreen.setBalances}
-          icon="create-outline"
-          iconPosition="left"
-          size="sm"
-          variant="secondary"
-          onPress={() => navigation.navigate('SetBalances')}
-          style={styles.setBalances}
-        />
+        <View style={styles.actions}>
+          <Button
+            title={t.accountsScreen.setBalances}
+            icon="create-outline"
+            iconPosition="left"
+            size="sm"
+            variant="secondary"
+            onPress={() => navigation.navigate('SetBalances')}
+          />
+          {/* Lesson 45: the same net worth, month by month. */}
+          <Button
+            title={t.netWorthScreen.open}
+            icon="trending-up-outline"
+            iconPosition="left"
+            size="sm"
+            variant="secondary"
+            onPress={() => navigation.navigate('NetWorth')}
+          />
+        </View>
       ) : null}
 
       {rows.length === 0 ? (
@@ -215,5 +225,5 @@ const styles = StyleSheet.create({
   heroValue: { color: colors.white, fontSize: 36, fontWeight: '800', letterSpacing: -1, marginTop: spacing.xs },
   heroMeta: { color: colors.onPrimaryMuted, fontSize: typography.small, marginTop: spacing.xs },
   emptyAdd: { alignSelf: 'center' },
-  setBalances: { alignSelf: 'flex-start', marginBottom: 14 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: 14 },
 });

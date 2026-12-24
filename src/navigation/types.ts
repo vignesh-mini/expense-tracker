@@ -80,6 +80,8 @@ export type RootStackParamList = {
   CardDetail: { accountId: string };
   /** Lesson 42: one month next to the month before; no month = last month. */
   MonthReview: { month?: string } | undefined;
+  /** Lesson 45: net worth at every month end. */
+  NetWorth: undefined;
   AddEditLoan: { loanId?: string } | undefined;
   /** Lesson 20: wipe parts of the ledger on purpose. */
   DataTools: undefined;

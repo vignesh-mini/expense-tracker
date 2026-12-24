@@ -522,7 +522,8 @@ export const ta: Strings = {
     settleUp: 'கணக்கை முடி',
     smsImport: 'Bank SMS-இலிருந்து சேர்',
     card: 'Card',
-    review: 'Month review',
+    review: 'மாத review',
+    netWorth: 'நிகர மதிப்பு',
   },
   accountsScreen: {
     netWorth: 'நிகர மதிப்பு',
@@ -666,6 +667,22 @@ export const ta: Strings = {
     dismissLabel: (title: string) => `${title} திரும்ப வருவது இல்லை, மறை`,
     hidden: 'மறைத்தாச்சு',
     homeCard: (n: number) => `${n} கட்டணம் subscription போல இருக்கு`,
+  },
+  netWorthScreen: {
+    open: 'நிகர மதிப்பு வரலாறு',
+    now: 'இப்போது நிகர மதிப்பு',
+    change: (amount: string, n: number) => `${n} மாதத்தில் ${amount}`,
+    range: { year: '12 மாதம்', all: 'எல்லாம்' },
+    chartTitle: 'மாதம் மாதமாக',
+    chartLabel: (from: string, to: string, first: string, last: string) =>
+      `${from}-இல் ${first} முதல் ${to}-இல் ${last} வரை நிகர மதிப்பு`,
+    tapHint: 'ஒரு மாதத்தைத் தட்டுங்கள்',
+    monthEnds: 'ஒவ்வொரு மாத முடிவிலும்',
+    caption: (accounts: string, loans: string) => `கணக்குகள் ${accounts} · கடன் ${loans}`,
+    captionNoLoans: (accounts: string) => `கணக்குகள் ${accounts}`,
+    note: 'உங்கள் பதிவுகள், கடன்களிலிருந்து மறுபடி கணக்கிடப்படுகிறது; பழைய பதிவைத் திருத்தினால் வரலாறும் சரியாகும். முதல் பதிவுக்கு முந்தைய மாதங்கள் காட்டப்படாது; மூடிய கடன்கள் Home போலவே சேர்க்கப்படாது.',
+    emptyTitle: 'இன்னும் வரலாறு இல்லை',
+    emptyMessage: 'கணக்குகளையும் சில பதிவுகளையும் சேருங்கள்; ஒவ்வொரு மாத முடிவும் இங்கே தெரியும்.',
   },
   categoriesScreen: {
     addLabel: 'வகை சேர்',
