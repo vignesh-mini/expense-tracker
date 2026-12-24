@@ -131,6 +131,11 @@ export interface TransactionInput {
   settledWith?: string | null;
   /** Lesson 40: the bank's RRN / UPI reference when the entry came from an SMS; stops adding it twice. */
   smsRef?: string | null;
+  /**
+   * Lesson 40 phase C: the payee exactly as the SMS printed it ("PAYTM*SWIGGY"), kept
+   * even after you rename the entry, so the next SMS from that payee takes YOUR name and category.
+   */
+  smsPayee?: string | null;
 }
 
 /** What is stored in Firestore and in Redux: the input plus server-side fields. */

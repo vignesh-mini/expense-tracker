@@ -33,9 +33,10 @@ const jio: SmsDraft = {
   date: '2026-12-20',
   note: 'Ref 672025613061',
   smsRef: '672025613061',
+  smsPayee: 'JIO MOBILITY',
 };
 
-it('opens with the SMS draft and saves it with its bank reference', async () => {
+it('opens with the SMS draft and saves it with its bank reference and raw payee', async () => {
   const navigation = { goBack: jest.fn(), setOptions: jest.fn(), replace: jest.fn() } as unknown as Props['navigation'];
   await renderWithProviders(
     <AddEditExpenseScreen
@@ -58,6 +59,7 @@ it('opens with the SMS draft and saves it with its bank reference', async () => 
       accountId: 'indian',
       date: '2026-12-20',
       smsRef: '672025613061',
+      smsPayee: 'JIO MOBILITY', // phase C: kept even though the title says Jio
     }),
   );
 });

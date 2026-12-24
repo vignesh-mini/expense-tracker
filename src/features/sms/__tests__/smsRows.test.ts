@@ -40,3 +40,35 @@ describe('planInbox', () => {
     expect(drop.map((item) => item.id)).toEqual(['a', 'b']);
   });
 });
+
+describe('phase C rows', () => {
+  it('gives the card bill its card from the paired card payment, and marks the payment', () => {
+    const twoCards: SmsRowsContext = {
+      ...context,
+      accounts: [
+        { ...account('kotak', 'bank', 0, 'KOTAK'), lastDigits: '0023' },
+        { ...account('bob', 'card', 0, 'BOBCARD'), lastDigits: '9909' },
+        { ...account('hdfc', 'card', 0, 'HDFC'), lastDigits: '4321' },
+      ],
+    };
+    const rows = buildSmsRows(
+      [
+        {
+          id: 'a',
+          body: 'Sent Rs.40598.00 from Kotak Bank A/c X0023 to CRED Club on 01-12-26. UPI Ref 670114669300.',
+          receivedAt: null,
+        },
+        {
+          id: 'b',
+          body: 'Payment of Rs.40598.00 has been received towards your BOBCARD Credit Card xx9909.',
+          receivedAt: null,
+        },
+      ],
+      twoCards,
+      '2026-12-02',
+    );
+    const [bill, payment] = rows;
+    expect(bill.kind === 'entry' && bill.draft.toAccountId).toBe('bob');
+    expect(payment.kind === 'entry' && payment.pairedWithBill).toBe(true);
+  });
+});

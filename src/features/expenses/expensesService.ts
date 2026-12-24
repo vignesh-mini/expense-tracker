@@ -71,6 +71,7 @@ function toTransaction(snapshot: QueryDocumentSnapshot<DocumentData>): Transacti
     split: toSplit(data.split),
     settledWith: typeof data.settledWith === 'string' && data.settledWith.trim() ? data.settledWith : null,
     smsRef: typeof data.smsRef === 'string' && data.smsRef ? data.smsRef : null,
+    smsPayee: typeof data.smsPayee === 'string' && data.smsPayee ? data.smsPayee : null,
     title: String(data.title ?? ''),
     amount: Number(data.amount ?? 0),
     category: (data.category ?? 'other') as ExpenseCategory,

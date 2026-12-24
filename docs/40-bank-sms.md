@@ -96,6 +96,27 @@ Play allows these permissions only for apps approved under its "SMS-based money 
 - OnePlus and other phones with aggressive battery savers may delay or drop the receiver: set KaasuPlan's battery use to "Unrestricted". The catch-up on open covers what is missed.
 - A new bank format: paste it into `smsParser.test.ts` first, then fix the parser; if the native gate rejected it, `BankSms.kt` too.
 
+## Phase C: learning, card bill pairs, the bank's balance
+
+JavaScript only (no native change, so it can ship as an OTA update). All of it is pure in `smsDraft.ts` / `smsRows.ts` and tested.
+
+### Learning the payee's name
+
+Phase A already took the category you chose last time for a payee. That broke the moment you renamed the entry: "PAYTM*SWIGGY" saved as "Swiggy" no longer matched the next SMS. So an entry saved from an SMS now keeps the raw payee in the OPTIONAL `Transaction.smsPayee`, whatever its title becomes. `learnFromPayee` looks for the newest entry with the same raw payee first: its title is the name YOU chose, and its category comes with it. An entry merely titled like the payee still teaches the category, as before.
+
+### One card bill, two SMS
+
+Paying a card bill through CRED sends two messages: the bank's "Sent Rs.40598 ... to CRED Club" (a `cardBill`: it knows the bank, not the card) and, a day or two later, the card's "Payment of Rs.40598 received" (a `cardPayment`: it knows the card, not the bank). Added separately, they would make two transfers for one payment.
+
+- **Both in the list**: `pairCardSms` pairs each card payment with the closest card bill of the same amount within `PAIR_WINDOW_DAYS` (3). The bill row takes its card from the partner (a CRED SMS never says which card, so with two cards it used to be empty), and the partner says "Same payment as the card bill above; add that one only".
+- **One already saved**: `findDuplicate` lets a transfer match within the same 3 days on either side it knows: the same money leaving the same bank, or reaching the same card. The card's SMS arriving after the bill was saved shows "Looks already added".
+
+### The bank's balance ("Avl Bal")
+
+Indian Bank and many others print the balance after the payment, and the parser already read it (`ParsedSms.balance`). `checkBalance` compares it with the app: the balance at the end of the SMS's day (opening + movements up to that date, lesson 15), plus this entry when it is not saved yet. A rupee or more apart, and the card shows "Bank says balance ₹13,905.14; the app will show ₹9,985.00" with **Fix balance**.
+
+Fixing moves the account's opening balance by the difference through the existing `setCurrentBalances` thunk, whose target is TODAY's balance + the difference. Entries stay as they are. The confirm dialog says to add a missing entry instead if that is the cause. Only bank accounts are checked: a card SMS prints the available LIMIT, not a balance. Rows that only "look already added" are not checked, because it is unclear whether the entry is in the balance yet. Two entries on the SMS's day can still make the end-of-day number differ from the bank's mid-day one, which is why it is an offer, never automatic.
+
 ## Testing
 
 - `smsParser.test.ts`: the user's seven real messages, OTP / failed / promo skips, card-payment, ATM and refund types, date formats, splitting a paste.
@@ -106,6 +127,8 @@ Play allows these permissions only for apps approved under its "SMS-based money 
 - `useBankSms.test.tsx`: with `services/smsReader` mocked (the module's one wrapper), the queue is cleaned into the store and a launch from a notification opens the Add form prefilled with its `smsId`.
 - The Kotlin is compiled locally with `npx expo prebuild -p android` + `gradlew :kaasuplan-sms:compileDebugKotlin` before an EAS build; the generated `android/` folder is deleted afterwards (CNG), and so is `modules/*/android/build/` (gitignored). Library modules build with the Android Gradle Plugin's default build tools (36.0.0); a machine with only newer ones fails with "Failed to find Build Tools revision 36.0.0", which says nothing about the code. EAS has them; locally, install them or force a newer version in the throwaway `android/build.gradle`. `prebuild` also rewrites `package.json`'s `android`/`ios` scripts: undo that with `git checkout -- package.json`.
 
+- Phase C (`smsDraft.test.ts`, `smsRows.test.ts`, `smsForm.test.tsx`): a renamed payee teaches its name; a title still teaches the category; the card side found within 3 days of a saved bill and not after; the closest pair; the bill row taking the card from its partner; the balance quiet when it agrees (saved or not), the difference counted only up to the SMS day, cards and SMS without a balance skipped; the form saving `smsPayee`.
+
 ## Self-test
 
 1. Why is a CRED payment a transfer, and what would the month's spending show if it were an expense?
@@ -113,3 +136,5 @@ Play allows these permissions only for apps approved under its "SMS-based money 
 3. Why is a same-amount, same-day entry only "Looks already added" while a same `smsRef` is certain?
 4. Why does the receiver use `commit()` while most code uses `apply()`?
 5. The Play build contains the Kotlin module. Why does the app still not offer the feature there?
+6. Why keep `smsPayee` instead of matching the payee against the entry's title?
+7. Why does Fix balance move the opening balance rather than add an adjustment entry?

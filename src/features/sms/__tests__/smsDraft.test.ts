@@ -1,6 +1,6 @@
 import type { PersonBalance } from '@/features/splits/split';
 import { account, transaction } from '@/test-utils/render';
-import { draftFromSms, findDuplicate, matchAccount, matchPerson } from '../smsDraft';
+import { checkBalance, draftFromSms, findDuplicate, matchAccount, matchPerson, pairCardSms } from '../smsDraft';
 import { parseSms, type ParsedSms } from '../smsParser';
 
 const accounts = [
@@ -42,6 +42,7 @@ describe('draftFromSms', () => {
         date: '2026-12-01',
         note: 'Ref 670114669300',
         smsRef: '670114669300',
+        smsPayee: 'CRED Club',
       },
     );
   });
@@ -110,5 +111,81 @@ describe('matchPerson', () => {
     expect(matchPerson([divya], 'DIVYA N')).toBe(divya);
     expect(matchPerson([{ ...divya, balance: 0 }], 'DIVYA N')).toBeNull();
     expect(matchPerson([divya], 'Jio')).toBeNull();
+  });
+});
+
+describe('phase C: learning from what you saved', () => {
+  const JIO_SMS = 'Sent Rs.239.00 from A/c *1823 on 20-12-26 to JIO MOBILITY.RRN 672025613061.';
+
+  it('takes the name and category you gave the same SMS payee last time', () => {
+    const renamed = transaction({ id: 'old', title: 'Jio recharge', category: 'bills', smsPayee: 'Jio Mobility' });
+    expect(draft(JIO_SMS, [renamed])).toMatchObject({
+      title: 'Jio recharge',
+      category: 'bills',
+      smsPayee: 'JIO MOBILITY',
+    });
+  });
+
+  it('still learns the category from an entry titled like the payee', () => {
+    const typed = transaction({ id: 'typed', title: 'jio mobility', category: 'bills' });
+    expect(draft(JIO_SMS, [typed])).toMatchObject({ title: 'JIO MOBILITY', category: 'bills' });
+  });
+});
+
+describe('phase C: the two SMS of one card bill', () => {
+  const BILL = 'Sent Rs.40598.00 from Kotak Bank A/c X0023 to CRED Club on 01-12-26. UPI Ref 670114669300.';
+  const ARRIVED = 'Payment of Rs.40598.00 has been received towards your BOBCARD Credit Card xx9909.';
+
+  it('finds the transfer already saved from the bank side when the card side arrives days later', () => {
+    const saved = transaction({
+      id: 'cred',
+      kind: 'transfer',
+      amount: 40598,
+      date: '2026-12-01',
+      accountId: 'kotak',
+      toAccountId: 'bob',
+      category: 'transfer',
+    });
+    const cardSide = { ...draft(ARRIVED), date: '2026-12-03' };
+    expect(findDuplicate(cardSide, [saved])).toEqual({ kind: 'maybe', id: 'cred' });
+    expect(findDuplicate({ ...cardSide, date: '2026-12-06' }, [saved])).toEqual({ kind: 'none' });
+  });
+
+  it('pairs a card bill with the closest card payment of the same amount', () => {
+    const bill = { type: 'cardBill', draft: draft(BILL) };
+    const payment = { type: 'cardPayment', draft: { ...draft(ARRIVED), date: '2026-12-02' } };
+    const other = { type: 'cardPayment', draft: { ...draft(ARRIVED), amount: 500, date: '2026-12-02' } };
+    expect([...pairCardSms([bill, null, other, payment])]).toEqual([[3, 0]]);
+    expect([...pairCardSms([bill, { ...payment, draft: { ...payment.draft, date: '2026-12-09' } }])]).toEqual([]);
+  });
+});
+
+describe('phase C: the bank balance in the SMS', () => {
+  const PARKING =
+    'Sent Rs.15.00 from A/c *1823 on 15-12-26 to Urapakkam Bike Parking.RRN 634914656815.Avl Bal Rs.13905.14.';
+  const withOpening = (opening: number) =>
+    accounts.map((item) => (item.id === 'indian' ? { ...item, openingBalance: opening } : item));
+
+  it('is quiet when the app agrees, counting this entry if it is not saved yet', () => {
+    const d = draft(PARKING);
+    expect(checkBalance(13905.14, d, withOpening(13920.14), [], false)).toBeNull();
+    const saved = transaction({ id: 'p', amount: 15, date: '2026-12-15', accountId: 'indian' });
+    expect(checkBalance(13905.14, d, withOpening(13920.14), [saved], true)).toBeNull();
+  });
+
+  it('reports the difference, looking only up to the SMS day', () => {
+    const later = transaction({ id: 'later', amount: 5000, date: '2026-12-20', accountId: 'indian' });
+    expect(checkBalance(13905.14, draft(PARKING), withOpening(10000), [later], false)).toEqual({
+      accountId: 'indian',
+      bank: 13905.14,
+      app: 9985,
+      delta: 3920.14,
+    });
+  });
+
+  it('skips cards and SMS without a balance', () => {
+    const card = draft("Tank's full! Rs. 432.76 spent at Bala Auto on your BOBCARD One Credit Card xxXX9909.");
+    expect(checkBalance(1000, card, accounts, [], false)).toBeNull();
+    expect(checkBalance(null, draft(PARKING), accounts, [], false)).toBeNull();
   });
 });

@@ -317,6 +317,8 @@ export function AddEditExpenseScreen({ route, navigation }: Props) {
       settledWith: kind === 'income' ? (existing?.settledWith ?? null) : null,
       // Lesson 40: the bank reference stays with the entry, so the same SMS is never added twice.
       smsRef: existing?.smsRef ?? smsDraft?.smsRef ?? null,
+      // Phase C: the SMS's own payee name, so the next SMS from it learns from this entry.
+      smsPayee: existing?.smsPayee ?? smsDraft?.smsPayee ?? null,
     };
   }
 

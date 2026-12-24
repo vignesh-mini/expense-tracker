@@ -118,6 +118,13 @@ export const ta: Strings = {
     addAnyway: 'இருந்தாலும் சேர்',
     open: 'திற',
     paidBack: (name: string) => `${name} திருப்பித் தந்தது`,
+    pairedWithBill: 'மேலே உள்ள card bill-இன் அதே கட்டணம்; அதை மட்டும் சேருங்கள்',
+    balanceDiffers: (bank: string, app: string) => `Bank இருப்பு ${bank}; app ${app} காட்டும்`,
+    fixBalance: 'இருப்பைச் சரிசெய்',
+    fixTitle: 'Bank இருப்போடு பொருத்தலாமா?',
+    fixMessage: (name: string, bank: string) =>
+      `இந்த SMS-க்குப் பிறகு ${bank} காட்டும்படி ${name}-இன் தொடக்க இருப்பு மாறும். பதிவுகள் அப்படியே இருக்கும். ஒரு பதிவு விடுபட்டிருந்தால், அதைச் சேருங்கள்.`,
+    balanceFixed: 'இருப்பு பொருந்தியது',
     autoTitle: 'Bank SMS-ஐ தானாகப் படி',
     autoBody:
       'Bank SMS வந்ததும் ஒரு notification வரும்: தட்டினால் பதிவைச் சரிபார்த்துச் சேமிக்கலாம். Bank அனுப்பும் SMS மட்டுமே இந்த phone-இலேயே படிக்கப்படும்; நீங்கள் Save தட்டும் வரை எதுவும் சேமிக்கப்படாது.',

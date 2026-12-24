@@ -121,6 +121,14 @@ export const en = {
     addAnyway: 'Add anyway',
     open: 'Open',
     paidBack: (name: string) => `${name} paid back`,
+    // Phase C: card bill pairs and the bank's balance.
+    pairedWithBill: 'Same payment as the card bill above; add that one only',
+    balanceDiffers: (bank: string, app: string) => `Bank says balance ${bank}; the app will show ${app}`,
+    fixBalance: 'Fix balance',
+    fixTitle: 'Match the bank balance?',
+    fixMessage: (name: string, bank: string) =>
+      `The opening balance of ${name} moves so it shows ${bank} after this SMS. Your entries stay as they are. If an entry is missing, add it instead.`,
+    balanceFixed: 'Balance matched',
     // Phase B: reading SMS on the phone.
     autoTitle: 'Read bank SMS automatically',
     autoBody:

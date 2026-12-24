@@ -8,7 +8,16 @@ import type { CategoryHint } from '@/features/expenses/categorize';
 import type { Transaction } from '@/features/expenses/types';
 import type { PersonBalance } from '@/features/splits/split';
 import { toISODate } from '@/utils/format';
-import { draftFromSms, findDuplicate, matchAccount, matchPerson, type SmsDraft } from './smsDraft';
+import {
+  checkBalance,
+  draftFromSms,
+  findDuplicate,
+  matchAccount,
+  matchPerson,
+  pairCardSms,
+  type BalanceCheck,
+  type SmsDraft,
+} from './smsDraft';
 import { parseSms, type ParsedSms, type SkipReason } from './smsParser';
 
 export interface SmsMessage {
@@ -41,11 +50,17 @@ export type SmsRow =
       unlinked: string | null;
       /** a split friend who still owes you, when this is money in from them */
       person: PersonBalance | null;
+      /** phase C: this card's "payment received" is the other half of a card bill SMS in the list */
+      pairedWithBill: boolean;
+      /** phase C: the SMS's "Avl Bal" disagrees with the app by a rupee or more */
+      balance: BalanceCheck | null;
     };
+
+type EntryRow = Extract<SmsRow, { kind: 'entry' }>;
 
 export function buildSmsRows(messages: readonly SmsMessage[], context: SmsRowsContext, today: string): SmsRow[] {
   const { accounts, transactions, people, customHints } = context;
-  return messages.map(({ id, body, receivedAt }) => {
+  const rows = messages.map(({ id, body, receivedAt }): SmsRow => {
     const parsed = parseSms(body);
     if (!parsed.ok) return { kind: 'skip', id, message: body, reason: parsed.reason };
     const { sms } = parsed;
@@ -67,8 +82,31 @@ export function buildSmsRows(messages: readonly SmsMessage[], context: SmsRowsCo
       maybe: duplicate.kind === 'maybe',
       unlinked: sms.digits && !matchAccount(accounts, sms.digits, sms.isCard) ? sms.digits : null,
       person: sms.type === 'income' ? matchPerson(people, sms.merchant) : null,
+      pairedWithBill: false,
+      // "Looks already added" leaves it unclear whether the entry is in the balance, so no check then.
+      balance:
+        duplicate.kind === 'maybe'
+          ? null
+          : checkBalance(sms.balance, draft, accounts, transactions, duplicate.kind === 'same'),
     };
   });
+
+  // Phase C: the bank's "card bill" and the card's "payment received" are ONE payment. The bill
+  // row gets the card from its partner (a CRED SMS never says which card) and is the one to add;
+  // the partner says so instead of offering a second transfer.
+  const pairs = pairCardSms(
+    rows.map((row) => (row.kind === 'entry' ? { type: row.sms.type, draft: row.draft } : null)),
+  );
+  for (const [paymentIndex, billIndex] of pairs) {
+    const bill = rows[billIndex] as EntryRow;
+    const payment = rows[paymentIndex] as EntryRow;
+    rows[billIndex] = {
+      ...bill,
+      draft: { ...bill.draft, toAccountId: bill.draft.toAccountId ?? payment.draft.toAccountId },
+    };
+    rows[paymentIndex] = { ...payment, pairedWithBill: true };
+  }
+  return rows;
 }
 
 /**

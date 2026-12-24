@@ -1,10 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
-import { useAppSelector } from '@/app/hooks';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Button } from '@/components/Button';
+import { useDialog } from '@/components/dialog';
 import { Text } from '@/components/Text';
-import { selectAccounts } from '@/features/accounts/accountsSlice';
+import { useToast } from '@/components/toast';
+import { selectAccounts, setCurrentBalances } from '@/features/accounts/accountsSlice';
+import { selectAccountBalances } from '@/features/accounts/selectors';
 import { useT } from '@/i18n';
 import { colors, radius, shadow, spacing, tints, type } from '@/theme';
 import { formatCurrency, formatDate } from '@/utils/format';
@@ -31,6 +34,10 @@ export function SmsCard({ row, onIgnore }: { row: SmsRow; onIgnore?: () => void 
   const t = useT();
   const navigation = useNavigation();
   const accounts = useAppSelector(selectAccounts);
+  const balances = useAppSelector(selectAccountBalances);
+  const dispatch = useAppDispatch();
+  const dialog = useDialog();
+  const toast = useToast();
 
   if (row.kind === 'skip') {
     return (
@@ -48,6 +55,28 @@ export function SmsCard({ row, onIgnore }: { row: SmsRow; onIgnore?: () => void 
   const nameOf = (id: string | null) => (id ? accounts.find((item) => item.id === id)?.name : undefined);
   const tint = tints[TYPE_TINT[sms.type]];
   const smsId = row.id ?? undefined;
+  const check = row.balance;
+
+  // Phase C: move the opening balance by the difference, so the app shows the bank's number after
+  // this SMS. The target is TODAY's balance + delta (setCurrentBalances works in today's terms).
+  async function fixBalance() {
+    if (!check) return;
+    const name = nameOf(check.accountId) ?? '';
+    const confirmed = await dialog.confirm({
+      title: t.sms.fixTitle,
+      message: t.sms.fixMessage(name, formatCurrency(check.bank)),
+      confirmLabel: t.sms.fixBalance,
+      icon: 'scale-outline',
+    });
+    if (!confirmed) return;
+    const now = balances.find((item) => item.account.id === check.accountId)?.balance ?? 0;
+    try {
+      await dispatch(setCurrentBalances([{ id: check.accountId, balance: now + check.delta }])).unwrap();
+      toast.show({ title: t.sms.balanceFixed, detail: name });
+    } catch (error) {
+      void dialog.alert(t.common.couldNotSave, String(error), { tone: 'danger' });
+    }
+  }
 
   return (
     <View style={[styles.card, sameId && styles.cardDone]}>
@@ -74,8 +103,22 @@ export function SmsCard({ row, onIgnore }: { row: SmsRow; onIgnore?: () => void 
         </View>
       ) : null}
 
+      {check ? (
+        <View style={styles.warn}>
+          <Text style={styles.warnText}>
+            {t.sms.balanceDiffers(formatCurrency(check.bank), formatCurrency(check.app))}
+          </Text>
+          <Button title={t.sms.fixBalance} size="xs" variant="ghost" onPress={() => void fixBalance()} />
+        </View>
+      ) : null}
+
       <View style={styles.actions}>
-        {sameId ? (
+        {row.pairedWithBill && !sameId ? (
+          <>
+            <Text style={styles.maybe}>{t.sms.pairedWithBill}</Text>
+            {onIgnore ? <Button title={t.sms.ignore} size="xs" variant="ghost" onPress={onIgnore} /> : null}
+          </>
+        ) : sameId ? (
           <>
             <Text style={styles.done}>✓ {t.sms.alreadyAdded}</Text>
             <Button
